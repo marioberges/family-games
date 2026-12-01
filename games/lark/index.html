@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lark — hum it back</title>
-<meta name="description" content="Hear a short tune, then hum or whistle it back. This first build is the mic check: it shows the notes it hears.">
+<title>Lark — beats and tunes</title>
+<meta name="description" content="Make beats with drums, a synth and your own hummed sounds; and a mic check that hears which notes you hum.">
 
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#D6DFDB">
@@ -147,12 +147,180 @@ dl.diag dt{color:rgba(11,30,45,.65)}
 dl.diag dd{margin:0;font-family:var(--mono);font-size:13px}
 #copyBox{width:100%;height:120px;font-family:var(--mono);font-size:11px;margin-top:10px;display:none}
 .foot{font-size:13px;color:rgba(11,30,45,.6);margin-top:10px}
+/* ---------------- tabs ---------------- */
+.masthead{justify-content:space-between}
+.mast-l{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.tabs{display:flex;gap:6px}
+.tabs button{appearance:none;border:1.5px solid var(--ink);background:transparent;border-radius:999px;
+  padding:8px 16px;font-weight:600;min-height:42px;cursor:pointer;touch-action:manipulation}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--glass-hi)}
+
+/* ---------------- studio ---------------- */
+.stTop{position:sticky;top:0;z-index:5;padding:10px 14px;box-shadow:0 6px 14px -12px rgba(11,30,45,.5)}
+.transport{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.bigplay{min-width:120px;font-size:18px}
+.btn.bigplay[aria-pressed="true"]{background:var(--gold);color:var(--ink);border-color:var(--gold-deep)}
+.slide{display:flex;align-items:center;gap:8px;font-size:13px;font-family:var(--mono);letter-spacing:.08em;
+  text-transform:uppercase;color:rgba(11,30,45,.7)}
+.slide input{width:130px}
+.slide output{min-width:3.2ch;font-variant-numeric:tabular-nums;text-transform:none;letter-spacing:0;color:var(--ink)}
+.namerow{display:flex;align-items:center;gap:12px;margin-top:10px}
+#stName{font-family:var(--serif);font-size:22px;border:none;border-bottom:1.5px dashed var(--rule-2);
+  background:transparent;padding:2px 2px;min-width:0;flex:0 1 340px}
+#stName:focus{outline:none;border-bottom-color:var(--ink)}
+.small{font-size:12px;letter-spacing:.04em;text-transform:none;font-family:system-ui,-apple-system,sans-serif;color:rgba(11,30,45,.6)}
+.btn.small{min-height:38px;padding:6px 14px;font-size:14px}
+.btn[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+
+.grid{display:grid;grid-template-columns:92px repeat(16,minmax(0,1fr));gap:3px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.grid .lab{display:flex;align-items:center;font-size:13px;font-weight:600;padding-right:6px;cursor:pointer;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:6px}
+.grid .lab.muted{opacity:.35;text-decoration:line-through}
+.cell{appearance:none;border:none;padding:0;margin:0;background:var(--paper);border-radius:5px;min-height:40px;
+  cursor:pointer;box-shadow:inset 0 0 0 1px var(--rule)}
+.cell.beat{background:#F1F4F2}
+.cell.g4{margin-left:5px}
+.cell.on{background:var(--ink);box-shadow:none}
+.cell.now{box-shadow:inset 0 0 0 2px var(--gold)}
+.cell.on.now{background:var(--gold-deep)}
+.lane .cell{min-height:28px}
+.lane .lab{cursor:default}
+.lane .swatch{width:14px;height:14px;border-radius:50%}
+.lane .cell.on{box-shadow:none}
+.lane .cell.on.now{filter:brightness(1.25)}
+.synthctl{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-top:14px}
+.synthctl .chips{margin:0}
+.chips.tight{margin:0;gap:6px}
+.chips.tight .chip{min-height:38px;padding:6px 12px;font-size:14px}
+
+.pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.pad{display:flex;flex-direction:column;gap:6px}
+.padhit{appearance:none;border:none;border-radius:14px;aspect-ratio:1.5/1;background:var(--paper);
+  box-shadow:inset 0 0 0 1.5px var(--rule-2);cursor:pointer;font-weight:700;font-size:15px;color:rgba(11,30,45,.45);
+  touch-action:manipulation;position:relative;overflow:hidden}
+.padhit.full{color:var(--ink);background:var(--pc,#FFE3A1)}
+.padhit.hit{transform:scale(.97);filter:brightness(1.1)}
+.padhit.rec{background:var(--red);color:#fff}
+.padhit .lvl{position:absolute;left:0;bottom:0;height:6px;background:rgba(255,255,255,.8);width:0}
+.pad .row{gap:6px}
+.pad .btn.small{flex:1;padding:6px 8px}
+
+.kbdwrap{padding:12px 14px 16px;overflow-x:auto}
+.kbd{position:relative;height:170px;min-width:640px;touch-action:none;user-select:none;-webkit-user-select:none}
+.key{position:absolute;top:0;border-radius:0 0 8px 8px;cursor:pointer}
+.key.w{height:100%;background:var(--paper);box-shadow:inset 0 0 0 1px var(--rule-2);z-index:1}
+.key.b{height:60%;background:var(--ink);z-index:2}
+.key.down.w{background:var(--gold)}
+.key.down.b{background:var(--gold-deep)}
+.key .dot{position:absolute;left:50%;bottom:10px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--pc)}
+.key .cname{position:absolute;left:0;right:0;bottom:22px;text-align:center;font-family:var(--mono);font-size:10px;color:rgba(11,30,45,.45)}
+
+.sheet{position:fixed;inset:0;background:rgba(11,30,45,.35);z-index:20;display:flex;align-items:flex-start;justify-content:center;
+  padding:calc(30px + env(safe-area-inset-top)) 16px 30px;overflow-y:auto}
+.sheet[hidden]{display:none}
+.sheetcard{background:var(--glass-hi);border:1px solid var(--rule-2);width:min(640px,100%);box-shadow:0 20px 40px -20px rgba(0,0,0,.5)}
+.beatrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--rule)}
+.beatrow .nm{flex:1;font-family:var(--serif);font-size:19px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.beatrow .meta{font-family:var(--mono);font-size:11px;color:rgba(11,30,45,.55)}
+.beatrow.cur .nm::after{content:" · open now";font-family:var(--mono);font-size:11px;color:var(--green)}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:var(--ink);color:var(--glass-hi);padding:12px 18px;border-radius:12px;z-index:30;max-width:90vw;font-size:15px}
+.toast[hidden]{display:none}
+@media (max-width:700px){
+  .grid{grid-template-columns:64px repeat(16,minmax(0,1fr));gap:2px}
+  .cell.g4{margin-left:3px}
+  .pads{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .slide input{width:100px}
+}
 </style>
 </head>
 <body>
 <div class="case">
 
-<header class="masthead"><b>Lark</b><span>mic check · in development</span></header>
+<header class="masthead"><div class="mast-l"><b>Lark</b><span>in development</span></div>
+  <nav class="tabs" aria-label="Parts of Lark"><button type="button" data-tab="studio" aria-selected="true">Studio</button><button type="button" data-tab="mic" aria-selected="false">Mic check</button></nav></header>
+
+<div id="viewStudio">
+
+<section class="plate stTop">
+  <div class="transport">
+    <button class="btn primary bigplay" id="stPlay" type="button" aria-pressed="false">▶ Play</button>
+    <label class="slide"><span>Tempo</span><input type="range" id="stTempo" min="60" max="180" step="1"><output id="stTempoOut"></output></label>
+    <label class="slide"><span>Swing</span><input type="range" id="stSwing" min="0" max="0.5" step="0.05"><output id="stSwingOut"></output></label>
+    <button class="btn" id="stUndo" type="button">Undo</button>
+    <button class="btn" id="stBeatsBtn" type="button">My beats</button>
+  </div>
+  <div class="namerow">
+    <input id="stName" maxlength="28" autocomplete="off" spellcheck="false" aria-label="Name of this beat">
+    <span class="hint" id="stSaved">kept on this iPad</span>
+  </div>
+</section>
+
+<section class="plate">
+  <div class="plate-head"><span>Drums</span><span class="small">tap a name to mute it</span></div>
+  <div class="body"><div class="grid" id="drumGrid"></div></div>
+</section>
+
+<section class="plate">
+  <div class="plate-head"><span>Melody</span>
+    <span class="row">
+      <button class="btn small gold" id="stHum" type="button">Hum a melody</button>
+      <button class="btn small" id="stClearMel" type="button">Clear</button>
+    </span>
+  </div>
+  <div class="body">
+    <div class="grid lane" id="laneGrid"></div>
+    <div class="synthctl">
+      <div class="chips" id="shapeChips"></div>
+      <label class="slide"><span>Tone</span><input type="range" id="stTone" min="0" max="1" step="0.01"></label>
+      <label class="slide"><span>Ring</span><input type="range" id="stRing" min="0" max="1" step="0.01"></label>
+      <label class="slide"><span>Volume</span><input type="range" id="stVol" min="0" max="1" step="0.01"></label>
+    </div>
+  </div>
+</section>
+
+<section class="plate">
+  <div class="plate-head"><span>Hum pads</span><span class="small">record a hum, a word or a clap; then it's a drum and an instrument</span></div>
+  <div class="body"><div class="pads" id="pads"></div></div>
+</section>
+
+<section class="plate">
+  <div class="plate-head"><span>Keyboard</span>
+    <span class="row">
+      <span class="chips tight" id="kbdChips"></span>
+      <button class="btn small" id="stRec" type="button" aria-pressed="false">● Play into the melody</button>
+    </span>
+  </div>
+  <div class="kbdwrap"><div class="kbd" id="kbd"></div></div>
+</section>
+
+<section class="plate">
+  <div class="plate-head"><span>Share</span></div>
+  <div class="body row">
+    <button class="btn" id="stRender" type="button">Make a sound file</button>
+    <button class="btn gold" id="stShare" type="button" hidden>Share it</button>
+    <a class="btn" id="stDl" hidden download="beat.wav">Download</a>
+    <span class="hint" id="stRenderNote"></span>
+  </div>
+</section>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheetcard" role="dialog" aria-label="My beats">
+    <div class="plate-head"><span>My beats</span><button class="btn small" id="sheetClose" type="button">Done</button></div>
+    <div class="body">
+      <div class="row"><button class="btn gold" id="stNew" type="button">New beat</button></div>
+      <p class="small" style="margin:14px 0 6px">Start from one of these</p>
+      <div class="chips" id="starterChips"></div>
+      <p class="small" style="margin:14px 0 6px">Kept on this iPad</p>
+      <div id="beatList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="stToast" hidden></div>
+</div>
+
+<div id="viewMic" hidden>
 
 <section class="plate" id="micCard">
   <div class="plate-head"><span>Microphone</span><span class="tag" id="micTag">off</span></div>
@@ -216,6 +384,8 @@ dl.diag dd{margin:0;font-family:var(--mono);font-size:13px}
     <p class="foot">"Copy the last take" copies the pitch numbers from the most recent take (no sound) so they can be pasted back into a chat to tune the note splitter.</p>
   </div>
 </section>
+
+</div><!-- /viewMic -->
 
 </div>
 
@@ -547,6 +717,7 @@ function micOff(){
 /* ---- the frame loop ---- */
 function tick(){
   requestAnimationFrame(tick);
+  tpFollow();
   if(!mic.on || !mic.an) return;
   mic.an.getFloatTimeDomainData(mic.buf);
   const t0 = performance.now();
@@ -556,6 +727,7 @@ function tick(){
   if(!perf.t0) perf.t0 = t0;
   if(t0 - perf.t0 > 1000){ perf.fps = perf.n * 1000 / (t0 - perf.t0); perf.avg = perf.ms / perf.n; perf.n = 0; perf.ms = 0; perf.t0 = t0; renderDiag(); }
   f.t = ctx.currentTime;
+  studioRecTick(f);
   live.push(f);
   while(live.length && f.t - live[0].t > LIVE_S) live.shift();
   if(mode === "listening" && take && f.t >= take.ignoreUntil){
@@ -871,7 +1043,7 @@ async function copyTake(){
 /* ================================================================ wiring */
 function atBoundary(){
   /* a new build switches in only when nothing is happening */
-  if(updateReady && mode === "idle"){ try{ location.reload(); }catch(e){} }
+  if(updateReady && mode === "idle" && !tp.playing && !srec){ try{ location.reload(); }catch(e){} }
 }
 function wire(){
   $("#micBtn").addEventListener("click", () => { mic.on ? micOff() : micOn(); });
@@ -917,10 +1089,909 @@ function wire(){
   window.addEventListener("resize", () => { sizeCanvas(); drawTrace(); });
 }
 
+/* ======================================================================
+   STUDIO: pure play. A drum grid, a melody lane, a synth with a keyboard,
+   four hum pads (the kids' own recorded sounds), saved beats, and a sound
+   file to share. Everything is made in code with Web Audio; nothing is
+   downloaded. Saved under lark:studio:v1; recorded pads live in IndexedDB
+   (database "lark-studio"), because sound is too big for localStorage.
+   ====================================================================== */
+const SKEY = "lark:studio:v1";
+const SV = 1;
+const SMIGRATIONS = {};
+const STEPS = 16;
+const PADS = 4;
+const DRUMS = [
+  {id:"kick",  name:"Kick"},
+  {id:"snare", name:"Snare"},
+  {id:"clap",  name:"Clap"},
+  {id:"hat",   name:"Hat"},
+  {id:"open",  name:"Open hat"},
+  {id:"tom",   name:"Tom"},
+];
+/* The melody lane is a major pentatonic scale over two octaves, as in Chrome
+   Music Lab's Song Maker: any notes in it sound good together, so there is no
+   wrong cell to tap. Low to high. */
+const LANE = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81];
+const LANE_COLORS = ["#E8505B","#F08A3E","#F2C230","#8CC63F","#2BB673","#1FB5C9","#3C8DDE","#6E6BD8","#B05CC9","#E0569E"];
+const PAD_COLORS = ["#FFD36E","#9FE0C8","#C7B8FF","#FFB0B9"];
+const SHAPES = [{id:"soft", name:"Soft"}, {id:"bright", name:"Bright"}, {id:"buzzy", name:"Buzzy"}];
+const PAD_MAX_S = 2.0;          /* a pad holds up to two seconds */
+const HUM_MAX_S = 12;           /* a hummed melody, up to twelve */
+
+const zeros = () => new Array(STEPS).fill(0);
+const bits = s => s.split("").map(c => c === "1" ? 1 : 0);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function newBeat(name){
+  return {id:uid(), name:name || "My beat", tempo:100, swing:0,
+    drums:Object.fromEntries(DRUMS.map(d => [d.id, zeros()])),
+    pads:Array.from({length:PADS}, zeros),
+    melody:Array.from({length:STEPS}, () => []),
+    synth:{shape:"soft", tone:0.55, ring:0.3, vol:0.75},
+    mutes:{}, updated:Date.now()};
+}
+/* Starter beats, so nobody faces an empty grid (the NYU MusEDLab's rule for
+   the Groove Pizza). Common drum patterns; the melodies are original. */
+const mel = s => s.split(" ").map(x => x === "." ? [] : x.split("+").map(Number));
+const STARTERS = [
+  {id:"boombap", name:"Boom bap", tempo:90, swing:0.25,
+   drums:{kick:"1000001000100000", snare:"0000100000001000", hat:"1010101010101010"},
+   melody:mel("4 . . 3 . . 2 . 4 . . 5 . 3 . .")},
+  {id:"floor", name:"Four on the floor", tempo:120, swing:0,
+   drums:{kick:"1000100010001000", clap:"0000100000001000", open:"0010001000100010", hat:"1101110111011101"},
+   melody:mel("5 . 7 . 5 . . 4 . 4 . 2 . . 4 .")},
+  {id:"rock", name:"Rock", tempo:112, swing:0,
+   drums:{kick:"1000000010100000", snare:"0000100000001000", hat:"1010101010101010", tom:"0000000000000011"},
+   melody:mel("2 . 2 . 4 . 3 . 2 . . . 1 . 0 .")},
+  {id:"dembow", name:"Dembow", tempo:96, swing:0,
+   drums:{kick:"1000100010001000", snare:"0001001000010010", hat:"1010101010101010"},
+   melody:mel("7 . 6 . 5 . . 6 . 5 . 4 . . . .")},
+  {id:"lullaby", name:"Slow and sleepy", tempo:72, swing:0.15,
+   drums:{kick:"1000000000000000", hat:"0000100000001000", open:"0000000010000000"},
+   melody:mel("0+4 . . . 3 . . . 2+5 . . . 1 . . .")},
+];
+function starterBeat(st){
+  const b = newBeat(st.name);
+  b.tempo = st.tempo; b.swing = st.swing;
+  for(const [k, s] of Object.entries(st.drums)) b.drums[k] = bits(s);
+  b.melody = st.melody.map(x => x.slice());
+  return b;
+}
+/* Anything read back from storage is checked and clamped: a bad blob makes a
+   playable beat, never an error. */
+function cleanBeat(x){
+  const b = newBeat();
+  if(!x || typeof x !== "object") return b;
+  if(typeof x.id === "string" && x.id) b.id = x.id.slice(0, 40);
+  if(typeof x.name === "string") b.name = x.name.slice(0, 28) || b.name;
+  const num = (v, lo, hi, d) => Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d;
+  b.tempo = Math.round(num(x.tempo, 60, 180, 100));
+  b.swing = num(x.swing, 0, 0.5, 0);
+  const row = r => Array.isArray(r) ? zeros().map((_, i) => r[i] ? 1 : 0) : zeros();
+  if(x.drums && typeof x.drums === "object") for(const d of DRUMS) b.drums[d.id] = row(x.drums[d.id]);
+  if(Array.isArray(x.pads)) for(let p = 0; p < PADS; p++) b.pads[p] = row(x.pads[p]);
+  if(Array.isArray(x.melody)) b.melody = zeros().map((_, i) =>
+    Array.isArray(x.melody[i]) ? [...new Set(x.melody[i].filter(r => Number.isInteger(r) && r >= 0 && r < LANE.length))] : []);
+  if(x.synth && typeof x.synth === "object"){
+    if(SHAPES.some(s => s.id === x.synth.shape)) b.synth.shape = x.synth.shape;
+    b.synth.tone = num(x.synth.tone, 0, 1, b.synth.tone);
+    b.synth.ring = num(x.synth.ring, 0, 1, b.synth.ring);
+    b.synth.vol = num(x.synth.vol, 0, 1, b.synth.vol);
+  }
+  if(x.mutes && typeof x.mutes === "object") for(const [k, v] of Object.entries(x.mutes)) if(v === true && typeof k === "string") b.mutes[k] = true;
+  b.updated = num(x.updated, 0, 9e15, Date.now());
+  return b;
+}
+const isEmpty = b => DRUMS.every(d => b.drums[d.id].every(v => !v)) && b.pads.every(r => r.every(v => !v)) && b.melody.every(c => !c.length);
+
+/* ---- studio state ---- */
+const sDefaults = () => { const b = starterBeat(STARTERS[0]); b.name = "My first beat"; return {v:SV, cur:b.id, beats:[b], pads:Array(PADS).fill(null), kbd:"synth", tab:"studio"}; };
+let studio = sDefaults();
+let sReadOnly = false;
+const beat = () => studio.beats.find(b => b.id === studio.cur) || studio.beats[0];
+function sLoad(){
+  let blob = null;
+  try{ const s = store && store.getItem(SKEY); blob = s ? JSON.parse(s) : null; }catch(e){ blob = null; }
+  if(!blob || typeof blob !== "object") return;
+  let v = blob.v || 1;
+  if(v > SV){ sReadOnly = true; console.warn(`studio data is v${v}, this build speaks v${SV}: read-only`); }
+  let b = blob;
+  if(!sReadOnly){ while(v < SV && SMIGRATIONS[v]){ b = SMIGRATIONS[v](b); v++; } }
+  const d = {v:SV, cur:null, beats:[], pads:Array(PADS).fill(null), kbd:"synth", tab:"studio"};
+  if(Array.isArray(b.beats)) for(const x of b.beats.slice(0, 200)){ const c = cleanBeat(x); if(!d.beats.some(y => y.id === c.id)) d.beats.push(c); }
+  if(!d.beats.length) d.beats.push(newBeat("My beat"));
+  d.cur = d.beats.some(x => x.id === b.cur) ? b.cur : d.beats[0].id;
+  if(Array.isArray(b.pads)) for(let p = 0; p < PADS; p++){
+    const q = b.pads[p];
+    if(q && typeof q === "object" && typeof q.id === "string")
+      d.pads[p] = {id:q.id, name:String(q.name || "Pad " + (p + 1)).slice(0, 16), root:Number.isFinite(q.root) ? q.root : null, len:Number(q.len) || 0};
+  }
+  if(b.kbd === "synth" || (Number.isInteger(b.kbd) && d.pads[b.kbd])) d.kbd = b.kbd;
+  if(b.tab === "studio" || b.tab === "mic") d.tab = b.tab;
+  studio = d;
+}
+let sSaveTimer = null;
+function sSave(now){
+  if(sSaveTimer){ clearTimeout(sSaveTimer); sSaveTimer = null; }
+  const go = () => {
+    if(sReadOnly || !store) return;
+    try{ store.setItem(SKEY, JSON.stringify(studio)); $("#stSaved").textContent = "kept on this iPad"; }
+    catch(e){ console.warn("studio save failed:", e); $("#stSaved").textContent = "couldn't save: the iPad is full"; }
+  };
+  if(now) go(); else sSaveTimer = setTimeout(go, 300);
+}
+
+/* ---- undo: every change to the open beat can be taken back ---- */
+let undoStack = [];
+function snapshot(){ undoStack.push(JSON.stringify(beat())); if(undoStack.length > 40) undoStack.shift(); renderUndo(); }
+function undo(){
+  const s = undoStack.pop();
+  if(!s) return;
+  const b = cleanBeat(JSON.parse(s));
+  const i = studio.beats.findIndex(x => x.id === b.id);
+  if(i >= 0) studio.beats[i] = b; else { studio.beats.unshift(b); studio.cur = b.id; }
+  touched(false);
+  renderStudio();
+}
+function touched(snap){ const b = beat(); b.updated = Date.now(); sSave(); if(snap) renderUndo(); }
+
+/* ================================================================ sound */
+let master = null;
+function outNode(ac){
+  /* every context gets the same little chain: a master gain into a gentle
+     compressor, so a busy beat is loud without clipping */
+  if(ac === ctx && master) return master;
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 4;
+  comp.attack.value = 0.003; comp.release.value = 0.15;
+  const g = ac.createGain(); g.gain.value = 0.85;
+  g.connect(comp); comp.connect(ac.destination);
+  if(ac === ctx) master = g;
+  return g;
+}
+const noiseCache = new WeakMap();
+function noiseBuf(ac){
+  let b = noiseCache.get(ac);
+  if(!b){
+    b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = b.getChannelData(0);
+    let s = 22222;
+    for(let i = 0; i < d.length; i++){ s = (s * 16807) % 2147483647; d[i] = s / 1073741823.5 - 1; }
+    noiseCache.set(ac, b);
+  }
+  return b;
+}
+function envGain(ac, dest, t, peak, attack, decay){
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+  g.connect(dest);
+  return g;
+}
+function noiseHit(ac, dest, t, type, freq, q, peak, attack, decay){
+  const n = ac.createBufferSource(); n.buffer = noiseBuf(ac);
+  const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+  n.connect(f); f.connect(envGain(ac, dest, t, peak, attack, decay));
+  n.start(t, Math.random() * 0.5); n.stop(t + attack + decay + 0.05);
+}
+function toneHit(ac, dest, t, type, f0, f1, sweep, peak, decay){
+  const o = ac.createOscillator(); o.type = type;
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + sweep);
+  o.connect(envGain(ac, dest, t, peak, 0.002, decay));
+  o.start(t); o.stop(t + decay + 0.05);
+}
+/* Drum sounds, all synthesized: a sweeping sine for the kick and tom,
+   filtered noise for the snare, clap and hats. */
+function playDrum(ac, dest, id, t){
+  switch(id){
+    case "kick":  toneHit(ac, dest, t, "sine", 165, 42, 0.13, 1.0, 0.42);
+                  noiseHit(ac, dest, t, "lowpass", 2500, 0.7, 0.18, 0.001, 0.015); break;
+    case "snare": noiseHit(ac, dest, t, "highpass", 1300, 0.7, 0.65, 0.001, 0.17);
+                  toneHit(ac, dest, t, "triangle", 200, 150, 0.08, 0.45, 0.09); break;
+    case "clap": {
+      const n = ac.createBufferSource(); n.buffer = noiseBuf(ac);
+      const f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1500; f.Q.value = 0.9;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      for(const k of [0, 0.011, 0.022]){ g.gain.setValueAtTime(0.85, t + k); g.gain.exponentialRampToValueAtTime(0.08, t + k + 0.009); }
+      g.gain.setValueAtTime(0.75, t + 0.031); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+      n.connect(f); f.connect(g); g.connect(dest); n.start(t); n.stop(t + 0.3); break;
+    }
+    case "hat":   noiseHit(ac, dest, t, "highpass", 7600, 0.7, 0.33, 0.001, 0.045); break;
+    case "open":  noiseHit(ac, dest, t, "highpass", 7000, 0.7, 0.28, 0.002, 0.32); break;
+    case "tom":   toneHit(ac, dest, t, "sine", 230, 125, 0.22, 0.8, 0.34); break;
+  }
+}
+/* The synth: one or two oscillators through a low-pass filter. Soft is a
+   triangle, bright two slightly detuned saws, buzzy two squares an octave
+   apart. Tone opens the filter, Ring sets how long a note rings on. */
+function synthVoice(ac, dest, midi, t, s){
+  const f = hzOf(midi);
+  const lp = ac.createBiquadFilter(); lp.type = "lowpass";
+  const cutoff = 260 * Math.pow(46, s.tone);
+  lp.frequency.setValueAtTime(Math.min(cutoff * 2.2, 18000), t);
+  lp.frequency.exponentialRampToValueAtTime(Math.max(180, cutoff), t + 0.18);
+  lp.Q.value = s.shape === "bright" ? 3 : 0.8;
+  const g = ac.createGain();
+  const oscs = [];
+  const add = (type, mul, det, lvl) => {
+    const o = ac.createOscillator(); o.type = type; o.frequency.value = f * mul; o.detune.value = det;
+    const og = ac.createGain(); og.gain.value = lvl; o.connect(og); og.connect(lp); oscs.push(o);
+  };
+  if(s.shape === "bright"){ add("sawtooth", 1, -7, 0.42); add("sawtooth", 1, 7, 0.42); }
+  else if(s.shape === "buzzy"){ add("square", 1, 0, 0.32); add("square", 0.5, 0, 0.22); }
+  else { add("triangle", 1, 0, 0.9); add("sine", 2, 0, 0.12); }
+  lp.connect(g); g.connect(dest);
+  const peak = Math.max(0.0002, 0.34 * s.vol);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak * 0.7), t + 0.14);
+  for(const o of oscs) o.start(t);
+  const release = 0.05 + s.ring * 1.5;
+  let stopped = false;
+  return {stop(when){
+    if(stopped) return; stopped = true;
+    when = Math.max(when, t + 0.02);
+    g.gain.cancelScheduledValues(when);
+    g.gain.setTargetAtTime(0.0001, when, release / 4);
+    for(const o of oscs) o.stop(when + release + 0.1);
+  }};
+}
+function sampleVoice(ac, dest, buf, t, rate, gain){
+  const src = ac.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate || 1;
+  const g = ac.createGain(); g.gain.value = gain == null ? 0.9 : gain;
+  src.connect(g); g.connect(dest); src.start(t);
+  let stopped = false;
+  return {stop(when){ if(stopped) return; stopped = true; try{ g.gain.setTargetAtTime(0.0001, when, 0.03); src.stop(when + 0.25); }catch(e){} }};
+}
+
+/* ---- the clock: a lookahead scheduler (Chris Wilson, "A Tale of Two
+   Clocks"). A 25 ms timer queues every step due in the next 120 ms on the
+   audio clock, so the beat stays exact even when the page is busy. ---- */
+const stepDur = b => 60 / b.tempo / 4;
+const swingOf = (b, k) => (k % 2 ? b.swing * stepDur(b) : 0);
+function playStep(ac, dest, b, k, t, bufs, opts){
+  const s = ((k % STEPS) + STEPS) % STEPS;
+  for(const d of DRUMS) if(b.drums[d.id][s] && !b.mutes[d.id]) playDrum(ac, dest, d.id, t);
+  for(let p = 0; p < PADS; p++) if(b.pads[p][s] && bufs[p] && !b.mutes["pad" + p]) sampleVoice(ac, dest, bufs[p], t, 1, 0.9);
+  if(!b.mutes.melody && !(opts && opts.noMelody)){
+    const len = stepDur(b) * 0.9;
+    for(const r of b.melody[s]) synthVoice(ac, dest, LANE[r], t, b.synth).stop(t + len);
+  }
+}
+/* the steps a loop plays between two audio times, as pure data (tested) */
+function planSteps(b, gridT, k, until){
+  const out = [];
+  while(gridT + swingOf(b, k) < until){ out.push({k, t:gridT + swingOf(b, k)}); gridT += stepDur(b); k++; }
+  return {events:out, gridT, k};
+}
+const tp = {playing:false, gridT:0, k:0, timer:null, queue:[], now:-1, nowT:0, noMelody:false};
+let padBufs = Array(PADS).fill(null);
+let wakeLock = null;
+async function wake(on){
+  try{
+    if(on && "wakeLock" in navigator && !wakeLock){ wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); }
+    if(!on && wakeLock){ await wakeLock.release(); wakeLock = null; }
+  }catch(e){ wakeLock = null; }
+}
+function tpSchedule(){
+  if(!tp.playing || !ctx) return;
+  const r = planSteps(beat(), tp.gridT, tp.k, ctx.currentTime + 0.12);
+  for(const e of r.events){ playStep(ctx, outNode(ctx), beat(), e.k, e.t, padBufs, {noMelody:tp.noMelody}); tp.queue.push(e); }
+  tp.gridT = r.gridT; tp.k = r.k;
+}
+function tpStart(){
+  if(tp.playing) return;
+  try{ ensureCtx(); }catch(e){ return; }
+  if(!mic.on) setSession("playback");   /* or the ring/silent switch mutes Web Audio */
+  outNode(ctx);
+  tp.playing = true; tp.gridT = ctx.currentTime + 0.06; tp.k = 0; tp.queue = []; tp.now = -1;
+  tpSchedule();
+  tp.timer = setInterval(tpSchedule, 25);
+  wake(true);
+  renderTransport();
+}
+function tpStop(){
+  if(!tp.playing) return;
+  tp.playing = false;
+  clearInterval(tp.timer); tp.timer = null; tp.queue = []; tp.now = -1;
+  wake(false);
+  if(recInto){ recInto = false; }
+  renderTransport(); paintNow();
+  atBoundary();
+}
+/* which step is sounding right now (for the playhead and for playing in) */
+function tpFollow(){
+  if(!tp.playing || !ctx) return;
+  const now = ctx.currentTime;
+  let moved = false;
+  while(tp.queue.length && tp.queue[0].t <= now){ const e = tp.queue.shift(); tp.now = e.k % STEPS; tp.nowT = e.t; moved = true; }
+  if(moved) paintNow();
+}
+function nearestStep(){
+  if(!tp.playing || tp.now < 0) return 0;
+  const late = ctx.currentTime - tp.nowT;
+  return late > stepDur(beat()) / 2 ? (tp.now + 1) % STEPS : tp.now;
+}
+
+/* ---- a sound file: the beat played four times through, rendered offline
+   (OfflineAudioContext) with the same code that plays it live ---- */
+async function renderBeat(b, loops, sr){
+  sr = sr || 44100;
+  const sd = stepDur(b), lead = 0.02, tail = 1.2;
+  const total = lead + loops * STEPS * sd + tail;
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const oc = new OAC(1, Math.ceil(total * sr), sr);
+  const dest = outNode(oc);
+  for(let k = 0; k < loops * STEPS; k++) playStep(oc, dest, b, k, lead + k * sd + swingOf(b, k), padBufs);
+  return await oc.startRendering();
+}
+function wavOf(buf){
+  const d = buf.getChannelData(0), n = d.length, sr = buf.sampleRate;
+  const ab = new ArrayBuffer(44 + n * 2), v = new DataView(ab);
+  const w = (o, s) => { for(let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, "data"); v.setUint32(40, n * 2, true);
+  for(let i = 0; i < n; i++){ const x = Math.max(-1, Math.min(1, d[i])); v.setInt16(44 + i * 2, x < 0 ? x * 32768 : x * 32767, true); }
+  return new Blob([ab], {type:"audio/wav"});
+}
+
+/* ================================================================ recording
+   Raw sound from the mic, for pads and hummed melodies: an AudioWorklet that
+   hands over 2048 samples at a time (a ScriptProcessor where there is no
+   worklet). It only records between captureStart and captureStop. */
+const REC_JS = 'class LarkRec extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2048);this.n=0}' +
+  'process(i){const c=i[0]&&i[0][0];if(c){for(let k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===2048){this.port.postMessage(this.b.slice(0));this.n=0}}}return true}}' +
+  'registerProcessor("lark-rec",LarkRec);';
+const cap = {node:null, sink:null, chunks:[], on:false, t0:0};
+async function recNode(){
+  if(cap.node) return cap.node;
+  try{
+    if(ctx.audioWorklet && window.AudioWorkletNode){
+      const url = URL.createObjectURL(new Blob([REC_JS], {type:"text/javascript"}));
+      await ctx.audioWorklet.addModule(url);
+      const n = new AudioWorkletNode(ctx, "lark-rec", {numberOfInputs:1, numberOfOutputs:1, outputChannelCount:[1]});
+      n.port.onmessage = e => { if(cap.on) cap.chunks.push(e.data); };
+      cap.node = n; return n;
+    }
+  }catch(e){ console.warn("no audio worklet, using a script processor:", e); }
+  const sp = ctx.createScriptProcessor(2048, 1, 1);
+  sp.onaudioprocess = e => { if(cap.on) cap.chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+  cap.node = sp; return sp;
+}
+async function captureStart(){
+  if(!(await micOn())) return false;
+  const n = await recNode();
+  try{ mic.src.connect(n); }catch(e){}
+  if(!cap.sink){ cap.sink = ctx.createGain(); cap.sink.gain.value = 0; cap.sink.connect(ctx.destination); }
+  try{ n.connect(cap.sink); }catch(e){}
+  cap.chunks = []; cap.on = true; cap.t0 = ctx.currentTime;
+  return true;
+}
+function captureStop(){
+  cap.on = false;
+  try{ if(mic.src && cap.node) mic.src.disconnect(cap.node); }catch(e){}
+  let len = 0; for(const c of cap.chunks) len += c.length;
+  const out = new Float32Array(len); let o = 0;
+  for(const c of cap.chunks){ out.set(c, o); o += c.length; }
+  cap.chunks = [];
+  return out;
+}
+/* pitch frames over a recording, as the mic check makes them live */
+function framesOf(pcm, sr, hop){
+  const N = 2048, fr = [];
+  hop = hop || 800;
+  for(let s = 0; s + N <= pcm.length; s += hop){
+    const f = detect(pcm.subarray(s, s + N), sr);
+    f.t = (s + N / 2) / sr;
+    fr.push(f);
+  }
+  return fr;
+}
+/* trim a pad recording to the sound, fade its edges, and make it loud */
+function trimSample(pcm, sr){
+  let peak = 0;
+  for(let i = 0; i < pcm.length; i++){ const a = Math.abs(pcm[i]); if(a > peak) peak = a; }
+  if(peak < 0.003) return null;
+  const thr = peak * 0.08;
+  let a = 0, b = pcm.length - 1;
+  while(a < b && Math.abs(pcm[a]) < thr) a++;
+  while(b > a && Math.abs(pcm[b]) < thr) b--;
+  a = Math.max(0, a - Math.round(0.01 * sr));
+  b = Math.min(pcm.length, b + Math.round(0.08 * sr));
+  b = Math.min(b, a + Math.round(PAD_MAX_S * sr));
+  const out = pcm.slice(a, b);
+  const fi = Math.min(out.length, Math.round(0.004 * sr)), fo = Math.min(out.length, Math.round(0.03 * sr));
+  for(let i = 0; i < fi; i++) out[i] *= i / fi;
+  for(let i = 0; i < fo; i++) out[out.length - 1 - i] *= i / fo;
+  const gain = 0.9 / peak;
+  for(let i = 0; i < out.length; i++) out[i] *= gain;
+  return out;
+}
+/* a pad's note, if it has one: a hum does, a clap doesn't */
+function sampleRoot(pcm, sr){
+  const fr = framesOf(pcm, sr, 1024);
+  const v = fr.filter(f => f.hz > 0 && f.c >= 0.85 && f.db >= -45).map(f => midiOf(f.hz));
+  if(v.length < 3 || v.length < fr.length * 0.3) return null;
+  return Math.round(median(v) * 10) / 10;
+}
+/* a hummed melody into the lane: steps from timing, rows from pitch. The
+   hum may be in any key, so it is moved to sit in the middle of the lane and
+   each note goes to the nearest lane note. If the beat was playing, the
+   timing comes from the beat itself; otherwise from the gaps between notes. */
+function snapRow(m){ let best = 0; for(let r = 1; r < LANE.length; r++) if(Math.abs(LANE[r] - m) < Math.abs(LANE[best] - m)) best = r; return best; }
+function humToLane(notes, sd, startOffset){
+  const cells = Array.from({length:STEPS}, () => []);
+  if(!notes.length) return cells;
+  const ms = notes.map(n => n.midi);
+  /* the key shift: near the lane's middle, and the one where the hummed notes
+     land closest to lane notes, so a pentatonic tune keeps its shape */
+  const base = Math.round(70 - median(ms));
+  let shift = base, bestCost = Infinity;
+  for(let d = -6; d <= 5; d++){
+    const sh = base + d;
+    let cost = 0;
+    for(const m of ms) cost += Math.abs(m + sh - LANE[snapRow(m + sh)]);
+    cost += Math.abs(d) * 0.01;
+    if(cost < bestCost){ bestCost = cost; shift = sh; }
+  }
+  let steps;
+  if(startOffset != null){
+    steps = notes.map(n => Math.round((n.t0 + startOffset) / sd));
+    const first = Math.floor(steps[0] / STEPS) * STEPS;
+    steps = steps.map(s => s - first);
+  } else {
+    steps = notes.map(n => Math.round((n.t0 - notes[0].t0) / sd));
+    const last = steps[steps.length - 1];
+    if(last > STEPS - 1){ const f = (STEPS - 1) / last; steps = steps.map(s => Math.round(s * f)); }
+  }
+  let prev = -1;
+  notes.forEach((n, i) => {
+    let s = steps[i];
+    if(startOffset == null) s = Math.max(s, prev + 1);   /* every hummed note gets its own step */
+    if(s < 0 || s >= STEPS) return;
+    const r = snapRow(n.midi + shift);
+    if(startOffset != null) cells[s] = [];             /* in time with the beat: the last note on a step wins */
+    if(!cells[s].includes(r)) cells[s].push(r);
+    prev = s;
+  });
+  return cells;
+}
+
+/* ---- pad sounds kept in IndexedDB ---- */
+let dbp = null;
+function idb(){
+  if(dbp) return dbp;
+  dbp = new Promise((res, rej) => {
+    try{
+      const r = indexedDB.open("lark-studio", 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore("samples", {keyPath:"id"}); };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    }catch(e){ rej(e); }
+  });
+  dbp.catch(() => {});
+  return dbp;
+}
+function idbDo(mode, fn){
+  return idb().then(d => new Promise((res, rej) => {
+    const tx = d.transaction("samples", mode); const st = tx.objectStore("samples");
+    let out; const r = fn(st); if(r) r.onsuccess = () => { out = r.result; };
+    tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+  }));
+}
+const idbPut = rec => idbDo("readwrite", st => st.put(rec));
+const idbGet = id => idbDo("readonly", st => st.get(id));
+const idbDel = id => idbDo("readwrite", st => st.delete(id));
+function makeBuffer(data, sr){
+  try{ const b = new AudioBuffer({length:Math.max(1, data.length), numberOfChannels:1, sampleRate:sr}); b.copyToChannel(data, 0); return b; }
+  catch(e){ ensureCtx(); const b = ctx.createBuffer(1, Math.max(1, data.length), sr); b.getChannelData(0).set(data); return b; }
+}
+async function loadPads(){
+  for(let p = 0; p < PADS; p++){
+    const q = studio.pads[p];
+    if(!q){ padBufs[p] = null; continue; }
+    try{
+      const rec = await idbGet(q.id);
+      padBufs[p] = rec && rec.data ? makeBuffer(rec.data instanceof Float32Array ? rec.data : new Float32Array(rec.data), rec.sr) : null;
+    }catch(e){ padBufs[p] = null; }
+  }
+  renderPads(); renderDrums(); renderKbdChips();
+}
+
+/* ---- recording a pad or a melody ---- */
+let srec = null;   /* {kind:"pad"|"hum", pad, heard, firstLoud, lastLoud, t0, offset} */
+async function startStudioRec(kind, pad){
+  if(srec) return;
+  stopKeys();
+  srec = {kind, pad, heard:0, firstLoud:0, lastLoud:0, t0:0, offset:null};
+  renderPads(); renderHumBtn();
+  if(kind === "hum" && tp.playing) tp.noMelody = true;  /* hum along with the drums, not over the old melody */
+  const ok = await captureStart();
+  if(!ok){ srec = null; tp.noMelody = false; renderPads(); renderHumBtn(); toast("The mic didn't turn on. If iPadOS asked and it was refused, allow the mic for this app in Settings."); return; }
+  srec.t0 = ctx.currentTime;
+  /* where step 0 of the beat fell, so hummed notes land on the steps they were
+     sung on; less the time the beat takes to reach the ear and a hum to settle */
+  if(kind === "hum" && tp.playing) srec.offset = srec.t0 - (tp.gridT - tp.k * stepDur(beat())) - (ctx.outputLatency || 0) - 0.05;
+  toast(kind === "pad" ? "Listening… make your sound" : (tp.playing ? "Listening… hum along with the beat" : "Listening… hum your melody, then stop"), 2200);
+}
+function studioRecTick(f){
+  if(!srec || !srec.t0 || !f) return;
+  const now = ctx.currentTime;
+  const loud = f.db > -48;
+  if(loud){ if(!srec.firstLoud) srec.firstLoud = now; srec.lastLoud = now; srec.heard++; }
+  if(srec.kind === "pad"){
+    const lvl = document.querySelector(`.padhit[data-pad="${srec.pad}"] .lvl`);
+    if(lvl) lvl.style.width = Math.max(0, Math.min(100, (f.db + 70) * 1.6)) + "%";
+    if((srec.firstLoud && now - srec.firstLoud > PAD_MAX_S) || (srec.heard > 3 && now - srec.lastLoud > 0.5) || now - srec.t0 > 6) finishStudioRec();
+  } else {
+    if((srec.heard > 10 && now - srec.lastLoud > 2.0) || now - srec.t0 > HUM_MAX_S || (!srec.heard && now - srec.t0 > 8)) finishStudioRec();
+  }
+}
+async function finishStudioRec(){
+  if(!srec) return;
+  const r = srec; srec = null;
+  renderHumBtn(); renderPads();   /* both kinds of recording are free again */
+  const pcm = captureStop();
+  const sr = ctx.sampleRate;
+  tp.noMelody = false;
+  if(studio.tab === "studio") micOff();   /* give back the speaker's full volume */
+  if(r.kind === "pad"){
+    const s = trimSample(pcm, sr);
+    if(!s){ renderPads(); toast("That was too quiet. Try again a bit closer."); return; }
+    const root = sampleRoot(s, sr);
+    const old = studio.pads[r.pad];
+    const id = "s" + uid();
+    try{ await idbPut({id, sr, data:s}); }
+    catch(e){ renderPads(); toast("Couldn't keep that sound: the iPad's storage said no."); return; }
+    if(old) idbDel(old.id).catch(() => {});
+    studio.pads[r.pad] = {id, name:(root != null ? "Hum " + nameOf(root) : "Sound " + (r.pad + 1)), root, len:Math.round(s.length / sr * 100) / 100};
+    padBufs[r.pad] = makeBuffer(s, sr);
+    try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+    sSave(true);
+    renderPads(); renderDrums(); renderKbdChips();
+    sampleVoice(ctx, outNode(ctx), padBufs[r.pad], ctx.currentTime + 0.02, 1, 0.9);
+  } else {
+    const notes = splitNotes(framesOf(pcm, sr, 800), state.knobs);
+    renderHumBtn();
+    if(!notes.length){ toast("Lark didn't hear any notes. Hum a bit louder, with a new \"mm\" for each note."); return; }
+    snapshot();
+    beat().melody = humToLane(notes, stepDur(beat()), r.offset);
+    touched(true); renderLane();
+    toast(`Heard ${notes.length} note${notes.length > 1 ? "s" : ""}. They're in the melody now.`, 2400);
+  }
+}
+async function clearPad(p){
+  const q = studio.pads[p];
+  if(!q) return;
+  studio.pads[p] = null; padBufs[p] = null;
+  if(studio.kbd === p) studio.kbd = "synth";
+  idbDel(q.id).catch(() => {});
+  sSave(true); renderPads(); renderDrums(); renderKbdChips();
+}
+
+/* ================================================================ keyboard */
+const KB_LO = 60, KB_HI = 83;        /* C4 to B5: two octaves */
+const held = new Map();              /* pointerId -> {midi, voice} */
+let recInto = false;
+function keyLayout(){
+  const whites = [], blacks = [];
+  for(let m = KB_LO; m <= KB_HI; m++) (NAMES[m % 12].length === 1 ? whites : blacks).push(m);
+  return {whites, blacks};
+}
+function noteOn(pid, midi){
+  try{ ensureCtx(); }catch(e){ return; }
+  if(!mic.on) setSession("playback");
+  const now = ctx.currentTime + 0.005;
+  let v;
+  if(studio.kbd !== "synth" && padBufs[studio.kbd]){
+    const root = studio.pads[studio.kbd].root ?? 60;
+    v = sampleVoice(ctx, outNode(ctx), padBufs[studio.kbd], now, Math.pow(2, (midi - root) / 12), 0.9);
+  } else v = synthVoice(ctx, outNode(ctx), midi, now, beat().synth);
+  held.set(pid, {midi, voice:v});
+  const el = document.querySelector(`.key[data-m="${midi}"]`); if(el) el.classList.add("down");
+  if(recInto && tp.playing){
+    const s = nearestStep(), r = snapRow(midi);
+    const b = beat();
+    if(!b.melody[s].includes(r)){ snapshot(); b.melody[s].push(r); touched(true); renderLane(); }
+  }
+}
+function noteOff(pid){
+  const h = held.get(pid);
+  if(!h) return;
+  held.delete(pid);
+  h.voice.stop(ctx.currentTime);
+  if(![...held.values()].some(x => x.midi === h.midi)){ const el = document.querySelector(`.key[data-m="${h.midi}"]`); if(el) el.classList.remove("down"); }
+}
+function stopKeys(){ for(const pid of [...held.keys()]) noteOff(pid); }
+function keyAt(x, y){ const el = document.elementFromPoint(x, y); const k = el && el.closest && el.closest(".key"); return k ? +k.dataset.m : null; }
+
+/* ================================================================ drawing */
+function renderTabs(){
+  for(const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === studio.tab));
+  $("#viewStudio").hidden = studio.tab !== "studio";
+  $("#viewMic").hidden = studio.tab !== "mic";
+  if(studio.tab === "mic"){ sizeCanvas(); drawTrace(); }
+}
+function renderTransport(){
+  const b = beat();
+  $("#stPlay").textContent = tp.playing ? "■ Stop" : "▶ Play";
+  $("#stPlay").setAttribute("aria-pressed", String(tp.playing));
+  $("#stTempo").value = b.tempo; $("#stTempoOut").textContent = b.tempo;
+  $("#stSwing").value = b.swing; $("#stSwingOut").textContent = Math.round(b.swing * 200) + "%";
+  if(document.activeElement !== $("#stName")) $("#stName").value = b.name;
+  $("#stRec").setAttribute("aria-pressed", String(recInto && tp.playing));
+  renderUndo();
+}
+function renderUndo(){ $("#stUndo").disabled = !undoStack.length; }
+function cellHtml(row, s, on, kind){
+  return `<button class="cell${s % 4 === 0 ? " beat" : ""}${s && s % 4 === 0 ? " g4" : ""}${on ? " on" : ""}" type="button" data-${kind}="${row}" data-s="${s}" aria-label="${kind} ${row} step ${s + 1}" aria-pressed="${!!on}"></button>`;
+}
+function renderDrums(){
+  const b = beat();
+  let h = "";
+  for(const d of DRUMS){
+    h += `<div class="lab${b.mutes[d.id] ? " muted" : ""}" data-mute="${d.id}">${esc(d.name)}</div>`;
+    for(let s = 0; s < STEPS; s++) h += cellHtml(d.id, s, b.drums[d.id][s], "drum");
+  }
+  for(let p = 0; p < PADS; p++){
+    if(!studio.pads[p]) continue;
+    h += `<div class="lab${b.mutes["pad" + p] ? " muted" : ""}" data-mute="pad${p}" style="background:${PAD_COLORS[p]}">${esc(studio.pads[p].name)}</div>`;
+    for(let s = 0; s < STEPS; s++) h += cellHtml("pad" + p, s, b.pads[p][s], "drum");
+  }
+  $("#drumGrid").innerHTML = h;
+  paintNow();
+}
+function renderLane(){
+  const b = beat();
+  let h = "";
+  for(let r = LANE.length - 1; r >= 0; r--){
+    h += `<div class="lab"${r === LANE.length - 1 ? ` data-mute="melody"` : ""}><span class="swatch" style="background:${LANE_COLORS[r]}"></span>${r === LANE.length - 1 ? `<span class="small" style="margin-left:6px">${b.mutes.melody ? "muted" : ""}</span>` : ""}</div>`;
+    for(let s = 0; s < STEPS; s++){
+      const on = b.melody[s].includes(r);
+      h += cellHtml(r, s, on, "row").replace('class="cell', `style="${on ? `background:${LANE_COLORS[r]}` : ""}" class="cell`);
+    }
+  }
+  $("#laneGrid").innerHTML = h;
+  paintNow();
+}
+function renderSynth(){
+  const s = beat().synth;
+  $("#shapeChips").innerHTML = SHAPES.map(x => `<button class="chip" type="button" data-shape="${x.id}" aria-pressed="${s.shape === x.id}">${x.name}</button>`).join("");
+  $("#stTone").value = s.tone; $("#stRing").value = s.ring; $("#stVol").value = s.vol;
+}
+function renderPads(){
+  let h = "";
+  for(let p = 0; p < PADS; p++){
+    const q = studio.pads[p];
+    const rec = srec && srec.kind === "pad" && srec.pad === p;
+    h += `<div class="pad"><button class="padhit${q ? " full" : ""}${rec ? " rec" : ""}" type="button" data-pad="${p}" style="--pc:${PAD_COLORS[p]}">${rec ? "Listening…" : q ? esc(q.name) : "empty"}<span class="lvl"></span></button>
+      <div class="row"><button class="btn small" type="button" data-padrec="${p}"${srec ? " disabled" : ""}>${rec ? "Stop" : "● Record"}</button>${q ? `<button class="btn small" type="button" data-padclear="${p}"${srec ? " disabled" : ""}>Clear</button>` : ""}</div></div>`;
+  }
+  $("#pads").innerHTML = h;
+  if(srec && srec.kind === "pad"){ const b = document.querySelector(`[data-padrec="${srec.pad}"]`); if(b) b.disabled = false; }
+}
+function renderHumBtn(){
+  const on = srec && srec.kind === "hum";
+  $("#stHum").textContent = on ? "■ Stop listening" : "Hum a melody";
+  $("#stHum").disabled = !!(srec && !on);
+}
+function renderKbdChips(){
+  const opts = [["synth", "Synth"]].concat(studio.pads.map((q, p) => q ? [p, q.name] : null).filter(Boolean));
+  $("#kbdChips").innerHTML = opts.map(([k, n]) => `<button class="chip" type="button" data-kbd="${k}" aria-pressed="${studio.kbd === k}">${esc(n)}</button>`).join("");
+}
+function renderKbd(){
+  const {whites, blacks} = keyLayout();
+  const W = 100 / whites.length;
+  let h = "";
+  whites.forEach((m, i) => {
+    const row = LANE.indexOf(m);
+    h += `<div class="key w" data-m="${m}" style="left:${i * W}%;width:${W}%">${m % 12 === 0 ? `<span class="cname">${nameOf(m)}</span>` : ""}${row >= 0 ? `<span class="dot" style="--pc:${LANE_COLORS[row]}"></span>` : ""}</div>`;
+  });
+  for(const m of blacks){
+    const left = whites.indexOf(m - 1);
+    h += `<div class="key b" data-m="${m}" style="left:${(left + 1) * W - W * 0.32}%;width:${W * 0.64}%"></div>`;
+  }
+  $("#kbd").innerHTML = h;
+}
+let nowCells = [];
+function paintNow(){
+  for(const c of nowCells) c.classList.remove("now");
+  nowCells = [];
+  if(!tp.playing || tp.now < 0) return;
+  for(const c of document.querySelectorAll(`#viewStudio .cell[data-s="${tp.now}"]`)){ c.classList.add("now"); nowCells.push(c); }
+}
+function renderSheet(){
+  $("#starterChips").innerHTML = STARTERS.map(s => `<button class="chip" type="button" data-starter="${s.id}">${esc(s.name)}</button>`).join("");
+  const list = studio.beats.slice().sort((a, b) => b.updated - a.updated);
+  $("#beatList").innerHTML = list.map(b => `<div class="beatrow${b.id === studio.cur ? " cur" : ""}">
+    <span class="nm">${esc(b.name)}</span><span class="meta">${b.tempo} bpm</span>
+    ${b.id === studio.cur ? "" : `<button class="btn small" type="button" data-open="${b.id}">Open</button>`}
+    <button class="btn small" type="button" data-del="${b.id}">${pendingDel === b.id ? "Sure?" : "Delete"}</button></div>`).join("");
+}
+function renderStudio(){
+  renderTransport(); renderDrums(); renderLane(); renderSynth(); renderPads(); renderKbdChips(); renderHumBtn();
+  if(!$("#sheet").hidden) renderSheet();
+}
+let toastTimer = null;
+function toast(msg, ms){
+  const t = $("#stToast");
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, ms || 3200);
+}
+
+/* ================================================================ actions */
+let pendingDel = null;
+function openBeat(id){
+  if(id === studio.cur) return;
+  const old = beat();
+  /* an untouched new beat isn't worth keeping */
+  if(isEmpty(old) && studio.beats.length > 1) studio.beats = studio.beats.filter(b => b.id !== old.id);
+  studio.cur = id; undoStack = [];
+  sSave(true); renderStudio();
+}
+function addBeat(b){
+  const old = beat();
+  if(old && isEmpty(old)) studio.beats = studio.beats.filter(x => x.id !== old.id);
+  studio.beats.unshift(b); studio.cur = b.id; undoStack = [];
+  sSave(true); renderStudio();
+}
+function uniqueName(base){
+  const names = new Set(studio.beats.map(b => b.name));
+  if(!names.has(base)) return base;
+  for(let i = 2; ; i++) if(!names.has(`${base} ${i}`)) return `${base} ${i}`;
+}
+function deleteBeat(id){
+  if(pendingDel !== id){ pendingDel = id; renderSheet(); return; }
+  pendingDel = null;
+  studio.beats = studio.beats.filter(b => b.id !== id);
+  if(!studio.beats.length) studio.beats.push(newBeat(uniqueName("My beat")));
+  if(!studio.beats.some(b => b.id === studio.cur)){ studio.cur = studio.beats[0].id; undoStack = []; }
+  sSave(true); renderStudio(); renderSheet();
+}
+let lastWav = null;
+async function makeSoundFile(){
+  const btn = $("#stRender");
+  btn.disabled = true; $("#stRenderNote").textContent = "Making it…";
+  $("#stShare").hidden = true; $("#stDl").hidden = true;
+  try{
+    const buf = await renderBeat(beat(), 4);
+    const blob = wavOf(buf);
+    const name = (beat().name.replace(/[^\w\- ]+/g, "").trim() || "beat") + ".wav";
+    lastWav = {blob, name};
+    const url = URL.createObjectURL(blob);
+    const dl = $("#stDl"); dl.href = url; dl.download = name; dl.hidden = false;
+    let canShare = false;
+    try{ canShare = !!(navigator.canShare && navigator.canShare({files:[new File([blob], name, {type:"audio/wav"})]})); }catch(e){}
+    $("#stShare").hidden = !canShare;
+    $("#stRenderNote").textContent = `${buf.duration.toFixed(1)} s, four times through.`;
+  }catch(e){
+    console.warn("render failed:", e);
+    $("#stRenderNote").textContent = "Couldn't make the file on this device.";
+  }
+  btn.disabled = false;
+}
+async function shareSoundFile(){
+  if(!lastWav) return;
+  try{ await navigator.share({files:[new File([lastWav.blob], lastWav.name, {type:"audio/wav"})], title:beat().name}); }
+  catch(e){ /* cancelled */ }
+}
+
+function wireStudio(){
+  for(const b of document.querySelectorAll(".tabs button")) b.addEventListener("click", () => {
+    if(studio.tab === b.dataset.tab) return;
+    if(b.dataset.tab === "mic"){ tpStop(); stopKeys(); }
+    else { stopAll(); if(mic.on) micOff(); }
+    studio.tab = b.dataset.tab; sSave(); renderTabs();
+  });
+  $("#stPlay").addEventListener("click", () => { tp.playing ? tpStop() : tpStart(); });
+  $("#stTempo").addEventListener("pointerdown", () => snapshot());
+  $("#stTempo").addEventListener("input", e => { beat().tempo = +e.target.value; $("#stTempoOut").textContent = beat().tempo; touched(); });
+  $("#stSwing").addEventListener("pointerdown", () => snapshot());
+  $("#stSwing").addEventListener("input", e => { beat().swing = +e.target.value; $("#stSwingOut").textContent = Math.round(beat().swing * 200) + "%"; touched(); });
+  $("#stUndo").addEventListener("click", undo);
+  $("#stName").addEventListener("input", e => { beat().name = e.target.value.slice(0, 28) || "My beat"; touched(); });
+  $("#stName").addEventListener("blur", () => { renderTransport(); });
+  $("#drumGrid").addEventListener("click", e => {
+    const lab = e.target.closest("[data-mute]");
+    if(lab){ const b = beat(), k = lab.dataset.mute; snapshot(); if(b.mutes[k]) delete b.mutes[k]; else b.mutes[k] = true; touched(true); renderDrums(); return; }
+    const c = e.target.closest(".cell"); if(!c) return;
+    const b = beat(), s = +c.dataset.s, row = c.dataset.drum;
+    snapshot();
+    if(row.startsWith("pad")){ const p = +row.slice(3); b.pads[p][s] = b.pads[p][s] ? 0 : 1; if(b.pads[p][s] && padBufs[p] && !tp.playing){ ensureCtx(); sampleVoice(ctx, outNode(ctx), padBufs[p], ctx.currentTime + 0.01, 1, 0.9); } }
+    else { b.drums[row][s] = b.drums[row][s] ? 0 : 1; if(b.drums[row][s] && !tp.playing){ ensureCtx(); if(!mic.on) setSession("playback"); playDrum(ctx, outNode(ctx), row, ctx.currentTime + 0.01); } }
+    c.classList.toggle("on"); c.setAttribute("aria-pressed", c.classList.contains("on"));
+    touched(true);
+  });
+  $("#laneGrid").addEventListener("click", e => {
+    const lab = e.target.closest("[data-mute]");
+    if(lab){ const b = beat(); snapshot(); if(b.mutes.melody) delete b.mutes.melody; else b.mutes.melody = true; touched(true); renderLane(); return; }
+    const c = e.target.closest(".cell"); if(!c) return;
+    const b = beat(), s = +c.dataset.s, r = +c.dataset.row;
+    snapshot();
+    const i = b.melody[s].indexOf(r);
+    if(i >= 0) b.melody[s].splice(i, 1);
+    else { b.melody[s].push(r); if(!tp.playing){ ensureCtx(); if(!mic.on) setSession("playback"); synthVoice(ctx, outNode(ctx), LANE[r], ctx.currentTime + 0.01, b.synth).stop(ctx.currentTime + 0.25); } }
+    touched(true); renderLane();
+  });
+  $("#stClearMel").addEventListener("click", () => { snapshot(); beat().melody = Array.from({length:STEPS}, () => []); touched(true); renderLane(); });
+  $("#stHum").addEventListener("click", () => { if(srec && srec.kind === "hum") finishStudioRec(); else startStudioRec("hum"); });
+  $("#shapeChips").addEventListener("click", e => {
+    const c = e.target.closest("[data-shape]"); if(!c) return;
+    snapshot(); beat().synth.shape = c.dataset.shape; touched(true); renderSynth();
+    ensureCtx(); synthVoice(ctx, outNode(ctx), 67, ctx.currentTime + 0.01, beat().synth).stop(ctx.currentTime + 0.3);
+  });
+  for(const [id, key] of [["#stTone", "tone"], ["#stRing", "ring"], ["#stVol", "vol"]]){
+    $(id).addEventListener("pointerdown", () => snapshot());
+    $(id).addEventListener("input", e => { beat().synth[key] = +e.target.value; touched(); });
+  }
+  $("#pads").addEventListener("click", e => {
+    const rec = e.target.closest("[data-padrec]");
+    if(rec){ const p = +rec.dataset.padrec; if(srec && srec.kind === "pad" && srec.pad === p) finishStudioRec(); else startStudioRec("pad", p); return; }
+    const clr = e.target.closest("[data-padclear]");
+    if(clr){ clearPad(+clr.dataset.padclear); return; }
+  });
+  $("#pads").addEventListener("pointerdown", e => {
+    const hit = e.target.closest(".padhit"); if(!hit) return;
+    const p = +hit.dataset.pad;
+    if(!padBufs[p] || srec) return;
+    ensureCtx(); if(!mic.on) setSession("playback");
+    sampleVoice(ctx, outNode(ctx), padBufs[p], ctx.currentTime + 0.003, 1, 0.9);
+    hit.classList.add("hit"); setTimeout(() => hit.classList.remove("hit"), 120);
+    if(recInto && tp.playing){ const b = beat(), s = nearestStep(); if(!b.pads[p][s]){ snapshot(); b.pads[p][s] = 1; touched(true); renderDrums(); } }
+  });
+  $("#kbdChips").addEventListener("click", e => {
+    const c = e.target.closest("[data-kbd]"); if(!c) return;
+    studio.kbd = c.dataset.kbd === "synth" ? "synth" : +c.dataset.kbd; sSave(); renderKbdChips();
+  });
+  $("#stRec").addEventListener("click", () => {
+    recInto = !(recInto && tp.playing);
+    if(recInto && !tp.playing) tpStart();
+    renderTransport();
+    if(recInto) toast("Play along: what you play goes into the melody (pads go into the drums).", 2600);
+  });
+  const kbd = $("#kbd");
+  kbd.addEventListener("pointerdown", e => {
+    const m = keyAt(e.clientX, e.clientY); if(m == null) return;
+    e.preventDefault();
+    try{ kbd.setPointerCapture(e.pointerId); }catch(x){}
+    noteOn(e.pointerId, m);
+  });
+  kbd.addEventListener("pointermove", e => {
+    const h = held.get(e.pointerId); if(!h) return;
+    const m = keyAt(e.clientX, e.clientY);
+    if(m != null && m !== h.midi){ noteOff(e.pointerId); noteOn(e.pointerId, m); }
+  });
+  for(const ev of ["pointerup", "pointercancel", "lostpointercapture"]) kbd.addEventListener(ev, e => noteOff(e.pointerId));
+  $("#stBeatsBtn").addEventListener("click", () => { pendingDel = null; $("#sheet").hidden = false; renderSheet(); });
+  $("#sheetClose").addEventListener("click", () => { $("#sheet").hidden = true; });
+  $("#sheet").addEventListener("click", e => {
+    if(e.target === $("#sheet")){ $("#sheet").hidden = true; return; }
+    const st = e.target.closest("[data-starter]");
+    if(st){ const s = STARTERS.find(x => x.id === st.dataset.starter); const b = starterBeat(s); b.name = uniqueName(s.name); addBeat(b); $("#sheet").hidden = true; return; }
+    const op = e.target.closest("[data-open]");
+    if(op){ openBeat(op.dataset.open); $("#sheet").hidden = true; return; }
+    const del = e.target.closest("[data-del]");
+    if(del){ deleteBeat(del.dataset.del); return; }
+  });
+  $("#stNew").addEventListener("click", () => { addBeat(newBeat(uniqueName("My beat"))); $("#sheet").hidden = true; });
+  $("#stRender").addEventListener("click", makeSoundFile);
+  $("#stShare").addEventListener("click", shareSoundFile);
+  document.addEventListener("visibilitychange", () => {
+    if(document.visibilityState === "hidden"){ tpStop(); stopKeys(); if(srec) finishStudioRec(); sSave(true); }
+  });
+  window.addEventListener("pagehide", () => sSave(true));
+}
+
 load();
 renderTunes(); renderKnobs(); renderMic(); renderDiag();
 sizeCanvas(); drawTrace();
 wire();
+sLoad(); renderKbd(); renderStudio(); renderTabs(); wireStudio(); loadPads();
 requestAnimationFrame(tick);
 
 /* ---- update delivery (as Hopper): check when the app comes back, switch at

@@ -1,7 +1,7 @@
 {
-  "name": "Lark — hum it back",
+  "name": "Lark — beats and tunes",
   "short_name": "Lark",
-  "description": "Hear a short tune, then hum or whistle it back. This first build is the mic check: it shows the notes it hears.",
+  "description": "Make beats with drums, a synth and your own hummed sounds; and a mic check that hears which notes you hum.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
@@ -9,10 +9,29 @@
   "orientation": "any",
   "background_color": "#D6DFDB",
   "theme_color": "#D6DFDB",
-  "categories": ["education", "games", "music"],
+  "categories": [
+    "education",
+    "games",
+    "music"
+  ],
   "icons": [
-    { "src": "icons/icon-192.png",          "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png",          "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
