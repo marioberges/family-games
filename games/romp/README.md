@@ -107,6 +107,35 @@ The finished doodle is cut out as a sticker: the strokes are painted into a
 grid, the outside is flood-filled, and whatever the flood can't reach is body
 — so a drawn circle becomes a solid ball, and a stick figure stays spindly.
 
+## Tinker: doodles you design to move
+
+**Tinker** (added 2 Dec 2026) is a mode on the drawing card, entered with the
+Tinker button beside "Pencil only" whenever something is drawn. It is never a
+step every doodle goes through: plain drawing shows no hinge controls at all.
+Any doodle can be tinkered, including one from the book (Change, then Tinker).
+
+- **Hinge dots.** Tap the doodle where a part joins on to pin a hinge; tap a
+  dot to take it out. At most four. A dot that works is gold and the parts
+  that will swing are tinted; one with nothing to swing is a dashed circle and
+  the card says so. **No hinges** takes them all out; Undo covers hinges.
+- **Wiggle** shakes the doodle on the pad in a little world of its own, with
+  the same gravity and joints it will have in Romp. It runs by itself when a
+  working hinge goes in.
+- **How a hinge splits a doodle.** A disc round the dot is cut out of the
+  doodle's shape; if two or more pieces are left touching it, they become
+  parts on a revolute joint at the dot, swinging up to 1.1 rad either way,
+  with a little joint friction so limbs come to rest. Each hinge picks the
+  smallest disc (26–68 pad units) that parts the most pieces, so one dot at a
+  stick figure's hip gives two separate legs, while a dot on a tail cuts
+  tight. The cut-out disc is shared out to the nearest piece, with a small
+  round core drawn by every part on the joint.
+- **The main part** is the one most hinges hold on to (a stick figure's
+  middle, not its head), then the biggest. It carries the brain, and stands up
+  for everything hanging off it. Parts never bump into each other, each
+  takes the weight of its own fills, and it's still one character: any part
+  can pick up the star.
+- A doodle with no hinge that works is one body, exactly as before.
+
 ## Playing with them
 
 Grab a character with a finger and toss it. Tap one and it hops. Characters
@@ -203,12 +232,14 @@ it can use the same drawing pad.
 Four keys, each with a `v` inside and each going read-only when it meets data
 from a newer build:
 
-- `localStorage["romp:world:v1"]` — the world: `{v: 3, layout, chars: [{id,
-  strokes, x, y, a, stars, book?}]}`. v2 added `book`, the page a character
-  came from; v3, fills in `strokes`. Older worlds load unchanged and are saved
-  back as the current version.
-- `localStorage["romp:book:v1"]` — the book: `{v: 2, doodles: [{id, name,
-  strokes, stars, made, edited?}]}`. v2: fills in `strokes`.
+- `localStorage["romp:world:v1"]` — the world: `{v: 4, layout, chars: [{id,
+  strokes, x, y, a, stars, book?, hinges?}]}`. v2 added `book`, the page a
+  character came from; v3, fills in `strokes`; v4, `hinges`. Older worlds load
+  unchanged and are saved back as the current version. A character in parts
+  is saved by its main part's place; the rest are rebuilt where they were drawn.
+- `localStorage["romp:book:v1"]` — the book: `{v: 3, doodles: [{id, name,
+  strokes, hinges, stars, made, edited?}]}`. v2: fills in `strokes`; v3:
+  `hinges`, `[[x, y], ...]` in pad units (older pages migrate to `[]`).
 - `localStorage["romp:squiggle:v1"]` — Squiggle: `{v: 3, count, drawings:
   [{id, name, seed, base, strokes, made, book, by}], current: {seed, base,
   strokes, name, by} | null}`. `base` is the squiggle's lines, kept as drawn so a
