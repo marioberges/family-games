@@ -1,4 +1,5 @@
 import { boot, ok, eq, report } from "./harness.mjs";
+import { checkZoomLock } from "./zoomlock.mjs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 const GAMES = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "games");
@@ -18,4 +19,11 @@ ok(!!g.$("#expr"), "next card draws a fresh sum");
 g.ev(`setDots("always")`);
 ok(g.all("#mount .dot").length > 0, "dot array still drawn");
 eq(g.all("#mount .dot").length, g.ev("current.fact.p"), "one dot per unit");
+/* ---------- zoom lock and orientation (shared checks, see zoomlock.mjs) ---------- */
+{
+  const z = await boot(FILE);
+  await checkZoomLock(z, path.dirname(FILE), {ok, eq});
+  z.close();
+}
+
 process.exit(report("lattice") ? 0 : 1);
