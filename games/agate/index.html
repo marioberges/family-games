@@ -55,6 +55,21 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Bodoni+Moda:opsz,wght@6..96,400;6..96,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 
 <style>
+/* ---- zoom lock: this block is identical in every game ----
+   iOS has ignored user-scalable=no and maximum-scale since iOS 10, so each game
+   stops accidental zoom itself and leaves scrolling, dragging and drawing alone.
+   touch-action:manipulation keeps one-finger panning but turns off
+   double-tap-to-zoom, and the tap delay that comes with it. It is not
+   inherited, and the browser only combines it up to the nearest scroller, so it
+   goes on every element; anything that sets its own (none, on a drawing or
+   dragging surface) is more specific and still wins. Pinch is the script's job.
+   Text fields get 16px: any smaller and iOS zooms in when one takes focus.
+   :where() keeps that at zero specificity, so a game's own size wins; keep any
+   size you set on a text field at 16px or more. */
+*{touch-action:manipulation}
+:where(input:not([type=range],[type=checkbox],[type=radio],[type=button],[type=submit],[type=reset],[type=color],[type=file]),textarea,select){font-size:16px}
+/* ---- end zoom lock ---- */
+
 :root{
   --ink:#0B1E2D;
   --ink-2:#153554;
@@ -117,6 +132,10 @@ body{
 
 /* ---------- layout ---------- */
 main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:26px;align-items:start}
+/* Declared BEFORE the media queries below, which turn it into a grid. After
+   them, this rule would win and leave their align-items:start shrinking every
+   card to the width of its contents (as Oath already does). */
+.rail{display:flex;flex-direction:column;gap:16px}
 
 /* iPad portrait and Split View: rail moves below the plate but keeps two
    columns, so the panels don't turn into one long scroll */
@@ -321,7 +340,6 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:26px;align-items
 @keyframes rise{0%{opacity:0;transform:translateY(6px)}20%{opacity:1}100%{opacity:0;transform:translateY(-28px)}}
 
 /* ---------- rail ---------- */
-.rail{display:flex;flex-direction:column;gap:16px}
 .card{background:var(--glass-hi);border:1px solid var(--rule-2)}
 .card h2{
   margin:0;padding:9px 12px;border-bottom:1px solid var(--rule);
@@ -343,7 +361,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:26px;align-items
 .pickone{
   width:100%;appearance:none;background:var(--glass-hi);color:var(--ink);
   border:1px solid var(--rule-2);padding:9px 10px;min-height:40px;
-  font-family:"Archivo",sans-serif;font-size:13px;touch-action:manipulation;
+  font-family:"Archivo",sans-serif;touch-action:manipulation;
+  font-size:16px;    /* not less: iOS zooms in on a smaller field when it takes focus */
 }
 .pickone:focus-visible{outline:2px solid var(--blue);outline-offset:-3px}
 
@@ -467,6 +486,27 @@ body.is-offline .offline-bar{display:block}
   *{animation-duration:.001s!important;transition-duration:.001s!important}
 }
 </style>
+<script>
+/* ---- zoom lock: this block is identical in every game ----
+   Pinch. Safari turns a two-finger pinch (and a trackpad pinch on an iPad
+   keyboard) into its own gesturestart/change/end events, and cancelling those
+   is what stops the page zooming. A two-finger touchmove that is scaling is
+   cancelled as well, as a second line. One finger is never touched, so
+   scrolling, dragging, drawing and the Pencil behave as before, and a game's
+   own handlers still see every event. Guarded: where these events don't exist,
+   nothing ever fires them. Double-tap is handled in CSS (touch-action). */
+(function zoomLock(){
+  try{
+    const stop = e => e.preventDefault();
+    ["gesturestart", "gesturechange", "gestureend"].forEach(t =>
+      document.addEventListener(t, stop, {passive:false}));
+    document.addEventListener("touchmove", e => {
+      if(e.touches && e.touches.length > 1 && typeof e.scale === "number" && e.scale !== 1) stop(e);
+    }, {passive:false});
+  }catch(e){}
+})();
+/* ---- end zoom lock ---- */
+</script>
 </head>
 <body>
 <div class="case">
