@@ -197,7 +197,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
 .sqhead .btn{flex:0 0 auto;padding:12px 22px;font-size:18px}
 .sqhead .btn.armed{background:#D7263D;color:#fff}
 /* making a squiggle for someone: graphite only, so no colours */
-#card.make .swatches, #card.make #moreBtn, #card.make #sqNew{display:none}
+#card.make .swatches, #card.make #moreBtn, #card.make #fillBtn, #card.make #sqNew{display:none}
 .dby{text-align:center;color:var(--soft);font-size:13px;margin-top:-6px}
 #sqPass .panel{width:min(420px, calc(100vw - 24px));align-items:stretch;text-align:center;gap:14px}
 #sqPass h2{margin:0;font-size:26px}
@@ -278,6 +278,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
       <div class="swatches" id="swatches"></div>
       <button class="sw more" id="moreBtn" aria-label="More colours" aria-pressed="false" aria-expanded="false"></button>
       <button class="tool" id="eraser" aria-pressed="false">Eraser</button>
+      <button class="tool" id="fillBtn" aria-pressed="false">Fill</button>
       <div class="spacer"></div>
       <button class="tool" id="undo" disabled>Undo</button>
       <button class="tool" id="wipe" disabled>Start over</button>
@@ -378,9 +379,9 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
    =================================================================== */
 
 const KEY = "romp:world:v1";   // never changes; `v` inside the blob does
-const DATA_V = 2;              // v2: a character may point at its page in the book
+const DATA_V = 3;              // v2: a character may point at its page in the book; v3: drawings may hold fills
 const BOOK_KEY = "romp:book:v1";  // the doodles a family keeps, apart from any one world
-const BOOK_V = 1;
+const BOOK_V = 2;              // v2: drawings may hold fills
 const MAX_BOOK = 60;
 const W = 1600, H = 1000;
 const PPM = 50;
@@ -409,7 +410,7 @@ const MORE_FROM = COLORS.length;
 COLORS.push(...MORE);
 const colorOf = i => COLORS[i] || COLORS[0];
 const SQ_KEY = "romp:squiggle:v1";   // Squiggle's gallery; never changes, `v` inside does
-const SQ_V = 2;      // v2: `by`, who made the squiggle (null: the game)
+const SQ_V = 3;      // v2: `by`, who made the squiggle (null: the game); v3: drawings may hold fills
 const MAX_SQ = 100;
 
 const P = window.planck;
@@ -495,11 +496,23 @@ let bookReadOnly = false;        // tests stop the clock to step it by hand
    A stroke is {c: colour index, p: [x, y, w10, x, y, w10, ...]} in pad units,
    w10 being the pen width times ten. Kept as small integers so a saved world
    of twelve characters stays well inside localStorage.
+   A fill sits in the same list, in the order it was made: {c, f: [j, i0, i1,
+   ...]}, the cells it covered on a FC-unit grid, one run per row piece. The
+   cells are kept rather than the tap, so a fill never changes after it's made.
    ================================================================= */
+const FC = 4, FG = PAD / FC;     // fill grid: 4 pad units a cell, 250 across
+const isFill = s => !!(s && s.f);
 
 function strokeBounds(strokes){
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for(const s of strokes){
+    if(isFill(s)){
+      for(let k = 0; k < s.f.length; k += 3){
+        x0 = Math.min(x0, s.f[k + 1] * FC); x1 = Math.max(x1, (s.f[k + 2] + 1) * FC);
+        y0 = Math.min(y0, s.f[k] * FC); y1 = Math.max(y1, (s.f[k] + 1) * FC);
+      }
+      continue;
+    }
     for(let i = 0; i < s.p.length; i += 3){
       const r = s.p[i + 2] / 20;
       x0 = Math.min(x0, s.p[i] - r); y0 = Math.min(y0, s.p[i + 1] - r);
@@ -529,6 +542,17 @@ function rasterize(grid, gw, gh, gx, gy, strokes, pad){
     }
   };
   for(const s of strokes){
+    if(isFill(s)){
+      // every cell of the fill, grown by `pad` like a line's sticker border
+      for(let k = 0; k < s.f.length; k += 3){
+        const y0 = s.f[k] * FC - pad, y1 = (s.f[k] + 1) * FC + pad;
+        const x0 = s.f[k + 1] * FC - pad, x1 = (s.f[k + 2] + 1) * FC + pad;
+        const i0 = Math.max(0, Math.floor((x0 - gx) / CELL)), i1 = Math.min(gw - 1, Math.floor((x1 - gx - 1e-6) / CELL));
+        const j0 = Math.max(0, Math.floor((y0 - gy) / CELL)), j1 = Math.min(gh - 1, Math.floor((y1 - gy - 1e-6) / CELL));
+        for(let j = j0; j <= j1; j++) for(let i = i0; i <= i1; i++) grid[j * gw + i] = 1;
+      }
+      continue;
+    }
     const p = s.p;
     if(p.length === 3){ paint(p[0], p[1], p[0], p[1], p[2] / 20 + pad); continue; }
     for(let i = 3; i < p.length; i += 3){
@@ -611,7 +635,7 @@ function analyse(strokes){
 
   // ink alone, then ink with the sticker border
   const ink = new Uint8Array(gw * gh);
-  rasterize(ink, gw, gh, gx, gy, strokes, 0);
+  rasterize(ink, gw, gh, gx, gy, strokes.filter(s => !isFill(s)), 0);   // fills are colour only
   const solid = new Uint8Array(gw * gh);
   rasterize(solid, gw, gh, gx, gy, strokes, STICKER);
 
@@ -1308,14 +1332,30 @@ function makeSprite(c){
     if(!m.grid[j * m.gw + i]) continue;
     gb.beginPath(); gb.arc(m.gx + (i + .5) * CELL, m.gy + (j + .5) * CELL, CELL, 0, Math.PI * 2); gb.fill();
   }
-  for(const st of c.strokes) strokePath(gb, st, STICKER * 2, "#fff");
+  drawLines(gb, c.strokes, STICKER * 2, "#fff");
   g.save();
   g.shadowColor = "rgba(11,30,45,.28)"; g.shadowBlur = 5 * PX; g.shadowOffsetY = 1.5 * PX;
   g.drawImage(back, 0, 0);
   g.restore();
   g.setTransform(f, 0, 0, f, -bx0 * f, -by0 * f);
-  for(const st of c.strokes) strokePath(g, st, 0, colorOf(st.c));
+  drawDoodle(g, c.strokes);
   return {img, x: (bx0 - s.cx) * k, y: (by0 - s.cy) * k, w: bw * k, h: bh * k};
+}
+
+/* A drawing: its fills first, in the order they were made, then its lines on
+   top, so a fill never covers a line it was poured up against. */
+function drawFills(g, items){ for(const s of items) if(isFill(s)) fillPath(g, s, colorOf(s.c)); }
+function drawLines(g, items, extra = 0, color = null){
+  for(const s of items) if(!isFill(s)) strokePath(g, s, extra, color || colorOf(s.c));
+}
+function drawDoodle(g, items){ drawFills(g, items); drawLines(g, items); }
+/* A fill's cells, each grown a little so neighbours overlap (no seams) and
+   the colour tucks in under the line it stopped at. */
+function fillPath(g, st, color){
+  const f = st.f, e = FC * 1.25;   // reaches under the line it stopped at, never past it
+  g.beginPath();
+  for(let k = 0; k < f.length; k += 3) g.rect(f[k + 1] * FC - e, f[k] * FC - e, (f[k + 2] - f[k + 1] + 1) * FC + 2 * e, FC + 2 * e);
+  g.fillStyle = color; g.fill();
 }
 
 /* One stroke, its width following the pen. `extra` fattens it (the sticker). */
@@ -1500,9 +1540,104 @@ function remember(){
 let erasing = false, eraseMark = null, erasedAny = false;
 function setEraser(on){
   erasing = !!on;
+  if(erasing) setFill(false);
   $("eraser").setAttribute("aria-pressed", String(erasing));
 }
 $("eraser").addEventListener("click", () => setEraser(!erasing));
+
+/* Fill: tap inside a shape to pour the pen's colour into it. Lines stop it,
+   and so does a different colour poured earlier, the way a paint program's
+   bucket works. A shape left open lets the colour spill out round the gap,
+   and that's allowed: it's part of the fun, and Undo is right there. */
+let filling = false;
+function setFill(on){
+  filling = !!on;
+  if(filling && erasing){ erasing = false; $("eraser").setAttribute("aria-pressed", "false"); }
+  $("fillBtn").setAttribute("aria-pressed", String(filling));
+}
+$("fillBtn").addEventListener("click", () => setFill(!filling));
+
+/* The cells a tap at (x, y) would fill, or null. Walls are every line on the
+   pad (the squiggle's too), a little fat so colour can't squeeze through a
+   thin pencil line; regions are cells under the same earlier fill colour. */
+function fillRegion(items, walls, x, y){
+  const wall = new Uint8Array(FG * FG);
+  const reach = FC * .71;
+  for(const s of walls){
+    if(isFill(s)) continue;
+    const p = s.p;
+    const seg = (ax, ay, bx, by, r) => {
+      const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - r) / FC)), i1 = Math.min(FG - 1, Math.floor((Math.max(ax, bx) + r) / FC));
+      const j0 = Math.max(0, Math.floor((Math.min(ay, by) - r) / FC)), j1 = Math.min(FG - 1, Math.floor((Math.max(ay, by) + r) / FC));
+      for(let j = j0; j <= j1; j++) for(let i = i0; i <= i1; i++){
+        if(segDist((i + .5) * FC, (j + .5) * FC, ax, ay, bx, by) <= r) wall[j * FG + i] = 1;
+      }
+    };
+    if(p.length === 3) seg(p[0], p[1], p[0], p[1], p[2] / 20 + reach);
+    for(let i = 3; i < p.length; i += 3) seg(p[i - 3], p[i - 2], p[i], p[i + 1], Math.max(p[i - 1], p[i + 2]) / 20 + reach);
+  }
+  const label = new Int16Array(FG * FG).fill(-1);
+  for(const s of items){
+    if(!isFill(s)) continue;
+    for(let k = 0; k < s.f.length; k += 3){
+      const row = s.f[k] * FG;
+      for(let i = s.f[k + 1]; i <= s.f[k + 2]; i++) label[row + i] = s.c;
+    }
+  }
+  const si = clamp(Math.floor(x / FC), 0, FG - 1), sj = clamp(Math.floor(y / FC), 0, FG - 1), seed = sj * FG + si;
+  if(wall[seed]) return null;
+  const want = label[seed];
+  const seen = new Uint8Array(FG * FG), stack = [seed];
+  seen[seed] = 1;
+  let n = 0;
+  while(stack.length){
+    const k = stack.pop(), i = k % FG, j = (k / FG) | 0;
+    n++;
+    for(const q of [i > 0 ? k - 1 : -1, i < FG - 1 ? k + 1 : -1, j > 0 ? k - FG : -1, j < FG - 1 ? k + FG : -1]){
+      if(q < 0 || seen[q] || wall[q] || label[q] !== want) continue;
+      seen[q] = 1; stack.push(q);
+    }
+  }
+  return {seen, want, n};
+}
+function runsOf(cells){
+  const f = [];
+  for(let j = 0; j < FG; j++){
+    let a = -1;
+    for(let i = 0; i <= FG; i++){
+      const on = i < FG && cells[j * FG + i];
+      if(on && a < 0) a = i;
+      else if(!on && a >= 0){ f.push(j, a, i - 1); a = -1; }
+    }
+  }
+  return f;
+}
+/* Pour colour `c` at (x, y). Earlier fills lose the cells the new one covers,
+   so a drawing re-coloured many times stays small. Returns whether anything
+   changed. */
+function pourAt(x, y, c){
+  const walls = sqMode ? sqBase.concat(strokes) : strokes;
+  const reg = fillRegion(strokes, walls, x, y);
+  if(!reg || reg.want === c) return false;
+  const out = [];
+  for(const s of strokes){
+    if(!isFill(s)){ out.push(s); continue; }
+    const f = [];
+    for(let k = 0; k < s.f.length; k += 3){
+      const row = s.f[k] * FG;
+      let a = -1;
+      for(let i = s.f[k + 1]; i <= s.f[k + 2] + 1; i++){
+        const keep = i <= s.f[k + 2] && !reg.seen[row + i];
+        if(keep && a < 0) a = i;
+        else if(!keep && a >= 0){ f.push(s.f[k], a, i - 1); a = -1; }
+      }
+    }
+    if(f.length) out.push({c: s.c, f});
+  }
+  out.push({c, f: runsOf(reg.seen)});
+  strokes = out;
+  return true;
+}
 
 function segDist(px, py, ax, ay, bx, by){
   const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
@@ -1514,6 +1649,13 @@ function eraseAt(x, y, r){
   let changed = false;
   const out = [];
   for(const s of strokes){
+    if(isFill(s)){
+      const f = rubFill(s.f, x, y, r);
+      if(f === s.f){ out.push(s); continue; }
+      changed = true;
+      if(f.length) out.push({c: s.c, f});
+      continue;
+    }
     const p = s.p, n = p.length / 3;
     const keep = [], link = [];
     let hit = false;
@@ -1538,6 +1680,27 @@ function eraseAt(x, y, r){
   }
   if(changed) strokes = out;
   return changed;
+}
+/* The cells of a fill whose middles are inside the eraser's circle go. Returns
+   the same array when nothing was touched. */
+function rubFill(f, x, y, r){
+  let out = null;
+  for(let k = 0; k < f.length; k += 3){
+    const j = f[k], cy = (j + .5) * FC, dy = cy - y;
+    let a = f[k + 1], b = f[k + 2];
+    if(Math.abs(dy) <= r){
+      const hw = Math.sqrt(r * r - dy * dy);
+      const c0 = Math.ceil((x - hw) / FC - .5), c1 = Math.floor((x + hw) / FC - .5);   // cells rubbed in this row
+      if(c1 >= c0 && c1 >= a && c0 <= b){
+        out = out || f.slice(0, k);
+        if(c0 > a) out.push(j, a, c0 - 1);
+        if(c1 < b) out.push(j, c1 + 1, b);
+        continue;
+      }
+    }
+    if(out) out.push(j, a, b);
+  }
+  return out || f;
 }
 function eraserRadius(e){ return e.pointerType === "pen" ? 22 + (e.pressure > 0 ? e.pressure : .5) * 20 : 34; }
 function rub(e){
@@ -1608,6 +1771,14 @@ function padDown(e){
   }
   if(e.preventDefault) e.preventDefault();
   try{ const a = document.activeElement; if(a && a.tagName === "INPUT") a.blur(); }catch(err){}
+  if(filling && !erasing && !sqMake){
+    const [x, y] = toPad(e);
+    remember();
+    if(pourAt(x, y, colorIdx)){ redrawPad(); if(sqMode) saveSq(); }
+    else history.pop();                 // a tap on a line, or already that colour: not a step
+    syncCard();
+    return;
+  }
   curId = e.pointerId; curPen = pen;
   try{ pad.setPointerCapture(e.pointerId); }catch(err){}
   remember();
@@ -1732,9 +1903,10 @@ function redrawPad(){
   pctx.setTransform(1, 0, 0, 1, 0, 0);
   pctx.clearRect(0, 0, pad.width, pad.height);
   pctx.setTransform(f, 0, 0, f, 0, 0);
+  if(!sqMode && !sqMake) drawGuide(pctx);
+  drawFills(pctx, strokes);
   if(sqMode) drawSqBase(pctx, sqBase, sqReveal ? Math.min(1, (performance.now() - sqReveal) / SQ_REVEAL_MS) : 1, COLORS[SQ_INK]);
-  else if(!sqMake) drawGuide(pctx);
-  for(const s of strokes) strokePath(pctx, s, 0, colorOf(s.c));
+  drawLines(pctx, strokes);
   if(eraseMark){
     pctx.beginPath(); pctx.arc(eraseMark[0], eraseMark[1], eraseMark[2], 0, Math.PI * 2);
     pctx.fillStyle = "rgba(11,30,45,.06)"; pctx.fill();
@@ -1829,7 +2001,7 @@ function openCard(edit){
   $("nameIn").placeholder = "Give it a name to keep it in your book";
   cardOpen = true;
   strokes = editing ? clone(editing.strokes) : []; cur = null; curId = null;
-  history = []; eraseMark = null; setEraser(false);
+  history = []; eraseMark = null; setEraser(false); setFill(false);
   const L = LAYOUTS[layoutId];
   const title = $("cardTitle");
   title.textContent = "";
@@ -2458,7 +2630,7 @@ function openSquiggle(){
   endMake();
   sqMode = true; sqBase = sqCurrent.base;
   strokes = clone(sqCurrent.strokes); cur = null; curId = null; curPen = false;
-  history = []; eraseMark = null; setEraser(false);
+  history = []; eraseMark = null; setEraser(false); setFill(false);
   cardOpen = true;
   const card = $("card");
   card.classList.add("sq");
@@ -2540,7 +2712,7 @@ const SQ_MAKE_LINES = 3, SQ_MAKE_INK = 3600;
 let sqMakeArm = 0, sqMakeColor = 0, sqMade = null;
 function inkOf(ss){
   let L = 0;
-  for(const s of ss) for(let i = 3; i < s.p.length; i += 3) L += Math.hypot(s.p[i] - s.p[i - 3], s.p[i + 1] - s.p[i - 2]);
+  for(const s of ss) if(!isFill(s)) for(let i = 3; i < s.p.length; i += 3) L += Math.hypot(s.p[i] - s.p[i - 3], s.p[i + 1] - s.p[i - 2]);
   return L;
 }
 function openSqMake(){
@@ -2549,7 +2721,7 @@ function openSqMake(){
   editing = null;
   sqMode = false; sqMake = true; sqBase = [];
   strokes = []; cur = null; curId = null; curPen = false;
-  history = []; eraseMark = null; setEraser(false);
+  history = []; eraseMark = null; setEraser(false); setFill(false);
   sqMakeColor = colorIdx; colorIdx = SQ_INK; showMore(false);
   cardOpen = true;
   const card = $("card");
@@ -2580,7 +2752,7 @@ function endMake(){
 function passItOn(){
   if(!strokes.length) return;
   const by = cleanName($("nameIn").value) || "A friend";
-  sqMade = {seed: 0, base: strokes.map(st => ({c: SQ_INK, p: st.p.slice()})), strokes: [], name: "", by};
+  sqMade = {seed: 0, base: strokes.filter(st => !isFill(st)).map(st => ({c: SQ_INK, p: st.p.slice()})), strokes: [], name: "", by};
   endMake();
   cardOpen = false; curId = null; cur = null;
   try{ $("nameIn").blur(); }catch(e){}
@@ -2707,8 +2879,9 @@ function drawSq(cv, d, mode, css){
   const f = cv.width * .84 / span;
   g.setTransform(f, 0, 0, f, cv.width / 2 - (b.x0 + b.x1) / 2 * f, cv.height / 2 - (b.y0 + b.y1) / 2 * f);
   if(mode === "before"){ drawSqBase(g, d.base, 1, COLORS[SQ_INK]); return; }
+  drawFills(g, d.strokes);
   drawSqBase(g, d.base, 1, SQ_GOLD);
-  for(const s of d.strokes) strokePath(g, s, 0, colorOf(s.c));
+  drawLines(g, d.strokes);
 }
 
 /* ---- one drawing: before and after, its name, and the trip to Romp ---- */
@@ -2834,8 +3007,9 @@ function load(){
   return d;
 }
 function validStrokes(ss){
-  return Array.isArray(ss) && ss.length && ss.every(s => s && Array.isArray(s.p) && s.p.length >= 3 &&
-    s.p.length % 3 === 0 && s.p.every(Number.isFinite));
+  return Array.isArray(ss) && ss.length && ss.every(s => s && (Array.isArray(s.f) ?
+    s.f.length >= 3 && s.f.length % 3 === 0 && s.f.every(v => Number.isInteger(v) && v >= 0 && v < FG) :
+    Array.isArray(s.p) && s.p.length >= 3 && s.p.length % 3 === 0 && s.p.every(Number.isFinite)));
 }
 function restore(d){
   buildWorld(LAYOUTS[d && d.layout] ? d.layout : "ledges");

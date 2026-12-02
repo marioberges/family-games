@@ -181,7 +181,7 @@ eq(await g.ev("[book.length, book[0].name, chars.length, chars[0].bookId === boo
 await g.ev(`(() => { openCard(); strokes = ${J(D.dot)}; syncCard(); letItGo(); })()`);
 eq(await g.ev("[book.length, chars.length, chars[1].bookId]"), [1, 2, null], "an unnamed doodle romps but isn't kept");
 const bookSaved = JSON.parse(await g.ev("localStorage.getItem(BOOK_KEY)"));
-eq([bookSaved.v, bookSaved.doodles.length, bookSaved.doodles[0].name], [1, 1, "Bouncy Bob"], "the book is saved under its own key, with a version");
+eq([bookSaved.v, bookSaved.doodles.length, bookSaved.doodles[0].name], [2, 1, "Bouncy Bob"], "the book is saved under its own key, with a version");
 await g.ev("openBook()");
 eq(await g.ev("[...document.querySelectorAll('#shelf .dcard .dname')].map(n => n.textContent)"), ["Bouncy Bob"], "My doodles shows each kept doodle by name");
 await g.click("#shelf .dcard .drop");
@@ -231,7 +231,7 @@ eq(await g.ev("[book.length, book[0].name, book[0].stars, chars.length, chars[0]
    "the book and the world's link to it survive a restart");
 g.close();
 
-const newerBook = JSON.stringify({v: 2, doodles: JSON.parse(keptBook).doodles, extra: 1});
+const newerBook = JSON.stringify({v: 3, doodles: JSON.parse(keptBook).doodles, extra: 1});
 g = await boot(FILE, {storage: {[BOOK_KEY]: newerBook}});
 await g.ev(`(() => { paused = true; keepInBook(${J(D.dot)}, "New"); saveBook(); })()`);
 eq([await g.ev("bookReadOnly"), await g.ev("localStorage.getItem(BOOK_KEY)")], [true, newerBook],
@@ -244,7 +244,7 @@ await g.ev("paused = true; goTo('burrow')");
 await g.ev(`(() => { for(const c of chars.slice()) removeChar(c);
   spawn(${J(D.ball)}); spawn(${J(D.stick)}); spawn(${J(D.worm)}); chars[1].stars = 3; save(); })()`);
 const saved = JSON.parse(await g.ev("localStorage.getItem(KEY)"));
-eq([saved.v, saved.layout, saved.chars.length], [2, "burrow", 3], "the world is saved with a version, the place and everyone in it");
+eq([saved.v, saved.layout, saved.chars.length], [3, "burrow", 3], "the world is saved with a version, the place and everyone in it");
 ok(saved.chars.every(c => Array.isArray(c.strokes) && Number.isFinite(c.x) && Number.isFinite(c.y)), "each character keeps its strokes and where it was");
 ok(JSON.stringify(saved).length < 60000, "three characters fit easily in storage: " + JSON.stringify(saved).length + " bytes");
 await g.ev(`(() => { for(let i = 0; i < 14; i++) spawn(${J(D.dot)}); })()`);
@@ -262,10 +262,10 @@ const v1 = JSON.stringify({...saved, v: 1});
 g = await boot(FILE, {storage: {[KEY]: v1}});
 eq(await g.ev("[readOnly, chars.length]"), [false, 3], "a world saved by the first build (v1) loads");
 await g.ev("paused = true; save()");
-eq(JSON.parse(await g.ev("localStorage.getItem(KEY)")).v, 2, "and is saved back as v2");
+eq(JSON.parse(await g.ev("localStorage.getItem(KEY)")).v, 3, "and is saved back as the current version (v3)");
 g.close();
 
-const newer = JSON.stringify({...saved, v: 3, future: true});
+const newer = JSON.stringify({...saved, v: 4, future: true});
 g = await boot(FILE, {storage: {[KEY]: newer}});
 eq(quiet(g.errors), [], "boots from a newer build's data without error");
 eq(await g.ev("readOnly"), true, "data from a newer build makes this one read-only");
@@ -342,6 +342,88 @@ g = await boot(FILE, {storage: {[BOOK_KEY]: pinky, [KEY]: pinkyWorld}});
 eq(await g.ev("[book[0].strokes.map(s => s.c), chars[0].strokes.map(s => s.c)]"), [[7, 19], [7, 19]], "new colours are kept in the book and the world");
 g.close();
 
+/* ---- Fill: tap inside a shape to pour colour into it ---- */
+const tap = (id, x, y) => drag(id, "pen", [[x, y]]);
+const fillCells = `(s => { let n = 0; for(let k = 0; k < s.f.length; k += 3) n += s.f[k + 2] - s.f[k + 1] + 1; return n; })`;
+g = await boot(FILE);
+await g.ev("paused = true; openCard()");
+eq(await g.ev("[!!document.getElementById('fillBtn'), filling]"), [true, false], "a Fill tool beside the eraser, off to start with");
+await g.ev(`(() => { strokes = [${J(stroke(ring(500, 500, 200, 200, 64)))}]; history = []; redrawPad(); syncCard(); })()`);
+await g.click("#fillBtn");
+await g.ev("document.querySelectorAll('#swatches .sw')[1].click()");
+eq(await g.ev("[filling, colorIdx]"), [true, 1], "Fill on; picking a colour keeps it on");
+await g.ev(tap(1, 500, 500));
+eq(await g.ev("[strokes.length, strokes[1].c, isFill(strokes[1]), history.length]"), [2, 1, true, 1], "a tap inside a closed shape pours the colour in, as one undoable step");
+const inRing = await g.ev(`(() => { const f = strokes[1].f; let out = 0, max = 0;
+  for(let k = 0; k < f.length; k += 3) for(let i = f[k + 1]; i <= f[k + 2]; i++){
+    const d = Math.hypot((i + .5) * FC - 500, (f[k] + .5) * FC - 500); max = Math.max(max, d); if(d > 200) out++; }
+  return {out, max: Math.round(max), n: ${fillCells}(strokes[1])}; })()`);
+ok(inRing.out === 0 && inRing.max > 180, "the colour fills the ring up to its line and stops there: reaches " + inRing.max + " of 200");
+ok(inRing.n > 6000, "and fills it all: " + inRing.n + " cells");
+await g.ev(tap(2, 700, 500));
+eq(await g.ev("[strokes.length, history.length]"), [2, 1], "a tap right on a line pours nothing and isn't a step");
+await g.ev(tap(3, 520, 480));
+eq(await g.ev("[strokes.length, history.length]"), [2, 1], "nor is pouring the same colour again");
+await g.ev("pickColor(9)");
+await g.ev(tap(4, 520, 480));
+eq(await g.ev(`[strokes.length, strokes[1].c, ${fillCells}(strokes[1]) === ${inRing.n}]`), [2, 9, true],
+   "another colour poured on top replaces it, and the old fill is dropped rather than kept underneath");
+await g.click("#undo");
+eq(await g.ev("[strokes.length, strokes[1].c]"), [2, 1], "Undo brings the first colour back");
+await g.click("#undo");
+eq(await g.ev("strokes.length"), 1, "and Undo again takes the fill away");
+await g.ev(tap(5, 900, 100));
+eq(await g.ev(`(() => { const f = strokes[strokes.length - 1].f; let edge = false, inside = 0;
+  for(let k = 0; k < f.length; k += 3){ if(f[k + 1] === 0 || f[k + 2] === FG - 1 || f[k] === 0) edge = true;
+    for(let i = f[k + 1]; i <= f[k + 2]; i++) if(Math.hypot((i + .5) * FC - 500, (f[k] + .5) * FC - 500) < 180) inside++; }
+  return [edge, inside]; })()`), [true, 0], "outside the ring, the colour fills the page around it but not inside");
+await g.click("#undo");
+await g.ev(`(() => { strokes = [${J(stroke(ring(500, 500, 200, 200, 64).slice(0, 56)))}]; history = []; redrawPad(); })()`);
+await g.ev(tap(6, 500, 500));
+eq(await g.ev(`(() => { const f = strokes[1].f; return f.some((v, k) => k % 3 === 0 && (v === 0 || v === FG - 1)) || f.some((v, k) => k % 3 && (v === 0 || v === FG - 1)); })()`),
+   true, "a shape left open lets the colour spill out round the gap (allowed: Undo is there)");
+await g.ev(`(() => { strokes = [${J(stroke(ring(500, 500, 200, 200, 64)))}]; history = []; pickColor(4); pourAt(500, 500, 4); })()`);
+const before = await g.ev(`${fillCells}(strokes[1])`);
+await g.ev("setEraser(true)");
+eq(await g.ev("[erasing, filling]"), [true, false], "the eraser and Fill take turns");
+await g.ev(drag(7, "pen", [[450, 500], [550, 500]]));
+eq(await g.ev(`[strokes.length, ${fillCells}(strokes[1]) < ${before}, strokes[1].f.length > 3]`), [2, true, true], "the eraser rubs a hole in a fill too");
+await g.ev("setFill(true)");
+eq(await g.ev("[erasing, filling]"), [false, true], "and Fill puts the eraser away");
+await g.ev(`(() => { setFill(false); setEraser(false); strokes = [${J(stroke(ring(500, 500, 200, 200, 64)))}]; pourAt(500, 500, 4);
+  document.getElementById("nameIn").value = "Sunny"; syncCard(); letItGo(); save(); })()`);
+eq(await g.ev("[chars.length, book[0].strokes.length, isFill(book[0].strokes[1])]"), [1, 2, true], "a filled doodle romps, and the book keeps its fill");
+eq(await g.ev(`(() => { const plain = makeChar(${J([stroke(ring(500, 500, 200, 200, 64))])}); addBody(plain, 300, 300, 0);
+  const m = [plain.body.getMass(), chars[0].body.getMass()]; world.destroyBody(plain.body); return Math.abs(m[0] - m[1]) < 1e-9; })()`),
+   true, "a fill is colour only for now: the filled doodle weighs the same as the empty one");
+const sunnyBook = await g.ev("localStorage.getItem(BOOK_KEY)"), sunnyWorld = await g.ev("localStorage.getItem(KEY)");
+eq([JSON.parse(sunnyBook).v, JSON.parse(sunnyWorld).v], [2, 3], "with fills, the book is saved as v2 and the world as v3");
+eq(await g.ev("validStrokes([{c: 1, f: [1, 2]}]) || validStrokes([{c: 1, f: [1, 2, 3.5]}]) || validStrokes([{c: 1, f: [1, 2, 900]}])"), false,
+   "a broken fill isn't let in");
+g.close();
+g = await boot(FILE, {storage: {[BOOK_KEY]: sunnyBook, [KEY]: sunnyWorld}});
+eq(await g.ev("[book[0].strokes.length, isFill(chars[0].strokes[1]), chars[0].strokes[1].c]"), [2, true, 4], "fills come back after a restart");
+g.close();
+const v1book = JSON.stringify({v: 1, doodles: [{id: "dold", name: "Old", strokes: D.ball, stars: 2, made: 1}]});
+g = await boot(FILE, {storage: {[BOOK_KEY]: v1book}});
+await g.ev("paused = true; saveBook()");
+eq([await g.ev("[bookReadOnly, book[0].name]"), JSON.parse(await g.ev("localStorage.getItem(BOOK_KEY)")).v], [[false, "Old"], 2],
+   "a book from before fills loads, and is saved back as v2");
+await g.ev("openSqShelf(); openSquiggle()");
+const sqFill = await g.ev(`(() => { const b = sqBase; strokes = []; setFill(true); pickColor(2);
+  const before = strokes.length;
+  for(let x = 100; x <= 900 && strokes.length === before; x += 50) for(let y = 100; y <= 900 && strokes.length === before; y += 50) pourAt(x, y, 2);
+  return strokes.length; })()`);
+eq(sqFill, 1, "in Squiggle, colour can be poured too, and the squiggle's own lines hold it in");
+eq(await g.ev("sqBase.every(s => !isFill(s))"), true, "the squiggle itself never changes");
+await g.ev(`(() => { strokes.push(${J(stroke(line(100, 100, 200, 200)))}); saveSq(); letItGo(); })()`);
+eq(await g.ev("[sqData.drawings.length, isFill(sqData.drawings[0].strokes[0])]"), [1, true], "a finished squiggle keeps its fill");
+await g.click("#sqSend");
+eq(await g.ev("book[book.length - 1].strokes.some(isFill)"), true, "and takes it to the doodle book");
+await g.ev("closeSqView(); openSqMake()");
+eq(await g.ev("getComputedStyle(document.getElementById('fillBtn')).display"), "none", "making a squiggle for a friend: no Fill");
+g.close();
+
 /* ---- Squiggle: making squiggles ---- */
 g = await boot(FILE);
 await g.ev("paused = true");
@@ -381,7 +463,7 @@ await g.ev("document.getElementById('cancel').click()");
 eq(await g.ev("[cardOpen, sqOpen, !document.getElementById('sq').hidden]"), [false, true, true], "'My squiggles' goes to the gallery");
 eq(await g.ev("document.getElementById('sqDraw').textContent"), "Keep drawing", "with the squiggle in progress waiting");
 const midway = JSON.parse(await g.ev("localStorage.getItem(SQ_KEY)"));
-eq([midway.v, midway.current && midway.current.strokes.length, J(midway.current.base) === firstBase], [2, 1, true],
+eq([midway.v, midway.current && midway.current.strokes.length, J(midway.current.base) === firstBase], [3, 1, true],
    "a squiggle in progress is saved, lines and all");
 await g.click("#sqDraw");
 eq(await g.ev("[sqMode, strokes.length, JSON.stringify(sqBase) === " + J(firstBase) + "]"), [true, 1, true], "and comes back as it was left");
@@ -404,7 +486,7 @@ await g.click("#done");
 eq(await g.ev("sqData.drawings[1].name"), "Squiggle 2", "one with no name gets a number");
 const saved2 = JSON.parse(await g.ev("localStorage.getItem(SQ_KEY)"));
 eq([saved2.v, saved2.drawings.length, saved2.drawings.every(d => d.base.length && d.strokes.length && d.seed), saved2.current],
-   [2, 2, true, null], "the gallery is saved under its own key, each with its squiggle and seed");
+   [3, 2, true, null], "the gallery is saved under its own key, each with its squiggle and seed");
 eq(await g.ev("localStorage.getItem(BOOK_KEY)"), null, "nothing goes to the doodle book by itself");
 
 /* ---- Squiggle: sending one to Romp ---- */
@@ -440,7 +522,7 @@ eq(quiet(g.errors), [], "boots with squiggles without error");
 eq(await g.ev("[sqData.drawings.length, sqData.drawings[0].name, sqData.count]"), [1, "Dino", 2], "the gallery survives a restart");
 g.close();
 
-const newerSq = JSON.stringify({...JSON.parse(keptSq), v: 3, future: true});
+const newerSq = JSON.stringify({...JSON.parse(keptSq), v: 4, future: true});
 g = await boot(FILE, {storage: {[SQ_KEY]: newerSq}});
 await g.ev("paused = true; openSquiggle()");
 await g.ev(drag(16, "pen", [[300, 300], [700, 700]]));
