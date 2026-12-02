@@ -626,7 +626,9 @@ const legsInfo = await g.ev(`(() => { const c = chars[chars.length - 1];
   let joints = 0; for(let j = world.getJointList(); j; j = j.getNext()) joints++;
   return {parts: c.parts.length, main: c.body === c.parts[0], joints, group: c.parts.map(b => b.getFixtureList().getFilterGroupIndex()),
     hinges: c.hinges, page: book[0].hinges, sprites: c.partSprites.every(Boolean)}; })()`);
-eq([legsInfo.parts, legsInfo.main, legsInfo.joints, legsInfo.hinges, legsInfo.page, legsInfo.sprites], [3, true, 2, [[500, 620]], [[500, 620]], true],
+// each part's sticker needs a real canvas: jsdom has none, the browser-backed rig does
+const CANVAS = await g.ev("!!(document.createElement('canvas').getContext && document.createElement('canvas').getContext('2d'))");
+eq([legsInfo.parts, legsInfo.main, legsInfo.joints, legsInfo.hinges, legsInfo.page, legsInfo.sprites || !CANVAS], [3, true, 2, [[500, 620]], [[500, 620]], true],
    "'Let it go!' drops in a doodle in three parts on two hinges, and the book keeps its hinges");
 ok(legsInfo.group.every(gi => gi < 0 && gi === legsInfo.group[0]), "its parts never bump into each other");
 await g.ev("for(let i = 0; i < 60 * 12; i++) tick(STEP)");
