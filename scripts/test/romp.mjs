@@ -482,6 +482,86 @@ await g.ev(`(() => { for(const c of chars.slice()) removeChar(c);
 eq(quiet(g.errors), [], "a lopsided doodle romps without error");
 g.close();
 
+/* ---- Tilt and shake: gravity follows the iPad ---- */
+g = await boot(FILE);
+await g.ev("paused = true");
+eq(await g.ev("[motionAvailable(), document.getElementById('tiltBtn').hidden]"), [false, true], "no motion to read (a computer): no Tilt button");
+g.close();
+/* A touch screen with motion to read. jsdom has no DeviceOrientationEvent, so
+   it gets a stand-in; a real browser keeps its own. */
+const touchy = "Object.defineProperty(navigator, 'maxTouchPoints', {get: () => 5});" +
+  "if(typeof DeviceOrientationEvent === 'undefined') window.DeviceOrientationEvent = class extends Event { constructor(t, o = {}){ super(t); Object.assign(this, o); } };";
+g = await boot(FILE, {init: touchy});
+await g.ev("paused = true; goTo('burrow')");
+eq(await g.ev("[motionAvailable(), document.getElementById('tiltBtn').hidden, tiltOn, GDIR.x, GDIR.y]"), [true, false, false, 0, 1],
+   "on a touch device the Tilt button is there, off, and down is down");
+await g.ev("DeviceOrientationEvent.requestPermission = () => Promise.resolve('denied')");
+await g.click("#tiltBtn");
+await new Promise(r => setTimeout(r, 50));
+eq(await g.ev("[tiltOn, document.getElementById('tiltBtn').getAttribute('aria-pressed'), /didn't allow/.test(document.getElementById('hint').textContent)]"),
+   [false, "false", true], "if the iPad says no to motion, Tilt stays off and says so");
+await g.ev("window.asked = 0; DeviceOrientationEvent.requestPermission = () => (window.asked++, Promise.resolve('granted'))");
+await g.click("#tiltBtn");
+await new Promise(r => setTimeout(r, 50));
+eq(await g.ev("[window.asked, tiltOn, document.getElementById('tiltBtn').getAttribute('aria-pressed'), !!ceiling]"), [1, true, "true", true],
+   "the tap on Tilt asks for motion, and once allowed it's on, with a lid on the world");
+const grav = async (beta, gamma) => { await g.ev(`window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", {alpha: 0, beta: ${beta}, gamma: ${gamma}}));
+  for(let i = 0; i < 90; i++) tick(STEP)`); return g.ev("[Math.round(GDIR.x * 100) / 100, Math.round(GDIR.y * 100) / 100, Math.round(Math.hypot(world.getGravity().x, world.getGravity().y))]"); };
+eq(await grav(70, 0), [0, 1, 26], "held up, tipped back a little: down is still down, at the same strength");
+const right = await grav(20, 40);
+ok(right[0] > .5 && right[1] > 0 && right[2] === 26, "tipped to the right: gravity swings right, same strength: " + J(right));
+eq(await grav(70, 3), [0, 1, 26], "a wobble of a few degrees off upright is just down");
+const flatKeep = await grav(0, 0);
+eq(flatKeep, [0, 1, 26], "lying flat on a table: no way is down, so the last one stays");
+await g.ev("screenAngle = () => 90");
+const turned = await grav(0, -60);
+ok(turned[1] > .8 && Math.abs(turned[0]) < .2, "with the screen turned to landscape, down is turned with it: " + J(turned));
+await g.ev("screenAngle = () => 0");
+const sideways = await grav(0, 90);
+ok(sideways[0] > .95, "on its side: everything falls right: " + J(sideways));
+await g.ev(`(() => { for(const c of chars.slice()) removeChar(c); const b = spawn(${J(D.box)}); b.body.setTransform(V(toM(1300), toM(500)), 0); })()`);
+await g.ev("for(let i = 0; i < 60 * 3; i++) tick(STEP)");
+eq(await g.ev(`(() => { const c = chars[0]; let stood = false;
+  for(let i = 0; i < 60; i++){ c.mood = {kind: "rest", t: 9}; c.hopT = 9; tick(STEP); stood = stood || isGrounded(c.body); }
+  c.hopT = 0;
+  return [toU(c.body.getPosition().x) > W - 120, stood]; })()`), [true, true],
+   "a doodle falls against the right-hand wall, and stands on it as its ground");
+const wallLife = await g.ev(`(() => { const c = chars[0]; let hops = 0, wasUp = true;
+  for(let i = 0; i < 60 * 8; i++){ c.mood = {kind: "wander", t: 9}; tick(STEP);
+    const up = !isGrounded(c.body); if(up && !wasUp) hops++; wasUp = up; }
+  return [hops, Math.abs(normAngle(c.body.getAngle() + Math.PI / 2)) < .6]; })()`);
+ok(wallLife[0] >= 3 && wallLife[1], "and keeps hopping about, standing up from the wall: " + J(wallLife));
+await grav(-60, 0);
+await g.ev("for(let i = 0; i < 60 * 2; i++) tick(STEP)");
+const lid = await g.ev("toU(chars[0].body.getPosition().y)");
+ok(lid > -10 && lid < 120, "turned upside down, everyone lands on the lid, still in the world: y " + Math.round(lid));
+await g.ev("goTo('gap')");
+eq(await g.ev("[!!ceiling, Math.round(GDIR.y * 10) / 10]"), [true, -1], "moving to another place while tilting keeps the lid and the tilt");
+await grav(70, 0);
+await g.ev(`(() => { for(const c of chars.slice()) removeChar(c); const b = spawn(${J(D.box)}); b.body.setTransform(V(toM(300), toM(560)), 0); })()`);
+await g.ev("for(let i = 0; i < 60; i++) tick(STEP)");
+await g.ev(`(() => { const c = chars[0]; c.body.setLinearVelocity(V(0, 0)); shakeCool = 0;
+  onMotion({accelerationIncludingGravity: {x: 0, y: 9.2, z: 3.4}, acceleration: {x: 22, y: 0, z: 0}}); })()`);
+const shook = await g.ev("chars[0].body.getLinearVelocity().x");
+ok(shook > 4, "a sharp shake to the right jolts everyone right: " + shook.toFixed(1) + " m/s");
+await g.ev(`(() => { const c = chars[0]; c.body.setLinearVelocity(V(0, 0)); shakeCool = 0;
+  onMotion({accelerationIncludingGravity: {x: 0, y: .3, z: .2}, acceleration: {x: 3, y: 1, z: 0}}); })()`);
+eq(await g.ev("Math.abs(chars[0].body.getLinearVelocity().x) < .5"), true, "an ordinary wobble isn't a shake");
+await g.ev(`(() => { for(let i = 0; i < 25; i++) onMotion({accelerationIncludingGravity: {x: 0, y: -9.2, z: -3.4}, acceleration: {x: 0, y: 0, z: 0}});
+  const c = chars[0]; c.body.setLinearVelocity(V(0, 0)); shakeCool = 0;
+  onMotion({accelerationIncludingGravity: {x: 0, y: -9.2, z: -3.4}, acceleration: {x: -22, y: 0, z: 0}}); })()`);
+eq(await g.ev("[motionSign, chars[0].body.getLinearVelocity().x > 4]"), [-1, true],
+   "an iPad that reports motion the other way round is noticed, and a shake still goes the way the iPad moved");
+await g.click("#tiltBtn");
+await new Promise(r => setTimeout(r, 30));
+eq(await g.ev("[tiltOn, GDIR.x, GDIR.y, world.getGravity().y, !!ceiling]"), [false, 0, 1, 26, false], "Tilt off: down is down again, and the lid comes off");
+await g.ev(`(() => { window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", {alpha: 0, beta: 0, gamma: 90})); for(let i = 0; i < 30; i++) tick(STEP); })()`);
+eq(await g.ev("[GDIR.x, GDIR.y]"), [0, 1], "and the iPad's tilting is ignored");
+g.close();
+g = await boot(FILE, {init: touchy});
+eq(await g.ev("[tiltOn, GDIR.y]"), [false, 1], "Tilt isn't remembered: every launch starts with down being down");
+g.close();
+
 /* ---- Squiggle: making squiggles ---- */
 g = await boot(FILE);
 await g.ev("paused = true");

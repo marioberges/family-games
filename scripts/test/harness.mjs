@@ -3,7 +3,9 @@ import fs from "node:fs";
 
 /* Boots a game's index.html in jsdom and hands back the window. Nothing here is
    shipped: the games have no dependencies, this is the test rig only. */
-export function boot(file, {storage = null, verbose = false} = {}) {
+/* `init` (optional): a script run in the page before any of its own, to set
+   up the device being pretended (Romp fakes a touch screen for Tilt). */
+export function boot(file, {storage = null, verbose = false, init = null} = {}) {
   let html = fs.readFileSync(file, "utf8");
   /* The probe has to live INSIDE the game's own scope. Each game wraps
      everything in an IIFE under "use strict", so nothing is on window and
@@ -38,6 +40,7 @@ export function boot(file, {storage = null, verbose = false} = {}) {
                  addEventListener(){}, controller: null },
         configurable: true });
       if (storage) for (const [k, v] of Object.entries(storage)) win.localStorage.setItem(k, v);
+      if (init) win.eval(init);
     }
   });
   const win = dom.window;

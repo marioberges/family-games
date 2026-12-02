@@ -114,6 +114,30 @@ wander, rest, follow a friend, and head for the star; touching it earns a star
 over their head, and it comes back a few seconds later. Twelve at most; the
 oldest leaves to make room. **Clear** asks twice, without a dialog.
 
+## Tilt and shake
+
+**Tilt** (added 2 Dec 2026) sits in the top bar on a device with motion to
+read. It is off at every launch and on only when the player taps it (Mario:
+it's for fun, in every place, goals included). That tap is the one iPadOS
+needs to ask for motion access; if the iPad says no, it stays off and the
+hint says so.
+
+- **Gravity follows the iPad**, eased so it doesn't jitter, at the same
+  strength as ever. Within about 5° of upright it's just down; lying flat, the
+  last direction stays. The screen's own rotation is taken out, so down stays
+  down when the picture turns, and the rotation lock works too.
+- **A shake** (13 m/s² beyond gravity) jolts every character the way the iPad
+  moved.
+- **A lid** goes on the world while tilting, so turning the iPad over doesn't
+  pour everyone out of the top.
+- Down comes from the orientation angles (beta, gamma), which iOS has reported
+  the spec's way since 2014 (WebKit bug 137134). Motion readings are used only
+  for shakes; iOS has reported their sign the opposite way from the spec in
+  the past, so the sign is checked against the orientation, not assumed.
+- The brains work in gravity's frame: standing, looking ahead for walls and
+  drops, hopping, heading for the star and keeping upright are all relative
+  to down, so a doodle stands on whichever wall is the floor.
+
 ## My doodles: the book
 
 The doodles worth keeping live in a book, apart from any one world, so

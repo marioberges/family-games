@@ -153,6 +153,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
 .pill{display:flex;align-items:center;gap:7px;padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.7);
   font-weight:600;font-size:15px}
 .pill svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pill[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+#tiltBtn[hidden]{display:none}
 input.name{font:inherit;font-size:17px;padding:11px 14px;border-radius:14px;border:2px solid rgba(11,30,45,.12);
   background:#fff;color:var(--ink);width:100%;-webkit-user-select:text;user-select:text}
 input.name:focus{outline:none;border-color:var(--gold)}
@@ -257,6 +259,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
     <button data-layout="burrow" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 20h20M4 20c1.5-9 14.5-9 16 0M9.5 20v-2.5a2.5 2.5 0 0 1 5 0V20"/></svg><span>Burrow</span></button>
   </div>
   <div class="spacer"></div>
+  <button id="tiltBtn" class="pill" aria-label="Tilt" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><rect x="6.5" y="3.5" width="11" height="17" rx="2" transform="rotate(-18 12 12)"/><path d="M3 18.5c.6 1.4 1.6 2.4 3 3M21 5.5c-.6-1.4-1.6-2.4-3-3"/></svg><span>Tilt</span></button>
   <button id="sqBtn" class="pill" aria-label="Squiggle"><svg viewBox="0 0 24 24"><path d="M3 15c2-6 5-8 6-5s-3 7 0 8 4-9 7-9 1 6 3 6 2-3 2-3"/></svg><span>Squiggle</span></button>
   <button id="bookBtn" class="pill" aria-label="My doodles"><svg viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7.5h6"/></svg><span>My doodles</span></button>
   <button id="clear">Clear</button>
@@ -476,7 +479,7 @@ const LAYOUTS = {
 
 /* ---------------------------------------------------------------- state */
 let layoutId = "ledges";
-let world = null, ground = null;
+let world = null, ground = null, ceiling = null;
 let chars = [];
 let nextId = 1;
 let readOnly = false;
@@ -854,6 +857,8 @@ function buildWorld(id){
   // the edges of the world: invisible walls that reach well into the sky
   ground.createFixture(P.Edge(V(0, toM(-3000)), V(0, toM(H))), {friction: 0.1});
   ground.createFixture(P.Edge(V(toM(W), toM(-3000)), V(toM(W), toM(H))), {friction: 0.1});
+  ceiling = null;
+  if(tiltOn) setCeiling(true);
   springAnim = L.springs.map(() => 0);
   L.springs.forEach((s, i) => {
     ground.createFixture(P.Box(toM(48), toM(10), V(toM(s[0]), toM(s[1] - 10)), 0),
@@ -909,6 +914,15 @@ function onImpact(contact, impulse){
   }
 }
 
+/* "Down" is wherever gravity points: straight down, or wherever the iPad is
+   tilted (Tilt). The brains work in gravity's frame: `along` is the way a
+   character walks (right, when down is down) and `fall` the way it falls. */
+const GDIR = {x: 0, y: 1};
+const along = v => v.x * GDIR.y - v.y * GDIR.x;
+const fall = v => v.x * GDIR.x + v.y * GDIR.y;
+const inFrame = (a, b) => V(a * GDIR.y + b * GDIR.x, -a * GDIR.x + b * GDIR.y);   // (along, fall) → world
+const frameAngle = () => Math.atan2(-GDIR.x, GDIR.y);                              // 0 when down is down
+
 function isGrounded(b){
   for(let ce = b.getContactList(); ce; ce = ce.next){
     const ct = ce.contact;
@@ -917,7 +931,7 @@ function isGrounded(b){
     if(fa.isSensor() || fb.isSensor()) continue;
     const wm = ct.getWorldManifold(null);
     if(!wm) continue;
-    const ny = fa.getBody() === b ? wm.normal.y : -wm.normal.y;
+    const ny = fall(wm.normal) * (fa.getBody() === b ? 1 : -1);
     if(ny > 0.45) return true;
   }
   return false;
@@ -957,32 +971,36 @@ function nextMood(c){
   }
 }
 
-function wantDir(c, x){
+function wantDir(c, pos){
   const md = c.mood;
   if(md.kind === "rest") return 0;
   if(md.kind === "seek"){
-    const d = star.x - toU(x);
+    const d = toU(along({x: toM(star.x) - pos.x, y: toM(star.y) - pos.y}));
     return Math.abs(d) < 20 ? c.dir : Math.sign(d);
   }
   if(md.kind === "follow" && md.other && md.other.body){
-    const d = toU(md.other.body.getPosition().x) - toU(x);
+    const op = md.other.body.getPosition();
+    const d = toU(along({x: op.x - pos.x, y: op.y - pos.y}));
     if(Math.abs(d) < (c.traits.w + md.other.traits.w) * .6) return 0;
     return Math.sign(d);
   }
   return c.dir;
 }
 
+/* Up by vy and along by vx (m/s), in gravity's frame. */
 function jump(c, vy, vx){
   const b = c.body, m = b.getMass(), v = b.getLinearVelocity();
-  b.applyLinearImpulse(V(m * (vx - v.x), m * (-vy - Math.min(0, v.y))), b.getWorldCenter(), true);
+  const imp = inFrame(m * (vx - along(v)), m * (-vy - Math.min(0, fall(v))));
+  b.applyLinearImpulse(imp, b.getWorldCenter(), true);
   c.sq = Math.max(-.22, c.sq - .14 - vy * .008);
 }
 
 function think(c, dt){
   const b = c.body;
   if(!b || c.held) return;
-  const pos = b.getPosition(), vel = b.getLinearVelocity();
-  const ang = normAngle(b.getAngle() - (c.rest || 0));
+  const pos = b.getPosition(), vel = b.getLinearVelocity(), va = along(vel);
+  const ang = normAngle(b.getAngle() - frameAngle() - (c.rest || 0));
+  const at = (a, f) => { const d = inFrame(a, f); return V(pos.x + d.x, pos.y + d.y); };   // a point near me, in gravity's frame
   const I = b.getInertia(), mv = c.mv;
   c.grounded = isGrounded(b);
   c.hopT -= dt; c.cool -= dt; c.greetCool -= dt; c.mood.t -= dt;
@@ -999,25 +1017,21 @@ function think(c, dt){
   // fallen over: wriggle back up
   if(Math.abs(ang) > 1.25 && mv.style !== "roller") c.flipT += dt; else c.flipT = 0;
   if(c.flipT > 1 && c.grounded){
-    jump(c, mv.hop * 1.3, vel.x);
+    jump(c, mv.hop * 1.3, va);
     b.applyAngularImpulse(-Math.sign(ang) * I * 7, true);
     c.flipT = 0;
     return;
   }
 
-  const dir = wantDir(c, pos.x);
+  const dir = wantDir(c, pos);
   const halfW = toM(c.traits.w / 2), halfH = toM(c.traits.h / 2);
 
   // look ahead: a wall, or a drop
   if(dir && c.grounded && c.cool <= 0){
     // feel ahead at the feet, the middle and the head: a low tunnel roof
     // is a wall too, for anyone too tall to duck under it
-    const wall = [.45, 0, -.55].some(f => {
-      const fy = pos.y + halfH * f;
-      return rayHitsGround(V(pos.x + dir * halfW * .5, fy), V(pos.x + dir * (halfW + .45), fy));
-    });
-    const front = pos.x + dir * (halfW + .3);
-    const drop = !rayHits(V(front, pos.y), V(front, pos.y + halfH + 1.6), b);
+    const wall = [.45, 0, -.55].some(f => rayHitsGround(at(dir * halfW * .5, halfH * f), at(dir * (halfW + .45), halfH * f)));
+    const drop = !rayHits(at(dir * (halfW + .3), 0), at(dir * (halfW + .3), halfH + 1.6), b);
     if(wall){
       c.cool = .7;
       if(mv.big && Math.random() < .8){ jump(c, mv.big, dir * 3.2); c.hopT = .5; return; }
@@ -1032,7 +1046,7 @@ function think(c, dt){
   }
 
   // stuck: not getting anywhere for a while
-  if(dir && Math.abs(vel.x) < .15) c.stuckT += dt; else c.stuckT = 0;
+  if(dir && Math.abs(va) < .15) c.stuckT += dt; else c.stuckT = 0;
   if(c.stuckT > 2.5){
     c.stuckT = 0;
     if(c.grounded && mv.big && Math.random() < .4) jump(c, mv.big, dir * 2.5);
@@ -1047,14 +1061,14 @@ function think(c, dt){
     const r = Math.max(.2, toM(c.traits.size / 2));
     const target = dir * mv.walk / r;
     b.applyAngularImpulse((target - b.getAngularVelocity()) * I * .12, true);
-    if(c.grounded && c.hopT <= 0 && dir === 0){ jump(c, mv.hop * .6, vel.x); c.hopT = rand(1.5, 3); }
+    if(c.grounded && c.hopT <= 0 && dir === 0){ jump(c, mv.hop * .6, va); c.hopT = rand(1.5, 3); }
   }
   else if(c.grounded && c.hopT <= 0){
     if(dir){
-      jump(c, mv.hop * rand(.8, 1.15), dir * mv.walk + vel.x * .2);
+      jump(c, mv.hop * rand(.8, 1.15), dir * mv.walk + va * .2);
       c.hopT = rand(.22, .55) + (mv.style === "jumper" ? .2 : 0);
     } else {
-      jump(c, mv.hop * .45, vel.x * .5);   // a little bounce on the spot
+      jump(c, mv.hop * .45, va * .5);   // a little bounce on the spot
       c.hopT = rand(1.2, 2.8);
     }
   }
@@ -1068,7 +1082,8 @@ function think(c, dt){
       if(d < toM((c.traits.size + o.traits.size) * .5) + .5){
         for(const [a, other] of [[c, o], [o, c]]){
           a.heart = 1.6; a.greetCool = rand(7, 12);
-          a.dir = Math.sign(toU(other.body.getPosition().x - a.body.getPosition().x)) || a.dir;
+          const ap = a.body.getPosition(), bp = other.body.getPosition();
+          a.dir = Math.sign(along({x: bp.x - ap.x, y: bp.y - ap.y})) || a.dir;
           if(a.grounded) jump(a, a.mv.hop * .7, 0);
         }
         break;
@@ -1079,6 +1094,7 @@ function think(c, dt){
 
 function tick(dt){
   clock += dt;
+  if(tiltOn) steerGravity(dt);
   for(const c of chars) think(c, dt);
   world.step(dt, 8, 3);
 
@@ -1114,7 +1130,7 @@ function tick(dt){
     c.sq += c.sqv * dt;
     // anything that somehow left the world comes back from the sky
     const p = c.body && c.body.getPosition();
-    if(p && (toU(p.y) > H + 200 || !isFinite(p.x) || !isFinite(p.y))){
+    if(p && (toU(p.y) > H + 200 || toU(p.y) < -600 || !isFinite(p.x) || !isFinite(p.y))){
       const L = LAYOUTS[layoutId];
       c.body.setTransform(V(toM(L.spawn[0]), toM(L.spawn[1])), 0);
       c.body.setLinearVelocity(V(0, 0)); c.body.setAngularVelocity(0);
@@ -1433,6 +1449,138 @@ function strokePath(g, st, extra, color){
     g.beginPath(); g.moveTo(p[i - 3], p[i - 2]); g.lineTo(p[i], p[i + 1]); g.stroke();
   }
 }
+
+/* =================================================================
+   Tilt and shake. Off unless the player taps Tilt; then gravity follows the
+   iPad, like a snow globe, and a sharp shake jolts everyone the way the iPad
+   moved. Works in every place, goals and all. Not remembered: every launch
+   starts with down being down.
+
+   Which way is down comes from the orientation angles (beta, gamma), which
+   iOS has reported the spec's way since 2014 (WebKit bug 137134), turned by
+   the screen's own rotation so down stays down when the picture rotates (the
+   rotation lock works too). The motion readings, whose sign iOS has reported
+   the opposite way from the spec in the past, only measure shakes, and their
+   sign is checked against the orientation rather than assumed.
+   ================================================================= */
+let tiltOn = false;
+const gTarget = {x: 0, y: 1};
+let motionSign = 1, signVote = 0, upNow = null, shakeCool = 0, gravSeen = null;
+const TILT_DEAD = .08;           // within ~5° of straight down: just down
+const SHAKE = 13;                // m/s² of movement, beyond gravity, that counts as a shake
+function motionAvailable(){
+  try{ return typeof DeviceOrientationEvent !== "undefined" && (navigator.maxTouchPoints | 0) > 0; }catch(e){ return false; }
+}
+let screenAngle = () => {
+  try{ const o = screen.orientation; if(o && typeof o.angle === "number") return o.angle; }catch(e){}
+  return typeof window.orientation === "number" ? window.orientation : 0;
+};
+/* A device vector (x right, y toward the top, z out of the screen) to the
+   screen as drawn (x right, y down). */
+function toScreen(x, y){
+  const a = -screenAngle() * Math.PI / 180, vx = x, vy = -y;
+  return [vx * Math.cos(a) - vy * Math.sin(a), vx * Math.sin(a) + vy * Math.cos(a)];
+}
+function onOrientation(e){
+  if(!tiltOn || e.beta == null || e.gamma == null) return;
+  const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
+  // "up" in the device's own frame
+  upNow = [-Math.cos(b) * Math.sin(g), Math.sin(b), Math.cos(b) * Math.cos(g)];
+  const [ux, uy] = toScreen(upNow[0], upNow[1]);
+  const L = Math.hypot(ux, uy);
+  if(L < .25) return;                         // lying flat: no way is down, keep the last one
+  let dx = -ux / L, dy = -uy / L;
+  if(dy > 0 && Math.abs(dx) < TILT_DEAD){ dx = 0; dy = 1; }
+  gTarget.x = dx; gTarget.y = dy;
+}
+function onMotion(e){
+  if(!tiltOn) return;
+  const ag = e.accelerationIncludingGravity, ac = e.acceleration;
+  // which way round this iPad reports motion: at rest the reading points up
+  if(ag && ag.x != null && upNow){
+    const dot = ag.x * upNow[0] + ag.y * upNow[1] + ag.z * upNow[2];
+    if(Math.abs(dot) > 5){ signVote = clamp(signVote + Math.sign(dot), -20, 20); motionSign = signVote < 0 ? -1 : 1; }
+  }
+  let ax, ay, az;
+  if(ac && ac.x != null){ ax = ac.x; ay = ac.y; az = ac.z; }
+  else if(ag && ag.x != null){
+    // no separate reading without gravity: take off a slow average of it
+    gravSeen = gravSeen ? gravSeen.map((v, i) => v + ([ag.x, ag.y, ag.z][i] - v) * .1) : [ag.x, ag.y, ag.z];
+    ax = ag.x - gravSeen[0]; ay = ag.y - gravSeen[1]; az = ag.z - gravSeen[2];
+  } else return;
+  ax *= motionSign; ay *= motionSign; az *= motionSign;
+  const [sx, sy] = toScreen(ax, ay);
+  const mag = Math.hypot(sx, sy);
+  if(mag < SHAKE || clock < shakeCool) return;
+  shakeCool = clock + .35;
+  const kick = clamp(mag * .45, 4, 14);
+  for(const c of chars){
+    if(!c.body || c.held) continue;
+    const m = c.body.getMass();
+    c.body.applyLinearImpulse(V(m * kick * sx / mag, m * kick * sy / mag), c.body.getWorldCenter(), true);
+    c.sq = -.25;
+  }
+}
+/* Ease the world's gravity toward where the iPad says down is: same strength
+   as ever, only the direction turns. Sleeping bodies are woken, or they'd
+   hang in the air. */
+function steerGravity(dt){
+  const k = Math.min(1, dt * 7);
+  let x = GDIR.x + (gTarget.x - GDIR.x) * k, y = GDIR.y + (gTarget.y - GDIR.y) * k;
+  const L = Math.hypot(x, y) || 1;
+  setGravityDir(x / L, y / L);
+}
+function setGravityDir(x, y){
+  const moved = Math.abs(x - GDIR.x) + Math.abs(y - GDIR.y) > 1e-4;
+  GDIR.x = x; GDIR.y = y;
+  if(!world) return;
+  world.setGravity(V(GRAVITY * x, GRAVITY * y));
+  if(moved) for(const c of chars) if(c.body) c.body.setAwake(true);
+}
+/* A lid on the world while tilting, so turning the iPad over doesn't pour
+   everyone out of the top. */
+function setCeiling(on){
+  if(!world || !ground) return;
+  if(on && !ceiling) ceiling = ground.createFixture(P.Edge(V(0, 0), V(toM(W), 0)), {friction: 0.3});
+  else if(!on && ceiling){ ground.destroyFixture(ceiling); ceiling = null; }
+}
+function syncTilt(){
+  const b = $("tiltBtn");
+  b.hidden = !motionAvailable();
+  b.setAttribute("aria-pressed", String(tiltOn));
+}
+/* iPadOS asks once for motion access, and only from a tap: this is that tap. */
+function setTilt(on){
+  if(!on){
+    tiltOn = false;
+    window.removeEventListener("deviceorientation", onOrientation);
+    window.removeEventListener("devicemotion", onMotion);
+    gTarget.x = 0; gTarget.y = 1;
+    setGravityDir(0, 1); setCeiling(false);
+    syncTilt();
+    return Promise.resolve(false);
+  }
+  const asks = [];
+  try{
+    if(typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") asks.push(DeviceOrientationEvent.requestPermission());
+    if(typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") asks.push(DeviceMotionEvent.requestPermission().catch(() => "denied"));
+  }catch(e){ asks.push(Promise.reject(e)); }
+  return Promise.all(asks).then(answers => {
+    if(answers.length && answers[0] !== "granted") throw new Error("not allowed");
+    tiltOn = true; upNow = null; signVote = 0; motionSign = 1; gravSeen = null;
+    window.addEventListener("deviceorientation", onOrientation);
+    window.addEventListener("devicemotion", onMotion);
+    setCeiling(true);
+    syncTilt();
+    showHint("Tilt the iPad to tip everyone over. Give it a shake to jolt them!");
+    return true;
+  }).catch(() => {
+    syncTilt();
+    showHint("This iPad didn't allow tilting, so down stays down.");
+    return false;
+  });
+}
+$("tiltBtn").addEventListener("click", () => setTilt(!tiltOn));
 
 /* =================================================================
    Touching the world: grab a character and toss it, or tap it to hop
@@ -3096,7 +3244,7 @@ function restore(d){
 
 book = loadBook();
 loadSq();
-loadPrefs(); syncLock();
+loadPrefs(); syncLock(); syncTilt();
 restore(load());
 resize();
 window.addEventListener("resize", resize);
