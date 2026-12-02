@@ -9,6 +9,44 @@ manifest.webmanifest     install metadata
 icons/                   192, 512, maskable, apple-touch, 28 launch screens
 ```
 
+## Learn (added 2 Dec 2026)
+
+All the teaching, for an 8-year-old: plain words, nothing timed, replays free.
+Two tracks on one map that meet at real songs, plus Play together (the rhythm
+track, Songs and Play together arrive in the next two updates).
+
+**Melody track**, in Kodály order, one new note per stop (do is C):
+
+| Stop | New | Tunes |
+| --- | --- | --- |
+| 1 | sol, mi | See-saw, Cuckoo, Doorbell, Hello hello |
+| 2 | + la | Rain rain, Lucy Locket, Bounce, Swing high |
+| 3 | + do | Down the stairs, Bell tower, Ice cream truck, Rocket |
+| 4 | + re | Hot cross buns, Mary had a little lamb, Three steps up, Over the hill |
+| 5 | the five-note scale | Twinkle, Old MacDonald, Kite, Mary (whole verse) |
+| 6 | + fa, ti | Frère Jacques, Up the ladder, Ode to Joy, Twinkle (whole line) |
+
+Traditional tunes are public domain; the rest are short originals. The suite
+checks that every tune uses only the notes of its stop and the ones before.
+
+- **A round:** Lark plays the tune while its notes light up; "I'm ready" hides
+  them; the player hums or whistles it (the mic check's splitter), or plays it
+  on the keys. Judged by shape in any key (the mic check's matcher). Every note
+  right wins; on the keys in Lark's own key it is gold. The result draws the
+  tune's notes as rings and the answer as coloured dots, and names the first
+  thing to fix in a child's words ("after note 2, the tune goes down").
+- **How tunes are drawn grows:** stops 1–2 dots, 3–4 on a staff, 5 with
+  do-re-mi under the notes, 6 with letter names and the treble clef.
+- **Moving along:** any stop can be opened any time; three wins in a row (a
+  miss doesn't break the row) move the player to the next stop.
+- **Songbook:** every tune won, drawn at the furthest level reached; hear it,
+  play it again, or **Open in Studio**, which makes a beat with the tune in the
+  melody lane (two steps a beat when it fits, a 7-note lane when it has fa or ti).
+- **Review:** a won tune comes back after 1, 2, 4, 8, 16, 32 days (Leitner
+  boxes); a missed review starts over.
+
+Saved under `lark:learn:v1`: `{v:1, stop, maxStop, streak:{stop, n}, tunes:{id:{won, gold, wins, tries, box, due}}}`.
+
 ## Studio (added 1 Dec 2026)
 
 Pure play: no lessons, no scores, no prompts. Teaching will live in Learn.
@@ -17,13 +55,16 @@ One screen, top to bottom:
 - **Transport**: Play/Stop, tempo (60–180), swing, Undo, My beats, the beat's name.
 - **Drums**: a 16-step grid, six synthesized sounds (kick, snare, clap, hat,
   open hat, tom), plus a row for each filled hum pad. Tap a row's name to mute it.
-- **Melody**: a 16-step lane on a major pentatonic scale over two octaves
-  (as in Chrome Music Lab's Song Maker: no wrong cells), played by the synth.
+- **Melody**: a 16-step lane over two octaves, played by the synth. Its size
+  is a switch (2 Dec 2026): **5 notes** (pentatonic, as in Chrome Music Lab's
+  Song Maker: no wrong cells), **7 notes** (the major scale) or **12 notes**
+  (every key, clashes included). Switching keeps every note the new lane has and
+  moves the others to their nearest neighbour (Undo brings them back).
   **Hum a melody** listens, splits the hum into notes with the mic check's
   splitter, and writes them in: timing from the gaps between notes, or from the
   beat itself if it is playing (hum along; the old melody is silenced while
   listening); the key shift is the one where the hum lands closest to lane
-  notes, so a pentatonic tune keeps its exact shape.
+  notes, so a tune keeps its exact shape. With 12 notes nothing is snapped.
 - **Synth**: Soft (triangle), Bright (two detuned saws), Buzzy (squares an
   octave apart), through a low-pass filter; Tone, Ring (release), Volume.
 - **Hum pads**: four pads recorded from the mic (up to 2 s, trimmed to the
@@ -117,8 +158,10 @@ dropped.
 ## Saved data
 
 - `lark:prefs:v1`: the mic check, `{v:1, knobs, closeMic, tune}`.
-- `lark:studio:v1`: the Studio, `{v:1, cur, beats:[…], pads:[{id, name, root, len}|null ×4], kbd, tab}`.
-  A beat is `{id, name, tempo, swing, drums:{kick:[16 × 0/1]…}, pads:[4 × 16], melody:[16 × [lane rows]], synth:{shape, tone, ring, vol}, mutes, updated}`.
+- `lark:studio:v1`: the Studio, `{v:2, cur, beats:[…], pads:[{id, name, root, len}|null ×4], kbd, tab}`.
+  A beat is `{id, name, tempo, swing, scale:5|7|12, drums:{kick:[16 × 0/1]…}, pads:[4 × 16], melody:[16 × [midi notes]], synth:{shape, tone, ring, vol}, mutes, updated}`.
+  Data v1 kept melody notes as rows of the pentatonic lane; v2 keeps the notes, and v1 is migrated on load.
+- `lark:learn:v1`: Learn's progress (above).
   Everything read back is clamped into a playable beat.
 - IndexedDB `lark-studio`, store `samples`: each pad's sound as `{id, sr, data: Float32Array}`
   (localStorage is too small for sound). `navigator.storage.persist()` is asked for

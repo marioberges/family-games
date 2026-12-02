@@ -1,7 +1,7 @@
 {
   "name": "Lark — beats and tunes",
   "short_name": "Lark",
-  "description": "Make beats with drums, a synth and your own hummed sounds; and a mic check that hears which notes you hum.",
+  "description": "Make beats with drums, a synth and your own hummed sounds; learn tunes by ear, one note at a time.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
