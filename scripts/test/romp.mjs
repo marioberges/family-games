@@ -1,4 +1,5 @@
 import { boot, ok, eq, report } from "./harness.mjs";
+import { checkZoomLock } from "./zoomlock.mjs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import fs from "node:fs";
@@ -950,6 +951,43 @@ const v1sq = JSON.stringify({v: 1, count: 1, current: null, drawings: [{id: "s1"
   base: [{c: 6, p: [100, 100, 120, 300, 300, 120]}], strokes: [{c: 1, p: [200, 200, 80, 400, 400, 80]}], made: 1, book: null}]});
 g = await boot(FILE, {storage: {[SQ_KEY]: v1sq}});
 eq(await g.ev("[sqReadOnly, sqData.drawings[0].by, sqData.drawings[0].name]"), [false, null, "Old"], "a v1 gallery loads, every squiggle the game's");
+g.close();
+
+/* ---- zoom lock and rotation ---- */
+g = await boot(FILE);
+await checkZoomLock(g, DIR, {ok, eq});
+eq(await g.ev(`(() => { const fire = (el, type, touches) => { const e = new Event(type, {bubbles:true, cancelable:true});
+    Object.defineProperty(e, "touches", {value: touches.map(t => ({touchType: t}))}); Object.defineProperty(e, "scale", {value: 1.3});
+    el.dispatchEvent(e); return e.defaultPrevented; };
+  openCard();
+  const pad = document.getElementById("pad"), name = document.getElementById("nameIn");
+  return {padFinger: fire(pad, "touchstart", ["direct"]), padPencil: fire(pad, "touchmove", ["stylus"]),
+          namePencil: fire(name, "touchmove", ["stylus"]), namePencilAndHand: fire(name, "touchmove", ["stylus", "direct"]),
+          nameTwoFingers: fire(name, "touchmove", ["direct", "direct"])}; })()`),
+   {padFinger: true, padPencil: true, namePencil: false, namePencilAndHand: false, nameTwoFingers: true},
+   "the pad still keeps every touch from Scribble; the name field leaves the Pencil to Scribble, hand or no hand, and only a two-finger pinch is stopped");
+/* turn the iPad with a doodle on the card: the pad re-fits, the doodle is kept.
+   The new size is faked through innerWidth/innerHeight, which is all resize()
+   reads; in a browser the layout underneath doesn't turn, so no sizes are compared. */
+await g.ev(`(() => { strokes = ${J(D.stick)}; history = []; redrawPad(); syncCard(); return true; })()`);
+const turn = (w, h) => g.ev(`(() => { Object.defineProperty(window, "innerWidth", {value: ${w}, configurable: true});
+  Object.defineProperty(window, "innerHeight", {value: ${h}, configurable: true});
+  window.dispatchEvent(new Event("resize")); return [padPx, pad.width === Math.round(padPx * dpr), strokes.length, cardOpen]; })()`);
+const tall = await turn(820, 1180), wide = await turn(1180, 820);
+eq([tall[1], tall[2], tall[3], wide[1], wide[2], wide[3]], [true, 6, true, true, 6, true], "turning the iPad with the card open re-sizes the pad and keeps the doodle");
+await g.ev(`(() => { delete window.innerWidth; delete window.innerHeight; window.dispatchEvent(new Event("resize")); return true; })()`);
+/* Tinker adds two rows to the card; on a short screen (an iPad mini on its side
+   has 724px of room) the pad has to shrink to fit them. Needs layout. */
+if (await g.ev(`document.documentElement.getBoundingClientRect().width > 0`)) {
+  const fits = `(() => { const c = document.getElementById("card"), s = c.querySelector(".sheet").getBoundingClientRect(), r = c.getBoundingClientRect();
+    return s.top >= r.top + 47 && s.bottom <= r.bottom - 47; })()`;
+  await g.ev(`(() => { const c = document.getElementById("card"); c.style.padding = "48px 12px"; sizePad(); return true; })()`);
+  ok(await g.ev(fits), "the card fits a short screen");
+  await g.ev("setTinker(true)");
+  ok(await g.ev(fits), "...and still fits once Tinker is open");
+  await g.ev("setTinker(false)");
+  ok(await g.ev(fits), "...and after it closes");
+}
 g.close();
 
 process.exit(report("romp") ? 0 : 1);
