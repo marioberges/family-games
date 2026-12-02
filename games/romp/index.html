@@ -194,6 +194,15 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
 #sqNew{flex:0 0 30%}
 #card.sq .btn.ghost{flex:0 0 30%}
 #card:not(.sq) #sqNew{display:none}
+/* Tinker: the same card, with hinge tools in place of the pens */
+#card.sq #tinkerBtn{display:none}
+.tool.lock#tinkerBtn svg{width:18px;height:18px}
+#tinkerTools{display:none;align-items:center;gap:8px;flex:1 1 300px;min-width:0}
+#card.tinker .tools .spacer{display:none}
+#card.tinker #tinkerTools{display:flex}
+#card.tinker .swatches, #card.tinker #moreBtn, #card.tinker #eraser, #card.tinker #fillBtn{display:none}
+.tinkerSay{flex:1;min-width:0;font-size:15px;color:var(--soft);line-height:1.3}
+#card.tinker .padwrap{box-shadow:inset 0 0 0 3px var(--gold)}
 #sqNew.armed{background:#D7263D;color:#fff}
 .sqhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .sqhead .btn{flex:0 0 auto;padding:12px 22px;font-size:18px}
@@ -273,6 +282,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
   <div class="sheet" role="dialog" aria-label="Draw a character">
     <div class="cardhead">
       <div class="cardtitle" id="cardTitle"></div>
+      <button class="tool lock" id="tinkerBtn" aria-pressed="false" disabled><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="2.4"/><path d="M9 9l9 4M9 9l-2 11M11.2 8 20 4"/></svg><span>Tinker</span></button>
       <button class="tool lock" id="penLock" aria-pressed="false" aria-label="Pencil only"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path class="shut" d="M8 11V8a4 4 0 0 1 8 0v3"/><path class="open" d="M8 11V8a4 4 0 0 1 7.6-1.8"/></svg><span>Pencil only</span></button>
     </div>
     <input id="nameIn" class="name" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false"
@@ -282,6 +292,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
       <button class="sw more" id="moreBtn" aria-label="More colours" aria-pressed="false" aria-expanded="false"></button>
       <button class="tool" id="eraser" aria-pressed="false">Eraser</button>
       <button class="tool" id="fillBtn" aria-pressed="false">Fill</button>
+      <div id="tinkerTools"><span class="tinkerSay" id="tinkerSay"></span><button class="tool" id="wiggleBtn" disabled>Wiggle</button></div>
       <div class="spacer"></div>
       <button class="tool" id="undo" disabled>Undo</button>
       <button class="tool" id="wipe" disabled>Start over</button>
@@ -382,9 +393,9 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
    =================================================================== */
 
 const KEY = "romp:world:v1";   // never changes; `v` inside the blob does
-const DATA_V = 3;              // v2: a character may point at its page in the book; v3: drawings may hold fills
+const DATA_V = 4;              // v2: a character may point at its page in the book; v3: drawings may hold fills; v4: hinges
 const BOOK_KEY = "romp:book:v1";  // the doodles a family keeps, apart from any one world
-const BOOK_V = 2;              // v2: drawings may hold fills
+const BOOK_V = 3;              // v2: drawings may hold fills; v3: `hinges` beside the lines (Tinker)
 const MAX_BOOK = 60;
 const W = 1600, H = 1000;
 const PPM = 50;
@@ -701,6 +712,172 @@ function analyse(strokes){
   };
 }
 
+/* =================================================================
+   Tinker: hinges. A hinge is a dot the player pins on the doodle; a disc
+   round it is cut out, and if that leaves two or more pieces touching it
+   (a leg, a tail, a jaw), they become parts that swing about the dot on a
+   revolute joint. A dot with nothing to swing does nothing. The biggest piece
+   is the character's main part; it carries the brain. A doodle with no hinge
+   that works stays one body, exactly as before.
+   `hinges`: [[x, y], ...] in pad units, saved beside the lines.
+   ================================================================= */
+const MAX_HINGES = 4;          // more than this and a doodle is too floppy to control
+const MIN_PART = 10;           // mask cells: anything smaller just stays with its neighbour
+const HINGE_SWING = 1.1;       // radians a part may swing either way from how it was drawn
+
+function cleanHinges(h){
+  return Array.isArray(h) ? h.filter(q => Array.isArray(q) && q.length >= 2 && Number.isFinite(q[0]) && Number.isFinite(q[1]) &&
+    q[0] >= 0 && q[0] <= PAD && q[1] >= 0 && q[1] <= PAD).slice(0, MAX_HINGES).map(q => [Math.round(q[0]), Math.round(q[1])]) : [];
+}
+
+/* The pieces of the mask once some discs are cut out of it (4-connected). */
+function piecesOf(grid, gw, gh, cut){
+  const N = gw * gh, comp = new Int32Array(N).fill(-1), sizes = [];
+  for(let k0 = 0; k0 < N; k0++){
+    if(!grid[k0] || cut[k0] >= 0 || comp[k0] >= 0) continue;
+    const id = sizes.length, stack = [k0];
+    comp[k0] = id; let n = 0;
+    while(stack.length){
+      const k = stack.pop(), i = k % gw;
+      n++;
+      for(const q of [i > 0 ? k - 1 : -1, i < gw - 1 ? k + 1 : -1, k - gw, k + gw]){
+        if(q < 0 || q >= N || !grid[q] || cut[q] >= 0 || comp[q] >= 0) continue;
+        comp[q] = id; stack.push(q);
+      }
+    }
+    sizes.push(n);
+  }
+  return {comp, sizes};
+}
+const HINGE_CUTS = [26, 40, 54, 68];   // pad units: each hinge cuts the smallest disc that parts the most pieces
+const HINGE_CORE = 18;                 // the round middle of a joint, drawn by every part on it
+
+/* → {ok: [does each hinge work?], parts: null | [{cx, cy, hull, cells}],
+   joints: [{a, b, x, y}], owner: one part per mask cell (for weight)} */
+function rigParts(shape, hinges){
+  const ok = (hinges || []).map(() => false);
+  if(!hinges || !hinges.length) return {ok, parts: null};
+  const {grid, gw, gh, gx, gy} = shape.mask, N = gw * gh;
+  const cx = i => gx + (i + .5) * CELL, cy = j => gy + (j + .5) * CELL;
+  const disc = (cut, h, r) => {
+    const [hx, hy] = hinges[h];
+    const i0 = Math.max(0, Math.floor((hx - r - gx) / CELL)), i1 = Math.min(gw - 1, Math.floor((hx + r - gx) / CELL));
+    const j0 = Math.max(0, Math.floor((hy - r - gy) / CELL)), j1 = Math.min(gh - 1, Math.floor((hy + r - gy) / CELL));
+    for(let j = j0; j <= j1; j++) for(let i = i0; i <= i1; i++){
+      const k = j * gw + i;
+      if(grid[k] && cut[k] < 0 && Math.hypot(cx(i) - hx, cy(j) - hy) <= r) cut[k] = h;
+    }
+  };
+  const touching = (comp, sizes, h, r) => {
+    const [hx, hy] = hinges[h], set = new Set();
+    for(let k = 0; k < N; k++){
+      if(comp[k] < 0) continue;
+      if(Math.hypot(cx(k % gw) - hx, cy((k / gw) | 0) - hy) <= r + CELL * 1.5) set.add(comp[k]);
+    }
+    return set;
+  };
+  // each hinge on its own: which disc parts the most pieces? (two legs drawn
+  // from one hip stay touching for a while below it, so they need a bigger one)
+  const radius = hinges.map((_, h) => {
+    let best = HINGE_CUTS[0], most = 0;
+    for(const r of HINGE_CUTS){
+      const cut = new Int8Array(N).fill(-1);
+      disc(cut, h, r);
+      const {comp, sizes} = piecesOf(grid, gw, gh, cut);
+      const n = [...touching(comp, sizes, h, r)].filter(id => sizes[id] >= MIN_PART).length;
+      if(n > most){ most = n; best = r; }
+    }
+    return best;
+  });
+  const cut = new Int8Array(N).fill(-1);
+  hinges.forEach((_, h) => disc(cut, h, radius[h]));
+  const {comp, sizes} = piecesOf(grid, gw, gh, cut);
+  if(!sizes.length) return {ok, parts: null};
+  const touch = hinges.map((_, h) => touching(comp, sizes, h, radius[h]));
+  const big = id => sizes[id] >= MIN_PART;
+  hinges.forEach((_, h) => { ok[h] = [...touch[h]].filter(big).length >= 2; });
+  if(!ok.some(Boolean)) return {ok, parts: null};
+
+  // grow the parts out from the main piece, one working hinge at a time. The
+  // main piece is the one most hinges hold on to (a stick figure's middle,
+  // not its head), then the biggest: it carries the brain and stands up.
+  const holds = sizes.map((_, id) => hinges.filter((_, h) => ok[h] && touch[h].has(id)).length);
+  let main = 0;
+  sizes.forEach((n, id) => { if(holds[id] > holds[main] || (holds[id] === holds[main] && n > sizes[main])) main = id; });
+  const ownerOf = new Int32Array(sizes.length).fill(-1);
+  ownerOf[main] = 0;
+  let nParts = 1;
+  const joints = [], used = hinges.map(() => false), anchorOf = hinges.map(() => -1);
+  for(let guard = 0; guard < 20; guard++){
+    let progress = false;
+    hinges.forEach((hp, h) => {
+      if(!ok[h] || used[h]) return;
+      const adj = [...touch[h]].filter(big).sort((a, b) => sizes[b] - sizes[a]);
+      const placed = adj.filter(id => ownerOf[id] >= 0);
+      if(!placed.length) return;
+      const a = ownerOf[placed[0]];
+      for(const id of adj){
+        if(ownerOf[id] >= 0) continue;
+        ownerOf[id] = nParts;
+        joints.push({a, b: nParts, x: hp[0], y: hp[1]});
+        nParts++;
+      }
+      used[h] = true; anchorOf[h] = a; progress = true;
+    });
+    if(progress) continue;
+    // pieces hinged to each other but to nothing placed yet: the biggest joins the main part
+    let pick = -1;
+    hinges.forEach((_, h) => {
+      if(!ok[h] || used[h]) return;
+      for(const id of touch[h]) if(big(id) && ownerOf[id] < 0 && (pick < 0 || sizes[id] > sizes[pick])) pick = id;
+    });
+    if(pick < 0) break;
+    ownerOf[pick] = 0;
+  }
+  // cells → parts. Pieces go to their part; the cut-out discs are shared out
+  // to the nearest piece; whatever's left over (crumbs, eyes inside a head)
+  // goes with the part it sits against.
+  const owner = new Int8Array(N).fill(-1);
+  let queue = [];
+  for(let k = 0; k < N; k++){
+    if(comp[k] >= 0 && ownerOf[comp[k]] >= 0){ owner[k] = ownerOf[comp[k]]; queue.push(k); }
+  }
+  while(queue.length){
+    const next = [];
+    for(const k of queue){
+      const i = k % gw;
+      for(const q of [i > 0 ? k - 1 : -1, i < gw - 1 ? k + 1 : -1, k - gw, k + gw]){
+        if(q < 0 || q >= N || !grid[q] || owner[q] >= 0) continue;
+        owner[q] = owner[k]; next.push(q);
+      }
+    }
+    queue = next;
+  }
+  for(let k = 0; k < N; k++) if(grid[k] && owner[k] < 0) owner[k] = 0;
+  const cells = Array.from({length: nParts}, () => []), core = Array.from({length: nParts}, () => []);
+  for(let k = 0; k < N; k++) if(grid[k]) cells[owner[k]].push(k);
+  // the round middle of each working joint belongs to every part on it, so a
+  // swinging part turns about a whole, round joint
+  for(const J of joints){
+    for(let k = 0; k < N; k++){
+      if(!grid[k] || Math.hypot(cx(k % gw) - J.x, cy((k / gw) | 0) - J.y) > HINGE_CORE) continue;
+      for(const p of [J.a, J.b]) if(owner[k] !== p) core[p].push(k);
+    }
+  }
+  const parts = cells.map((list, p) => {
+    const all = list.concat(core[p]), pts = [];
+    for(const k of all){
+      const x = gx + (k % gw) * CELL, y = gy + ((k / gw) | 0) * CELL;
+      pts.push([x, y], [x + CELL, y], [x, y + CELL], [x + CELL, y + CELL]);
+    }
+    let hull = simplify(convexHull(pts), MAX_HULL);
+    const [pcx, pcy] = polyCentroid(hull);
+    hull = hull.map(q => [q[0] - pcx, q[1] - pcy]);
+    return {cx: pcx, cy: pcy, hull, cells: all};
+  });
+  return {ok, parts, joints, owner};
+}
+
 /* Traits → how it moves. Only these numbers are invented; everything else
    (rolling, tipping, bridging) comes out of the physics on its own. */
 function movesFor(t){
@@ -728,9 +905,13 @@ function movesFor(t){
 
 function makeChar(strokes, opts = {}){
   const shape = analyse(strokes);
+  const hinges = cleanHinges(opts.hinges);
   const c = {
     id: opts.id || nextId++,
     strokes,
+    hinges,
+    rig: rigParts(shape, hinges),
+    parts: null,
     shape,
     traits: shape.traits,
     mv: movesFor(shape.traits),
@@ -747,6 +928,7 @@ function makeChar(strokes, opts = {}){
   nextId = Math.max(nextId, c.id + 1);
   weigh(c);
   c.sprite = makeSprite(c);
+  if(c.rig.parts) c.partSprites = c.rig.parts.map(pt => partSprite(c, pt));
   return c;
 }
 
@@ -773,6 +955,7 @@ function weigh(c){
 
 function addBody(c, x, y, a){
   const s = c.shape;
+  if(c.rig && c.rig.parts) return addParts(c, x, y, a || 0);
   const verts = s.hull.map(p => V(toM(p[0] * s.k), toM(p[1] * s.k)));
   c.body = world.createBody({
     type: "dynamic", position: V(toM(x), toM(y)), angle: a || 0,
@@ -784,6 +967,61 @@ function addBody(c, x, y, a){
   });
   addFillWeight(c.body, c.strokes, s, c.mv.density);
 }
+
+/* A doodle in parts: a body per part, the main one first (it carries the
+   brain and is `c.body`), joined at the hinges. The parts never bump into
+   each other. (x, y, a) place the main part; the rest sit where they were
+   drawn. Each part takes the weight of its own fills. */
+function addParts(c, x, y, a){
+  const s = c.shape, R = c.rig, k = s.k, m0 = R.parts[0];
+  const cos = Math.cos(a), sin = Math.sin(a);
+  const placeOf = pt => {
+    const dx = (pt.cx - m0.cx) * k, dy = (pt.cy - m0.cy) * k;
+    return [x + dx * cos - dy * sin, y + dx * sin + dy * cos];
+  };
+  c.parts = R.parts.map((pt, i) => {
+    const [px, py] = placeOf(pt);
+    const b = world.createBody({
+      type: "dynamic", position: V(toM(px), toM(py)), angle: a,
+      angularDamping: i ? .6 : (c.mv.style === "roller" ? 0.2 : 1.2), linearDamping: 0.05, userData: c
+    });
+    b.createFixture(P.Polygon(pt.hull.map(q => V(toM(q[0] * k), toM(q[1] * k)))), {
+      density: c.mv.density, friction: c.mv.friction, restitution: c.mv.restitution, filterGroupIndex: -c.id
+    });
+    const {gw, gx, gy} = s.mask;
+    addFillWeight(b, c.strokes, {k, cx: pt.cx, cy: pt.cy}, c.mv.density,
+      (fx, fy) => R.owner[Math.floor((fy - gy) / CELL) * gw + Math.floor((fx - gx) / CELL)] === i);
+    return b;
+  });
+  c.body = c.parts[0];
+  for(const J of R.joints){
+    const [jx, jy] = placeOf({cx: J.x, cy: J.y});
+    const A = c.parts[J.a], B = c.parts[J.b];
+    // a little friction in every joint, so a limb swings and then comes to rest
+    const reach = Math.max(.1, Math.hypot(B.getWorldCenter().x - toM(jx), B.getWorldCenter().y - toM(jy)));
+    world.createJoint(P.RevoluteJoint({
+      enableLimit: true, lowerAngle: -HINGE_SWING, upperAngle: HINGE_SWING,
+      enableMotor: true, motorSpeed: 0, maxMotorTorque: B.getMass() * GRAVITY * reach * .25
+    }, A, B, V(toM(jx), toM(jy))));
+  }
+}
+/* Every body of a character (one, or one per part). */
+const bodiesOf = c => c.parts || (c.body ? [c.body] : []);
+/* Put a character down at (x, y, angle) as drawn, parts and all. */
+function placeChar(c, x, y, a){
+  if(!c.parts){ c.body.setTransform(V(toM(x), toM(y)), a); c.body.setLinearVelocity(V(0, 0)); c.body.setAngularVelocity(0); return; }
+  const k = c.shape.k, m0 = c.rig.parts[0], cos = Math.cos(a), sin = Math.sin(a);
+  c.parts.forEach((b, i) => {
+    const pt = c.rig.parts[i], dx = (pt.cx - m0.cx) * k, dy = (pt.cy - m0.cy) * k;
+    b.setTransform(V(toM(x + dx * cos - dy * sin), toM(y + dx * sin + dy * cos)), a);
+    b.setLinearVelocity(V(0, 0)); b.setAngularVelocity(0);
+  });
+}
+/* A change of speed for the whole character, each part by its own mass. */
+function pushChar(c, dvx, dvy){
+  for(const b of bodiesOf(c)){ const m = b.getMass(); b.applyLinearImpulse(V(m * dvx, m * dvy), b.getWorldCenter(), true); }
+}
+const massOf = c => bodiesOf(c).reduce((t, b) => t + b.getMass(), 0);
 
 /* Ink has weight: every filled cell adds mass where it sits, on top of the
    outline's own, so the body's centre of mass moves toward the fill. Filled at
@@ -824,7 +1062,7 @@ function addFillWeight(body, strokes, shape, density, keep){
 }
 
 function spawn(strokes, opts = {}){
-  const c = makeChar(strokes, {bookId: opts.bookId});
+  const c = makeChar(strokes, {bookId: opts.bookId, hinges: opts.hinges});
   const L = LAYOUTS[layoutId];
   const x = opts.at ? clamp(opts.at[0], 60, W - 60) : clamp(L.spawn[0] + rand(-90, 90), 60, W - 60);
   const y = opts.at ? Math.min(opts.at[1], H - 120) : L.spawn[1] - rand(0, 80);
@@ -838,7 +1076,8 @@ function spawn(strokes, opts = {}){
 
 function removeChar(c){
   if(grab && grab.c === c) letGo(null);
-  if(c.body) world.destroyBody(c.body);
+  for(const b of bodiesOf(c)) world.destroyBody(b);
+  c.body = null; c.parts = null;
   chars = chars.filter(x => x !== c);
 }
 
@@ -880,7 +1119,7 @@ function goTo(id){
   buildWorld(id);
   const L = LAYOUTS[id];
   chars.forEach((c, i) => {
-    c.body = null;
+    c.body = null; c.parts = null;
     addBody(c, clamp(L.spawn[0] + (i - chars.length / 2) * 70, 60, W - 60), L.spawn[1] - 60 - i * 40, 0);
     c.born = clock;
   });
@@ -937,11 +1176,13 @@ function isGrounded(b){
   return false;
 }
 
+const charGrounded = c => bodiesOf(c).some(isGrounded);
+
 /* Is there something solid (ground, a spring, or a friend) along this line? */
 function rayHits(p1, p2, self){
   let hit = false;
   world.rayCast(p1, p2, (f, pt, n, frac) => {
-    if(f.isSensor() || f.getBody() === self) return -1;
+    if(f.isSensor() || f.getBody() === self || (self && f.getBody().getUserData() === self.getUserData())) return -1;
     hit = true; return frac;
   });
   return hit;
@@ -989,9 +1230,9 @@ function wantDir(c, pos){
 
 /* Up by vy and along by vx (m/s), in gravity's frame. */
 function jump(c, vy, vx){
-  const b = c.body, m = b.getMass(), v = b.getLinearVelocity();
-  const imp = inFrame(m * (vx - along(v)), m * (-vy - Math.min(0, fall(v))));
-  b.applyLinearImpulse(imp, b.getWorldCenter(), true);
+  const v = c.body.getLinearVelocity();
+  const dv = inFrame(vx - along(v), -vy - Math.min(0, fall(v)));
+  pushChar(c, dv.x, dv.y);
   c.sq = Math.max(-.22, c.sq - .14 - vy * .008);
 }
 
@@ -1001,8 +1242,9 @@ function think(c, dt){
   const pos = b.getPosition(), vel = b.getLinearVelocity(), va = along(vel);
   const ang = normAngle(b.getAngle() - frameAngle() - (c.rest || 0));
   const at = (a, f) => { const d = inFrame(a, f); return V(pos.x + d.x, pos.y + d.y); };   // a point near me, in gravity's frame
-  const I = b.getInertia(), mv = c.mv;
-  c.grounded = isGrounded(b);
+  // in parts, the main part stands up for everything hanging off it too
+  const I = b.getInertia() * (c.parts ? massOf(c) / b.getMass() : 1), mv = c.mv;
+  c.grounded = charGrounded(c);
   c.hopT -= dt; c.cool -= dt; c.greetCool -= dt; c.mood.t -= dt;
   if(c.heart > 0) c.heart -= dt;
   if(c.mood.t <= 0) nextMood(c);
@@ -1108,8 +1350,7 @@ function tick(dt){
     c.pitT = x > pit[0] && x < pit[2] && y > pit[1] && y < pit[3] ? (c.pitT || 0) + dt : 0;
     if(c.pitT > 2.5){
       c.pitT = 0;
-      c.body.setTransform(V(toM((pit[0] + pit[2]) / 2), toM(pit[3] - 30 - c.traits.h / 2)), 0);
-      c.body.setAngularVelocity(0);
+      placeChar(c, (pit[0] + pit[2]) / 2, pit[3] - 30 - c.traits.h / 2, 0);
       launches.push({c, i: 0});
     }
   }
@@ -1132,8 +1373,7 @@ function tick(dt){
     const p = c.body && c.body.getPosition();
     if(p && (toU(p.y) > H + 200 || toU(p.y) < -600 || !isFinite(p.x) || !isFinite(p.y))){
       const L = LAYOUTS[layoutId];
-      c.body.setTransform(V(toM(L.spawn[0]), toM(L.spawn[1])), 0);
-      c.body.setLinearVelocity(V(0, 0)); c.body.setAngularVelocity(0);
+      placeChar(c, L.spawn[0], L.spawn[1], 0);
     }
   }
 
@@ -1141,8 +1381,11 @@ function tick(dt){
   if(star.visible){
     for(const c of chars){
       if(!c.body) continue;
-      const p = c.body.getPosition();
-      if(Math.hypot(toU(p.x) - star.x, toU(p.y) - star.y) < c.traits.size * .5 + 34){
+      // one character, however many parts: any of them can pick the star up
+      const near = c.parts ? c.parts.some((b, i) => { const p = b.getWorldCenter();
+        return Math.hypot(toU(p.x) - star.x, toU(p.y) - star.y) < Math.sqrt(polyArea(c.rig.parts[i].hull)) * c.shape.k * .5 + 34; }) :
+        Math.hypot(toU(c.body.getPosition().x) - star.x, toU(c.body.getPosition().y) - star.y) < c.traits.size * .5 + 34;
+      if(near){
         star.visible = false; star.back = 5;
         c.stars++; c.heart = 2;
         const page = bookEntry(c.bookId);
@@ -1333,22 +1576,33 @@ function drawChar(g, c){
   const sq = clamp(c.sq, -.3, .36) + breathe;
   const lean = clamp(-v.x * .022, -.16, .16);
 
-  // a soft shadow on whatever is below
-  g.save();
-  g.translate(x, y);
-  g.rotate(c.body.getAngle());
-  g.transform(1, 0, lean, 1, 0, 0);
-  g.scale(pop * (1 + sq * .6), pop * (1 - sq));
-  if(c.sprite){
-    const s = c.sprite;
-    g.drawImage(s.img, s.x, s.y, s.w, s.h);
+  if(c.parts && c.partSprites){
+    // in parts: each drawn where its body is; the swinging is the wobble
+    for(let i = c.parts.length - 1; i >= 0; i--){
+      const b = c.parts[i], q = b.getPosition(), sp = c.partSprites[i];
+      if(!sp) continue;
+      g.save();
+      g.translate(toU(q.x), toU(q.y)); g.rotate(b.getAngle()); g.scale(pop, pop);
+      g.drawImage(sp.img, sp.x, sp.y, sp.w, sp.h);
+      g.restore();
+    }
   } else {
-    // no canvas to cut out a sprite (tests): draw the hull
-    g.beginPath();
-    c.shape.hull.forEach((h, i) => i ? g.lineTo(h[0] * c.shape.k, h[1] * c.shape.k) : g.moveTo(h[0] * c.shape.k, h[1] * c.shape.k));
-    g.closePath(); g.fillStyle = "#fff"; g.fill();
+    g.save();
+    g.translate(x, y);
+    g.rotate(c.body.getAngle());
+    g.transform(1, 0, lean, 1, 0, 0);
+    g.scale(pop * (1 + sq * .6), pop * (1 - sq));
+    if(c.sprite){
+      const s = c.sprite;
+      g.drawImage(s.img, s.x, s.y, s.w, s.h);
+    } else {
+      // no canvas to cut out a sprite (tests): draw the hull
+      g.beginPath();
+      c.shape.hull.forEach((h, i) => i ? g.lineTo(h[0] * c.shape.k, h[1] * c.shape.k) : g.moveTo(h[0] * c.shape.k, h[1] * c.shape.k));
+      g.closePath(); g.fillStyle = "#fff"; g.fill();
+    }
+    g.restore();
   }
-  g.restore();
 
   const head = y - c.traits.h / 2 - 22;
   const page = c.bookId && bookEntry(c.bookId);
@@ -1417,7 +1671,23 @@ function makeSprite(c){
   g.restore();
   g.setTransform(f, 0, 0, f, -bx0 * f, -by0 * f);
   drawDoodle(g, c.strokes);
-  return {img, x: (bx0 - s.cx) * k, y: (by0 - s.cy) * k, w: bw * k, h: bh * k};
+  return {img, x: (bx0 - s.cx) * k, y: (by0 - s.cy) * k, w: bw * k, h: bh * k, f, bx0, by0};
+}
+/* One part's sticker: the whole doodle's, cut down to that part's cells. */
+function partSprite(c, pt){
+  const whole = c.sprite, m = c.shape.mask, k = c.shape.k;
+  if(!whole) return null;
+  let cv, g;
+  try{ cv = document.createElement("canvas"); cv.width = whole.img.width; cv.height = whole.img.height; g = cv.getContext("2d"); }catch(e){ return null; }
+  if(!g) return null;
+  const f = whole.f, e = CELL * .75;
+  g.setTransform(f, 0, 0, f, -whole.bx0 * f, -whole.by0 * f);
+  g.fillStyle = "#000";
+  for(const kk of pt.cells) g.fillRect(m.gx + (kk % m.gw) * CELL - e, m.gy + ((kk / m.gw) | 0) * CELL - e, CELL + 2 * e, CELL + 2 * e);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = "source-in";
+  g.drawImage(whole.img, 0, 0);
+  return {img: cv, x: (whole.bx0 - pt.cx) * k, y: (whole.by0 - pt.cy) * k, w: whole.w, h: whole.h};
 }
 
 /* A drawing: its fills first, in the order they were made, then its lines on
@@ -1516,8 +1786,7 @@ function onMotion(e){
   const kick = clamp(mag * .45, 4, 14);
   for(const c of chars){
     if(!c.body || c.held) continue;
-    const m = c.body.getMass();
-    c.body.applyLinearImpulse(V(m * kick * sx / mag, m * kick * sy / mag), c.body.getWorldCenter(), true);
+    pushChar(c, kick * sx / mag, kick * sy / mag);
     c.sq = -.25;
   }
 }
@@ -1535,7 +1804,7 @@ function setGravityDir(x, y){
   GDIR.x = x; GDIR.y = y;
   if(!world) return;
   world.setGravity(V(GRAVITY * x, GRAVITY * y));
-  if(moved) for(const c of chars) if(c.body) c.body.setAwake(true);
+  if(moved) for(const c of chars) for(const b of bodiesOf(c)) b.setAwake(true);
 }
 /* A lid on the world while tilting, so turning the iPad over doesn't pour
    everyone out of the top. */
@@ -1616,7 +1885,7 @@ function onWorldDown(e){
   if(!c) return;
   if(e.preventDefault) e.preventDefault();
   const joint = world.createJoint(P.MouseJoint(
-    {maxForce: 900 * c.body.getMass(), frequencyHz: 5, dampingRatio: .7}, ground, c.body, pt));
+    {maxForce: 900 * massOf(c), frequencyHz: 5, dampingRatio: .7}, ground, c.body, pt));
   grab = {id: e.pointerId, c, joint, x0: e.clientX, y0: e.clientY, t0: performance.now(), moved: 0};
   c.held = true; c.body.setAwake(true);
   try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
@@ -1740,9 +2009,14 @@ function widthFor(e){
 /* Undo steps back through whole actions: a stroke, an eraser swipe, or
    Start over. Each one saves the drawing as it was just before. */
 let history = [];
+let hinges = [];             // the doodle's hinge dots, in pad units (Tinker)
 function remember(){
-  history.push(clone(strokes));
+  history.push({s: clone(strokes), h: clone(hinges)});
   if(history.length > 80) history.shift();
+}
+function stepBack(){
+  const was = history.pop();
+  if(was){ strokes = was.s; hinges = was.h; }
 }
 
 /* The eraser rubs out the bits of line it passes over, splitting a line in
@@ -1981,6 +2255,11 @@ function padDown(e){
   }
   if(e.preventDefault) e.preventDefault();
   try{ const a = document.activeElement; if(a && a.tagName === "INPUT") a.blur(); }catch(err){}
+  if(tinkering){
+    const [x, y] = toPad(e);
+    tinkerTap(x, y);
+    return;
+  }
   if(filling && !erasing && !sqMake){
     const [x, y] = toPad(e);
     remember();
@@ -2035,7 +2314,7 @@ function padUp(e){
 }
 // undo the line in progress as if it never happened
 function abandonLine(){
-  if(history.length) strokes = history.pop();
+  stepBack();
   cur = null; curId = null; curPen = false; eraseMark = null;
   redrawPad();
 }
@@ -2117,6 +2396,7 @@ function redrawPad(){
   drawFills(pctx, strokes);
   if(sqMode) drawSqBase(pctx, sqBase, sqReveal ? Math.min(1, (performance.now() - sqReveal) / SQ_REVEAL_MS) : 1, COLORS[SQ_INK]);
   drawLines(pctx, strokes);
+  if(tinkering) drawTinker(pctx);
   if(eraseMark){
     pctx.beginPath(); pctx.arc(eraseMark[0], eraseMark[1], eraseMark[2], 0, Math.PI * 2);
     pctx.fillStyle = "rgba(11,30,45,.06)"; pctx.fill();
@@ -2195,7 +2475,8 @@ function drawGuide(g){
 
 function syncCard(){
   $("undo").disabled = !history.length;
-  $("wipe").disabled = !strokes.length;
+  $("wipe").disabled = tinkering ? !hinges.length : !strokes.length;
+  $("tinkerBtn").disabled = !strokes.length || curId !== null;
   $("done").disabled = !strokes.length || curId !== null;
   $("padHint").style.display = strokes.length ? "none" : "";
 }
@@ -2211,7 +2492,8 @@ function openCard(edit){
   $("nameIn").placeholder = "Give it a name to keep it in your book";
   cardOpen = true;
   strokes = editing ? clone(editing.strokes) : []; cur = null; curId = null;
-  history = []; eraseMark = null; setEraser(false); setFill(false);
+  hinges = editing ? cleanHinges(editing.hinges) : [];
+  history = []; eraseMark = null; setEraser(false); setFill(false); setTinker(false);
   const L = LAYOUTS[layoutId];
   const title = $("cardTitle");
   title.textContent = "";
@@ -2234,7 +2516,7 @@ function closeCard(){
   if(sqMode){ sqCurrent.name = $("nameIn").value; saveSq(); }
   endMake();
   cardOpen = false; curId = null; cur = null; curPen = false; editing = null; sqMode = false;
-  showMore(false);
+  showMore(false); setTinker(false);
   try{ $("nameIn").blur(); }catch(e){}
   $("card").hidden = true;
 }
@@ -2245,12 +2527,20 @@ $("cancel").addEventListener("click", () => {
   if(wasSq) openSqShelf();
 });
 $("undo").addEventListener("click", () => {
-  if(history.length) strokes = history.pop();
+  stepBack();
+  if(tinkering) syncTinker();
   redrawPad(); syncCard();
 });
 $("wipe").addEventListener("click", () => {
+  if(tinkering){
+    // in Tinker it takes the hinges out, and leaves the drawing be
+    if(!hinges.length) return;
+    remember(); hinges = [];
+    syncTinker(); redrawPad(); syncCard();
+    return;
+  }
   if(!strokes.length) return;
-  remember(); strokes = [];
+  remember(); strokes = []; hinges = [];
   redrawPad(); syncCard();
 });
 $("done").addEventListener("click", letItGo);
@@ -2258,18 +2548,19 @@ function letItGo(){
   if(!strokes.length) return;
   if(sqMake) return passItOn();
   if(sqMode) return finishSquiggle();
-  const s = strokes, name = cleanName($("nameIn").value), ed = editing;
+  const s = strokes, hs = cleanHinges(hinges), name = cleanName($("nameIn").value), ed = editing;
   closeCard();
-  strokes = [];
+  strokes = []; hinges = [];
   // a kept doodle being changed: its page in the book gets the new drawing
   let page = ed && bookEntry(ed.bookId);
   if(page){
     page.strokes = clone(s);
+    page.hinges = clone(hs);
     if(name) page.name = name;
     page.edited = Date.now();
     saveBook();
   }
-  else if(name) page = keepInBook(s, name);
+  else if(name) page = keepInBook(s, name, hs);
   // a character from the world being changed: the new one takes its place
   let at = null;
   const old = ed && ed.charId && chars.find(c => c.id === ed.charId);
@@ -2278,7 +2569,7 @@ function letItGo(){
     at = [toU(p.x), toU(p.y) - 20];
     removeChar(old);
   }
-  spawn(s, {bookId: page ? page.id : null, at});
+  spawn(s, {bookId: page ? page.id : null, at, hinges: hs});
 }
 
 for(const b of document.querySelectorAll("[data-layout]")){
@@ -2316,6 +2607,139 @@ function showHint(text){
 }
 
 /* =================================================================
+   Tinker mode, on the drawing card. A mode the player chooses, never a step
+   every doodle goes through: plain drawing shows no hinge controls at all.
+   While it's on, the pens step aside, a tap on the doodle pins a hinge dot
+   there (a tap on a dot takes it out), and Wiggle shakes the doodle on the
+   pad so the player can see what swings. Undo covers hinges too.
+   ================================================================= */
+let tinkering = false, tinkerRig = null, tinkerShape = null;
+function setTinker(on){
+  if(on && (!strokes.length || sqMode || sqMake)) on = false;
+  if(!on) stopWiggle();
+  tinkering = !!on;
+  if(tinkering){ setEraser(false); setFill(false); showMore(false); }
+  $("card").classList.toggle("tinker", tinkering);
+  $("tinkerBtn").setAttribute("aria-pressed", String(tinkering));
+  $("wipe").textContent = tinkering ? "No hinges" : "Start over";
+  if(tinkering) syncTinker();
+  if(cardOpen){ redrawPad(); syncCard(); }
+}
+$("tinkerBtn").addEventListener("click", () => setTinker(!tinkering));
+function syncTinker(msg){
+  tinkerShape = strokes.length ? analyse(strokes) : null;
+  tinkerRig = tinkerShape ? rigParts(tinkerShape, hinges) : {ok: [], parts: null};
+  const works = tinkerRig.ok.filter(Boolean).length;
+  $("wiggleBtn").disabled = !tinkerRig.parts;
+  $("tinkerSay").textContent = msg || (!hinges.length ? "Tap where a leg, a tail or a jaw joins on, to put a hinge there."
+    : works ? "Wiggle it to see what swings. Tap a dot to take it out."
+    : "Nothing swings on that dot yet. Try right where a part joins on.");
+}
+function tinkerTap(x, y){
+  stopWiggle();
+  const near = hinges.findIndex(h => Math.hypot(h[0] - x, h[1] - y) < 34);
+  if(near >= 0){
+    remember(); hinges.splice(near, 1);
+    syncTinker(); redrawPad(); syncCard();
+    return;
+  }
+  const sh = tinkerShape || analyse(strokes), m = sh.mask;
+  const i = Math.floor((x - m.gx) / CELL), j = Math.floor((y - m.gy) / CELL);
+  if(i < 0 || j < 0 || i >= m.gw || j >= m.gh || !m.grid[j * m.gw + i]){
+    syncTinker("A hinge goes on the doodle itself: tap where a part joins on.");
+    return;
+  }
+  if(hinges.length >= MAX_HINGES){ syncTinker("Four hinges is the most, or it gets too floppy. Tap a dot to take it out."); return; }
+  remember(); hinges.push([Math.round(x), Math.round(y)]);
+  syncTinker(); redrawPad(); syncCard();
+  if(tinkerRig.ok[hinges.length - 1]) startWiggle();     // a hinge that works: show it straight away
+}
+/* The parts tinted, so it's clear what will swing, and the dots on top. */
+function drawTinker(g){
+  if(!tinkerRig) syncTinker();
+  const R = tinkerRig, m = tinkerShape && tinkerShape.mask;
+  if(R && R.parts && m){
+    const tints = ["rgba(27,108,168,.16)", "rgba(215,38,61,.14)", "rgba(46,158,79,.16)", "rgba(123,63,160,.15)", "rgba(240,138,0,.16)"];
+    R.parts.forEach((pt, p) => {
+      if(!p) return;
+      g.fillStyle = tints[(p - 1) % tints.length];
+      for(const k of pt.cells) g.fillRect(m.gx + (k % m.gw) * CELL, m.gy + ((k / m.gw) | 0) * CELL, CELL, CELL);
+    });
+  }
+  hinges.forEach(([x, y], h) => {
+    const works = R && R.ok[h];
+    g.beginPath(); g.arc(x, y, 17, 0, Math.PI * 2);
+    g.fillStyle = works ? "#FFB612" : "rgba(255,255,255,.9)"; g.fill();
+    g.lineWidth = 5; g.strokeStyle = works ? "#0B1E2D" : "rgba(11,30,45,.45)";
+    g.setLineDash(works ? [] : [7, 6]); g.stroke(); g.setLineDash([]);
+    if(works){ g.beginPath(); g.arc(x, y, 5, 0, Math.PI * 2); g.fillStyle = "#0B1E2D"; g.fill(); }
+  });
+}
+
+/* Wiggle: the doodle in a little world of its own on the pad. The main part
+   is shaken gently from side to side, and everything hinged to it swings
+   about, under the same gravity and joints it will have in Romp. */
+let wiggle = null;
+function startWiggle(){
+  stopWiggle();
+  if(!tinkering || !strokes.length) return;
+  const c = makeChar(clone(strokes), {hinges});
+  if(!c.rig.parts || !c.partSprites) return;
+  const keepWorld = world, keepGround = ground, keepChars = chars;
+  const w = P.World({gravity: V(0, GRAVITY)});
+  world = w;
+  try{
+    const m0 = c.rig.parts[0];
+    addParts(c, m0.cx * c.shape.k, m0.cy * c.shape.k, 0);
+    c.body.setType("kinematic");
+  } finally { world = keepWorld; ground = keepGround; chars = keepChars; }
+  wiggle = {c, w, t: 0, last: 0, home: c.body.getPosition().clone ? c.body.getPosition().clone() : V(c.body.getPosition().x, c.body.getPosition().y)};
+  $("wiggleBtn").textContent = "Wiggling…";
+  requestAnimationFrame(wiggleFrame);
+}
+function stopWiggle(){
+  if(!wiggle) return;
+  wiggle = null;
+  $("wiggleBtn").textContent = "Wiggle";
+  if(cardOpen) redrawPad();
+}
+const WIGGLE_S = 3;
+function wiggleStep(dt){
+  const wg = wiggle, b = wg.c.body;
+  wg.t += dt;
+  // a gentle side-to-side shake, easing off toward the end
+  const fade = Math.max(0, 1 - Math.max(0, wg.t - WIGGLE_S + .8) / .8);
+  const ang = .32 * Math.sin(wg.t * 7) * fade, bob = .12 * Math.sin(wg.t * 14) * fade, sway = .25 * Math.sin(wg.t * 3.5) * fade;
+  const want = V(wg.home.x + sway, wg.home.y + bob);
+  b.setLinearVelocity(V((want.x - b.getPosition().x) / dt, (want.y - b.getPosition().y) / dt));
+  b.setAngularVelocity((ang - b.getAngle()) / dt);
+  wg.w.step(dt, 8, 3);
+}
+function wiggleFrame(t){
+  if(!wiggle || !cardOpen || !tinkering){ wiggle = null; $("wiggleBtn").textContent = "Wiggle"; return; }
+  const dt = STEP;
+  wiggleStep(dt);
+  drawWiggle();
+  if(wiggle.t < WIGGLE_S) requestAnimationFrame(wiggleFrame);
+  else stopWiggle();
+}
+function drawWiggle(){
+  if(!pctx || !wiggle) return;
+  const c = wiggle.c, f = pad.width / PAD / c.shape.k;      // pad pixels per world unit
+  pctx.setTransform(1, 0, 0, 1, 0, 0);
+  pctx.clearRect(0, 0, pad.width, pad.height);
+  for(let i = c.parts.length - 1; i >= 0; i--){
+    const b = c.parts[i], q = b.getPosition(), sp = c.partSprites[i];
+    if(!sp) continue;
+    pctx.setTransform(f, 0, 0, f, 0, 0);
+    pctx.translate(toU(q.x), toU(q.y)); pctx.rotate(b.getAngle());
+    pctx.drawImage(sp.img, sp.x, sp.y, sp.w, sp.h);
+  }
+  pctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+$("wiggleBtn").addEventListener("click", () => { if(wiggle) stopWiggle(); else startWiggle(); });
+
+/* =================================================================
    The doodle book: the ones worth keeping, named, apart from any world.
    Clearing the world never touches it. A page is {id, name, strokes, stars,
    made, edited?}; stars are everything that doodle has ever collected.
@@ -2327,14 +2751,14 @@ const fontFamily = (() => { try{ return getComputedStyle(document.body).fontFami
 function bookEntry(id){ return id ? book.find(d => d.id === id) || null : null; }
 function newBookId(){ return "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
-function keepInBook(strokes, name){
+function keepInBook(strokes, name, hs){
   if(bookReadOnly) return null;
   if(book.length >= MAX_BOOK){
     showHint("Your book is full. Remove a doodle from it to keep a new one.");
     return null;
   }
   const page = {id: newBookId(), name: cleanName(name) || "Doodle " + (book.length + 1),
-    strokes: clone(strokes), stars: 0, made: Date.now()};
+    strokes: clone(strokes), hinges: cleanHinges(hs), stars: 0, made: Date.now()};
   book.push(page);
   saveBook();
   return page;
@@ -2351,8 +2775,9 @@ function loadBook(){
   try{ d = JSON.parse(raw); }catch(e){ return []; }
   if(!d || typeof d !== "object" || !Array.isArray(d.doodles)) return [];
   if((d.v | 0) > BOOK_V) bookReadOnly = true;   // from a newer build: look, don't touch
+  // v2 → v3: every page gets its (empty) list of hinges
   return d.doodles.filter(p => p && typeof p.id === "string" && validStrokes(p.strokes))
-    .map(p => ({...p, name: cleanName(p.name) || "Doodle", stars: p.stars | 0}));
+    .map(p => ({...p, name: cleanName(p.name) || "Doodle", stars: p.stars | 0, hinges: cleanHinges(p.hinges)}));
 }
 
 /* A doodle's sticker, fitted into a square canvas. */
@@ -2418,12 +2843,12 @@ function renderShelf(){
     shelf.appendChild(card);
     drawThumb(cv, page, 156);
 
-    const dropIn = () => { closeBook(); spawn(clone(page.strokes), {bookId: page.id}); };
+    const dropIn = () => { closeBook(); spawn(clone(page.strokes), {bookId: page.id, hinges: page.hinges}); };
     thumb.addEventListener("click", dropIn);
     drop.addEventListener("click", dropIn);
     edit.addEventListener("click", () => {
       closeBook();
-      openCard({strokes: page.strokes, name: page.name, bookId: page.id});
+      openCard({strokes: page.strokes, hinges: page.hinges, name: page.name, bookId: page.id});
     });
     let armed = 0;
     rm.addEventListener("click", () => {
@@ -2477,7 +2902,7 @@ $("whoName").addEventListener("input", () => {
 });
 $("whoKeep").addEventListener("click", () => {
   if(!whoChar || whoChar.bookId) return;
-  const page = keepInBook(whoChar.strokes, $("whoName").value);
+  const page = keepInBook(whoChar.strokes, $("whoName").value, whoChar.hinges);
   if(!page) return;
   whoChar.bookId = page.id;
   $("whoName").value = page.name;
@@ -2489,7 +2914,7 @@ $("whoEdit").addEventListener("click", () => {
   if(!c) return;
   const page = bookEntry(c.bookId);
   closeWho();
-  openCard({strokes: c.strokes, name: page ? page.name : cleanName($("whoName").value), bookId: c.bookId, charId: c.id});
+  openCard({strokes: c.strokes, hinges: c.hinges, name: page ? page.name : cleanName($("whoName").value), bookId: c.bookId, charId: c.id});
 });
 $("whoHome").addEventListener("click", () => {
   const c = whoChar;
@@ -2839,8 +3264,8 @@ function openSquiggle(){
   editing = null;
   endMake();
   sqMode = true; sqBase = sqCurrent.base;
-  strokes = clone(sqCurrent.strokes); cur = null; curId = null; curPen = false;
-  history = []; eraseMark = null; setEraser(false); setFill(false);
+  strokes = clone(sqCurrent.strokes); cur = null; curId = null; curPen = false; hinges = [];
+  history = []; eraseMark = null; setEraser(false); setFill(false); setTinker(false);
   cardOpen = true;
   const card = $("card");
   card.classList.add("sq");
@@ -2930,8 +3355,8 @@ function openSqMake(){
   closeSqView(); closeSqShelf(true);
   editing = null;
   sqMode = false; sqMake = true; sqBase = [];
-  strokes = []; cur = null; curId = null; curPen = false;
-  history = []; eraseMark = null; setEraser(false); setFill(false);
+  strokes = []; cur = null; curId = null; curPen = false; hinges = [];
+  history = []; eraseMark = null; setEraser(false); setFill(false); setTinker(false);
   sqMakeColor = colorIdx; colorIdx = SQ_INK; showMore(false);
   cardOpen = true;
   const card = $("card");
@@ -3161,7 +3586,7 @@ $("sqPlay").addEventListener("click", () => {
   const d = sqEntry(sqViewId), page = d && bookEntry(d.book);
   if(!page) return;
   closeSqView(); closeSqShelf(true);
-  spawn(clone(page.strokes), {bookId: page.id});
+  spawn(clone(page.strokes), {bookId: page.id, hinges: page.hinges});
 });
 $("sqRemove").addEventListener("click", () => {
   const b = $("sqRemove");
@@ -3196,6 +3621,7 @@ function snapshot(){
       const out = {id: c.id, strokes: c.strokes, x: Math.round(toU(p.x)), y: Math.round(toU(p.y)),
         a: Math.round(normAngle(c.body.getAngle()) * 100) / 100, stars: c.stars};
       if(c.bookId) out.book = c.bookId;
+      if(c.hinges && c.hinges.length) out.hinges = c.hinges;
       return out;
     })
   };
@@ -3229,7 +3655,7 @@ function restore(d){
     if(!s || !validStrokes(s.strokes)) continue;
     try{
       const c = makeChar(s.strokes, {id: s.id | 0 || undefined, stars: s.stars | 0,
-        bookId: typeof s.book === "string" ? s.book : null});
+        bookId: typeof s.book === "string" ? s.book : null, hinges: s.hinges});
       c.nameT = 0;
       const x = Number.isFinite(s.x) ? clamp(s.x, 40, W - 40) : LAYOUTS[layoutId].spawn[0];
       const y = Number.isFinite(s.y) ? Math.min(s.y, H - 120) : LAYOUTS[layoutId].spawn[1];
