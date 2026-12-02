@@ -134,7 +134,22 @@ Any doodle can be tinkered, including one from the book (Change, then Tinker).
   for everything hanging off it. Parts never bump into each other, each
   takes the weight of its own fills, and it's still one character: any part
   can pick up the star.
-- A doodle with no hinge that works is one body, exactly as before.
+- **Muscle hinges.** Tinker's tools are Hinge, Muscle and Springy ink. With
+  Muscle picked, a tap pins a muscle (a red dot with a flexed arc), a tap on a
+  plain hinge gives it a muscle, and a tap on a muscle takes it out. In Romp
+  every hop drives each muscle one way and the next hop the other, and every
+  other muscle pulls the opposite way, so two legs take turns and walk;
+  between hops they relax. Wiggle flexes them too.
+- **Springy ink**, a pen only Tinker has (green, with a dashed white middle):
+  each springy line becomes a chain of segments, cut every 72 pad units along
+  the line, held to each other and to whatever they touch by soft welds
+  (6 Hz, damping 0.35): a spring leg, a wobbly neck, a bouncy tail. A soft
+  weld's stiffness comes from the turning inertia of what it joins, so each
+  segment gets turning inertia in proportion to the whole character
+  (`SPRING_STIFF`); without it a light neck folds under a heavy head. A round
+  doodle on a springy leg is still a roller, so it rolls over.
+- A doodle with no hinge that works and no springy ink is one body, exactly
+  as before.
 
 ## Playing with them
 
@@ -232,14 +247,16 @@ it can use the same drawing pad.
 Four keys, each with a `v` inside and each going read-only when it meets data
 from a newer build:
 
-- `localStorage["romp:world:v1"]` — the world: `{v: 4, layout, chars: [{id,
+- `localStorage["romp:world:v1"]` — the world: `{v: 5, layout, chars: [{id,
   strokes, x, y, a, stars, book?, hinges?}]}`. v2 added `book`, the page a
-  character came from; v3, fills in `strokes`; v4, `hinges`. Older worlds load
+  character came from; v3, fills in `strokes`; v4, `hinges`; v5, muscle
+  hinges and springy ink. Older worlds load
   unchanged and are saved back as the current version. A character in parts
   is saved by its main part's place; the rest are rebuilt where they were drawn.
-- `localStorage["romp:book:v1"]` — the book: `{v: 3, doodles: [{id, name,
+- `localStorage["romp:book:v1"]` — the book: `{v: 4, doodles: [{id, name,
   strokes, hinges, stars, made, edited?}]}`. v2: fills in `strokes`; v3:
-  `hinges`, `[[x, y], ...]` in pad units (older pages migrate to `[]`).
+  `hinges`, `[[x, y], ...]` in pad units (older pages migrate to `[]`); v4:
+  `[x, y, 1]` is a muscle hinge, and springy ink is a colour index of its own.
 - `localStorage["romp:squiggle:v1"]` — Squiggle: `{v: 3, count, drawings:
   [{id, name, seed, base, strokes, made, book, by}], current: {seed, base,
   strokes, name, by} | null}`. `base` is the squiggle's lines, kept as drawn so a
@@ -263,4 +280,10 @@ checks the places, the shape → movement rules, palm rejection, the bridge,
 the spring, the tunnel, the doodle book (keep, rename, change, drop in, send
 home, remove), Pencil only, the Pencil-wins and palm-tap rules, Squiggle (300
 squiggles against the rules, a turn, the gallery, sending to the book, making
-one for a friend), saving, the v1 → v2 migrations and the read-only rules.
+one for a friend), saving, the v1 → v2 migrations and the read-only rules;
+and, from 2 Dec 2026, More colours, Fill (closed, open, recolour, erase, in
+Squiggle), the weight of fills (centre of mass, weebles, leaning), Tilt and
+shake (permission, orientation, a rotated screen, shakes either sign, a wall
+as the floor, the lid), and Tinker (where hinges split a doodle, the tools,
+Wiggle, parts in the world, stars, springy chains, muscles that take turns,
+saving and the migrations). 273 checks.
