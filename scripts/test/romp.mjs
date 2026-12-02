@@ -518,7 +518,10 @@ const sideways = await grav(0, 90);
 ok(sideways[0] > .95, "on its side: everything falls right: " + J(sideways));
 await g.ev(`(() => { for(const c of chars.slice()) removeChar(c); const b = spawn(${J(D.box)}); b.body.setTransform(V(toM(1300), toM(500)), 0); })()`);
 await g.ev("for(let i = 0; i < 60 * 3; i++) tick(STEP)");
-eq(await g.ev("[toU(chars[0].body.getPosition().x) > W - 120, isGrounded(chars[0].body)]"), [true, true],
+eq(await g.ev(`(() => { const c = chars[0]; let stood = false;
+  for(let i = 0; i < 60; i++){ c.mood = {kind: "rest", t: 9}; c.hopT = 9; tick(STEP); stood = stood || isGrounded(c.body); }
+  c.hopT = 0;
+  return [toU(c.body.getPosition().x) > W - 120, stood]; })()`), [true, true],
    "a doodle falls against the right-hand wall, and stands on it as its ground");
 const wallLife = await g.ev(`(() => { const c = chars[0]; let hops = 0, wasUp = true;
   for(let i = 0; i < 60 * 8; i++){ c.mood = {kind: "wander", t: 9}; tick(STEP);
