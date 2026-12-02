@@ -12,8 +12,7 @@ icons/                   192, 512, maskable, apple-touch, 28 launch screens
 ## Learn (added 2 Dec 2026)
 
 All the teaching, for an 8-year-old: plain words, nothing timed, replays free.
-Two tracks on one map that meet at real songs, plus Play together (arriving
-in the next update).
+Two tracks on one map that meet at real songs, plus Play together.
 
 **Melody track**, in Kodály order, one new note per stop (do is C):
 
@@ -76,7 +75,31 @@ lines). Notes are judged by shape as in the tune game; lengths by the gap from
 each note to the next, after finding the player's own speed (the median), each
 within 28%. Both right wins; on the exact keys, gold.
 
-Saved under `lark:learn:v1`: `{v:1, stop, maxStop, streak:{stop, n}, tunes:{id:{won, gold, wins, tries, box, due}}, rstop, rmax, rstreak, rh:{id:{won, gold, wins, tries}}, songs:{id:{…}}}`.
+**Play together** (Mario's idea, 2 Dec 2026): the iPad goes round 2–6 named
+players. Only the tune or the beat passes from one to the next; how each player
+makes it, and how each answers, is their own choice.
+
+- **What to copy:** a tune, a beat, or both (notes and their lengths).
+- **Who makes it up:** Lark (a tune from the stops already open, a rhythm from
+  the rhythm track, or one of the Songs) or any player, who hums, whistles,
+  plays the keys, taps, claps or writes it on the grid. Lark writes down what
+  it heard, plays it back cleanly and asks "Is this it?" before it is passed
+  on. A hummed tune is written in the plainest key near where it was sung (a
+  whistle comes down onto the staff); a tune on the keys keeps its keys.
+- **Copy the leader:** everyone copies the same one; the scores come at the end
+  together, best on top, each version playable.
+- **Telephone:** each player copies the one before. At the end, the first and
+  the last side by side, how much of it survived, and every step to play back.
+- A "Pass it to …" screen between turns shows only the next name, so nobody
+  sees the last answer. If Lark heard nothing, it isn't a turn: try again.
+- **Scores:** a tune by shape in any key (notes right, half for close, a little
+  off for extras); copying exact keys counts only when both sides were exact
+  (Lark or the keyboard) and the answer was on the keys. With lengths, 60%
+  notes and 40% lengths. A beat by sounds landed, half off for each extra. A
+  new build never reloads in the middle of a game.
+
+Saved under `lark:learn:v1`: `{v:1, stop, maxStop, streak:{stop, n}, tunes:{id:{won, gold, wins, tries, box, due}}, rstop, rmax, rstreak, rh:{id:{won, gold, wins, tries}}, songs:{id:{…}}, together:{names:[2–6], what, setter, how}}`.
+Play together keeps only the players' names and the last game set up; scores are not kept.
 
 ## Studio (added 1 Dec 2026)
 
@@ -203,7 +226,5 @@ Newer data than the build understands is read, never written over.
 ## What comes next
 
 Studio: two-bar or chained patterns, more drum kits, per-step volume, punch-in
-effects. Learn, once the mic check is proven on the iPad: tunes to memorize
-(Kodály order: sol–mi, then la, then do–re–mi, pentatonic), a songbook of tunes
-won, spaced repetition, and **pass the iPad**: players take turns humming the
-same tune and the scores are shown together at the end.
+effects. Learn: whatever the first weeks of play on the iPad show: claps in a
+real room, how hums are split for a child's voice, how fast the tracks move.
