@@ -306,6 +306,42 @@ eq(await g.ev(`["touchstart", "touchmove"].map(t => { const e = new Event(t, {bu
 eq(await g.ev("document.querySelectorAll('#swatches .sw').length"), 6, "six pens to pick from; graphite is only for squiggles");
 g.close();
 
+/* ---- More colours: a bigger palette behind one button ---- */
+g = await boot(FILE);
+await g.ev("paused = true; openCard()");
+eq(await g.ev("[document.querySelectorAll('#swatches .sw').length, !!document.getElementById('moreBtn'), document.getElementById('morePal').hidden]"),
+   [6, true, true], "the everyday six stay as they are, with a More colours button beside them, closed");
+await g.click("#moreBtn");
+eq(await g.ev("[moreOpen, document.getElementById('morePal').hidden, document.querySelectorAll('#palGrid .sw').length]"), [true, false, 18],
+   "More colours opens a bigger palette over the pad");
+eq(await g.ev("[...document.querySelectorAll('#palGrid .sw')].map(b => +b.dataset.i).every(i => i >= 7 && COLORS[i] && i !== SQ_INK)"), true,
+   "the new colours come after graphite, so older drawings keep theirs");
+await g.ev("document.querySelectorAll('#palGrid .sw')[0].click()");
+eq(await g.ev("[colorIdx, moreOpen, document.getElementById('moreBtn').getAttribute('aria-pressed'), document.getElementById('moreBtn').classList.contains('picked')]"),
+   [7, false, "true", true], "picking one closes the palette, and the button wears that colour");
+eq(await g.ev("[...document.querySelectorAll('#swatches .sw')].some(b => b.getAttribute('aria-pressed') === 'true')"), false, "none of the six looks picked");
+await g.ev(drag(1, "pen", [[200, 200], [400, 300]]));
+eq(await g.ev("strokes[0].c"), 7, "and the line is drawn in it");
+await g.click("#moreBtn");
+await g.ev(drag(2, "pen", [[500, 500], [700, 700]]));
+eq(await g.ev("[moreOpen, strokes.length]"), [false, 1], "a tap on the pad while the palette is open just closes it");
+await g.ev("setEraser(true); document.getElementById('moreBtn').click(); document.querySelectorAll('#palGrid .sw')[17].click()");
+eq(await g.ev("[erasing, colorIdx, colorOf(colorIdx)]"), [false, 24, "#FFFFFF"], "picking from the palette puts the eraser away too");
+await g.ev("document.querySelectorAll('#swatches .sw')[1].click()");
+eq(await g.ev("[colorIdx, document.getElementById('moreBtn').getAttribute('aria-pressed'), document.getElementById('moreBtn').classList.contains('picked')]"),
+   [1, "false", false], "an everyday colour puts the button back to its rainbow");
+await g.ev(`(() => { document.getElementById("nameIn").value = "Pinky"; strokes = [${J(stroke(ring(500, 500, 120), 7))}, ${J(stroke(line(440, 480, 560, 480), 19))}];
+  syncCard(); letItGo(); save(); })()`);
+const pinky = await g.ev("localStorage.getItem(BOOK_KEY)"), pinkyWorld = await g.ev("localStorage.getItem(KEY)");
+await g.ev("openSqShelf(); openSqMake()");
+eq(await g.ev("getComputedStyle(document.getElementById('moreBtn')).display"), "none", "making a squiggle for a friend is graphite only: no More colours");
+await g.ev("closeCard(); openSquiggle()");
+eq(await g.ev("[colorIdx, getComputedStyle(document.getElementById('moreBtn')).display !== 'none']"), [1, true], "finishing a squiggle has them all, and the colour comes back after");
+g.close();
+g = await boot(FILE, {storage: {[BOOK_KEY]: pinky, [KEY]: pinkyWorld}});
+eq(await g.ev("[book[0].strokes.map(s => s.c), chars[0].strokes.map(s => s.c)]"), [[7, 19], [7, 19]], "new colours are kept in the book and the world");
+g.close();
+
 /* ---- Squiggle: making squiggles ---- */
 g = await boot(FILE);
 await g.ev("paused = true");

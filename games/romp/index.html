@@ -108,10 +108,25 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
 .cardhead .cardtitle{flex:1;min-width:0}
 .cardtitle{font-size:16px;color:var(--soft);padding:0 4px;min-height:20px}
 .cardtitle b{color:var(--ink)}
-.tools{display:flex;align-items:center;gap:8px}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;row-gap:8px}
+.tools .tool{white-space:nowrap}
 .swatches{display:flex;gap:8px}
 .sw{width:38px;height:38px;border-radius:50%;border:3px solid var(--paper);box-shadow:0 0 0 2px rgba(11,30,45,.12)}
 .sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink)}
+/* More colours: a rainbow button; once a colour from it is picked, it wears that colour */
+.sw.more{position:relative;flex:0 0 auto;background:conic-gradient(#D7263D,#F08A00,#FFD23F,#2E9E4F,#1B6CA8,#7B3FA0,#FF6FA8,#D7263D)}
+.sw.more::after{content:"+";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:22px;
+  line-height:1;text-shadow:0 1px 2px rgba(11,30,45,.55)}
+.sw.more.picked::after{content:""}
+#morePal{position:absolute;left:10px;right:10px;top:10px;background:var(--paper);border-radius:18px;padding:12px 14px 14px;
+  box-shadow:0 10px 30px rgba(11,30,45,.28);z-index:2}
+#morePal[hidden]{display:none}
+.palhead{font-weight:700;font-size:16px;margin:0 2px 10px;display:flex;align-items:center}
+.palhead .spacer{flex:1}
+.palgrid{display:grid;grid-template-columns:repeat(6, 44px);gap:10px;justify-content:center}
+.palgrid .sw{width:44px;height:44px}
+.palgrid .sw.light{box-shadow:0 0 0 2px rgba(11,30,45,.22)}
+.palgrid .sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink)}
 .tool{padding:9px 14px;border-radius:999px;background:var(--glass-hi);font-weight:600;font-size:15px}
 .tool:disabled{opacity:.4}
 .tool[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
@@ -182,7 +197,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
 .sqhead .btn{flex:0 0 auto;padding:12px 22px;font-size:18px}
 .sqhead .btn.armed{background:#D7263D;color:#fff}
 /* making a squiggle for someone: graphite only, so no colours */
-#card.make .swatches, #card.make #sqNew{display:none}
+#card.make .swatches, #card.make #moreBtn, #card.make #sqNew{display:none}
 .dby{text-align:center;color:var(--soft);font-size:13px;margin-top:-6px}
 #sqPass .panel{width:min(420px, calc(100vw - 24px));align-items:stretch;text-align:center;gap:14px}
 #sqPass h2{margin:0;font-size:26px}
@@ -223,6 +238,8 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
   .tools .spacer{display:none}
   .swatches{flex-wrap:wrap}
   .sw{width:34px;height:34px}
+  .palgrid{grid-template-columns:repeat(6, 36px);gap:8px}
+  .palgrid .sw{width:36px;height:36px}
   .padwrap{grid-area:pad}
   .actions{grid-area:actions;align-self:end}
   .btn.ghost{flex:0 0 40%}
@@ -259,12 +276,15 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
       placeholder="Give it a name to keep it in your book">
     <div class="tools">
       <div class="swatches" id="swatches"></div>
+      <button class="sw more" id="moreBtn" aria-label="More colours" aria-pressed="false" aria-expanded="false"></button>
       <button class="tool" id="eraser" aria-pressed="false">Eraser</button>
       <div class="spacer"></div>
       <button class="tool" id="undo" disabled>Undo</button>
       <button class="tool" id="wipe" disabled>Start over</button>
     </div>
-    <div class="padwrap"><canvas id="pad"></canvas><p id="padHint">Draw someone!<br>Pencil or finger.</p></div>
+    <div class="padwrap"><canvas id="pad"></canvas><p id="padHint">Draw someone!<br>Pencil or finger.</p>
+      <div id="morePal" hidden><div class="palhead">More colours<span class="spacer"></span><button class="tool" id="palClose">Done</button></div>
+        <div class="palgrid" id="palGrid"></div></div></div>
     <div class="actions">
       <button class="btn ghost" id="cancel">Not now</button>
       <button class="btn ghost" id="sqNew">New squiggle</button>
@@ -377,6 +397,17 @@ const VISIBLE_TOP = 300;       // world y from which the view must show everythi
 // the six pens, then graphite: the colour a squiggle is drawn in (not a pen)
 const COLORS = ["#0B1E2D", "#D7263D", "#1B6CA8", "#2E9E4F", "#F08A00", "#7B3FA0", "#8A94A0"];
 const PENS = 6;
+/* More colours: a bigger palette behind one button, so the everyday six stay
+   simple. They carry on after graphite (index 7 up), so every drawing made
+   before keeps its colours. Brights, then deeps, then skin tones and neutrals. */
+const MORE = [
+  "#FF6FA8", "#FFD23F", "#9BD443", "#1FB5A8", "#5FB8F5", "#B39DFF",
+  "#9E1B32", "#8B5A2B", "#4F6B1F", "#22306B", "#5B2160", "#3D4A55",
+  "#F8D5BC", "#E3A97A", "#B5774A", "#6B4226", "#C9CED4", "#FFFFFF"
+];
+const MORE_FROM = COLORS.length;
+COLORS.push(...MORE);
+const colorOf = i => COLORS[i] || COLORS[0];
 const SQ_KEY = "romp:squiggle:v1";   // Squiggle's gallery; never changes, `v` inside does
 const SQ_V = 2;      // v2: `by`, who made the squiggle (null: the game)
 const MAX_SQ = 100;
@@ -1283,7 +1314,7 @@ function makeSprite(c){
   g.drawImage(back, 0, 0);
   g.restore();
   g.setTransform(f, 0, 0, f, -bx0 * f, -by0 * f);
-  for(const st of c.strokes) strokePath(g, st, 0, COLORS[st.c] || COLORS[0]);
+  for(const st of c.strokes) strokePath(g, st, 0, colorOf(st.c));
   return {img, x: (bx0 - s.cx) * k, y: (by0 - s.cy) * k, w: bw * k, h: bh * k};
 }
 
@@ -1381,7 +1412,21 @@ function sizePad(){
   const side = Math.floor(Math.max(200, short ? Math.min(ch - 44, cw - 350, 720) : Math.min(cw - 52, ch - 262, 720)));
   padPx = side;
   document.documentElement.style.setProperty("--pad", side + "px");
-  pad.width = Math.round(side * dpr); pad.height = Math.round(side * dpr);
+  // the tools may wrap onto a second row on a smaller screen: shrink the pad
+  // until the whole card fits, rather than guess the height of the controls
+  if(!short && cardOpen){
+    try{
+      const card = $("card"), cs = getComputedStyle(card);
+      const room = card.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      for(let i = 0; i < 3; i++){
+        const over = card.querySelector(".sheet").offsetHeight - room;
+        if(!(over > 0) || padPx <= 200) break;
+        padPx = Math.max(200, padPx - Math.ceil(over));
+        document.documentElement.style.setProperty("--pad", padPx + "px");
+      }
+    }catch(e){}
+  }
+  pad.width = Math.round(padPx * dpr); pad.height = Math.round(padPx * dpr);
   redrawPad();
 }
 
@@ -1391,13 +1436,43 @@ COLORS.slice(0, PENS).forEach((col, i) => {
   b.className = "sw"; b.style.background = col;
   b.setAttribute("aria-label", "Colour " + (i + 1));
   b.setAttribute("aria-pressed", String(i === 0));
-  b.addEventListener("click", () => {
-    colorIdx = i;
-    for(const s of swatches.children) s.setAttribute("aria-pressed", String(s === b));
-    setEraser(false);
-  });
+  b.addEventListener("click", () => pickColor(i));
   swatches.appendChild(b);
 });
+/* More colours opens over the top of the pad; picking one closes it, and the
+   button then wears that colour so it's clear what the pen will draw. */
+const palGrid = $("palGrid");
+MORE.forEach((col, k) => {
+  const i = MORE_FROM + k;
+  const b = document.createElement("button");
+  b.className = "sw" + (/^#(F{6}|F8D5BC|C9CED4|FFD23F)$/i.test(col) ? " light" : "");
+  b.style.background = col; b.dataset.i = i;
+  b.setAttribute("aria-label", "Colour " + (PENS + k + 1));
+  b.setAttribute("aria-pressed", "false");
+  b.addEventListener("click", () => { pickColor(i); showMore(false); });
+  palGrid.appendChild(b);
+});
+let moreOpen = false;
+function showMore(on){
+  moreOpen = !!on;
+  $("morePal").hidden = !moreOpen;
+  $("moreBtn").setAttribute("aria-expanded", String(moreOpen));
+}
+$("moreBtn").addEventListener("click", () => showMore(!moreOpen));
+$("palClose").addEventListener("click", () => showMore(false));
+function pickColor(i){
+  colorIdx = i;
+  syncColors();
+  setEraser(false);
+}
+function syncColors(){
+  for(const s of swatches.children) s.setAttribute("aria-pressed", String(s === swatches.children[colorIdx]));
+  for(const s of palGrid.children) s.setAttribute("aria-pressed", String(+s.dataset.i === colorIdx));
+  const more = $("moreBtn"), extra = colorIdx >= MORE_FROM;
+  more.classList.toggle("picked", extra);
+  more.style.background = extra ? COLORS[colorIdx] : "";
+  more.setAttribute("aria-pressed", String(extra));
+}
 
 function toPad(e){
   const r = pad.getBoundingClientRect();
@@ -1511,6 +1586,7 @@ $("penLock").addEventListener("animationend", () => $("penLock").classList.remov
 let curPen = false;          // is the line being drawn the Pencil's?
 function padDown(e){
   if(!cardOpen) return;
+  if(moreOpen){ showMore(false); return; }      // a tap off the palette just closes it
   const pen = e.pointerType === "pen";
   if(pen){
     penSeen = true;
@@ -1596,7 +1672,7 @@ function addPoint(e, first){
     const f = pad.width / PAD;
     pctx.setTransform(f, 0, 0, f, 0, 0);
     const m = p.length;
-    strokePath(pctx, {c: cur.c, p: m >= 6 ? p.slice(m - 6) : p.slice(m - 3)}, 0, COLORS[cur.c]);
+    strokePath(pctx, {c: cur.c, p: m >= 6 ? p.slice(m - 6) : p.slice(m - 3)}, 0, colorOf(cur.c));
   }
 }
 pad.addEventListener("pointerdown", padDown);
@@ -1658,7 +1734,7 @@ function redrawPad(){
   pctx.setTransform(f, 0, 0, f, 0, 0);
   if(sqMode) drawSqBase(pctx, sqBase, sqReveal ? Math.min(1, (performance.now() - sqReveal) / SQ_REVEAL_MS) : 1, COLORS[SQ_INK]);
   else if(!sqMake) drawGuide(pctx);
-  for(const s of strokes) strokePath(pctx, s, 0, COLORS[s.c] || COLORS[0]);
+  for(const s of strokes) strokePath(pctx, s, 0, colorOf(s.c));
   if(eraseMark){
     pctx.beginPath(); pctx.arc(eraseMark[0], eraseMark[1], eraseMark[2], 0, Math.PI * 2);
     pctx.fillStyle = "rgba(11,30,45,.06)"; pctx.fill();
@@ -1776,6 +1852,7 @@ function closeCard(){
   if(sqMode){ sqCurrent.name = $("nameIn").value; saveSq(); }
   endMake();
   cardOpen = false; curId = null; cur = null; curPen = false; editing = null; sqMode = false;
+  showMore(false);
   try{ $("nameIn").blur(); }catch(e){}
   $("card").hidden = true;
 }
@@ -2473,7 +2550,7 @@ function openSqMake(){
   sqMode = false; sqMake = true; sqBase = [];
   strokes = []; cur = null; curId = null; curPen = false;
   history = []; eraseMark = null; setEraser(false);
-  sqMakeColor = colorIdx; colorIdx = SQ_INK;
+  sqMakeColor = colorIdx; colorIdx = SQ_INK; showMore(false);
   cardOpen = true;
   const card = $("card");
   card.classList.add("sq", "make");
@@ -2497,7 +2574,7 @@ function makeTitle(full){
 function endMake(){
   if(!sqMake) return;
   sqMake = false;
-  colorIdx = sqMakeColor;
+  colorIdx = sqMakeColor; syncColors();
   $("card").classList.remove("make");
 }
 function passItOn(){
@@ -2631,7 +2708,7 @@ function drawSq(cv, d, mode, css){
   g.setTransform(f, 0, 0, f, cv.width / 2 - (b.x0 + b.x1) / 2 * f, cv.height / 2 - (b.y0 + b.y1) / 2 * f);
   if(mode === "before"){ drawSqBase(g, d.base, 1, COLORS[SQ_INK]); return; }
   drawSqBase(g, d.base, 1, SQ_GOLD);
-  for(const s of d.strokes) strokePath(g, s, 0, COLORS[s.c] || COLORS[0]);
+  for(const s of d.strokes) strokePath(g, s, 0, colorOf(s.c));
 }
 
 /* ---- one drawing: before and after, its name, and the trip to Romp ---- */

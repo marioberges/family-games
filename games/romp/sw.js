@@ -5,7 +5,7 @@
    so it downloads once on first launch and Romp works offline from then on.
    No web fonts: the game uses the system's rounded face. */
 
-const VERSION = "v5";
+const VERSION = "v6";
 const SHELL = `romp-shell-${VERSION}`;
 
 const SPLASH = [
