@@ -12,8 +12,8 @@ icons/                   192, 512, maskable, apple-touch, 28 launch screens
 ## Learn (added 2 Dec 2026)
 
 All the teaching, for an 8-year-old: plain words, nothing timed, replays free.
-Two tracks on one map that meet at real songs, plus Play together (the rhythm
-track, Songs and Play together arrive in the next two updates).
+Two tracks on one map that meet at real songs, plus Play together (arriving
+in the next update).
 
 **Melody track**, in Kodály order, one new note per stop (do is C):
 
@@ -45,7 +45,38 @@ checks that every tune uses only the notes of its stop and the ones before.
 - **Review:** a won tune comes back after 1, 2, 4, 8, 16, 32 days (Leitner
   boxes); a missed review starts over.
 
-Saved under `lark:learn:v1`: `{v:1, stop, maxStop, streak:{stop, n}, tunes:{id:{won, gold, wins, tries, box, due}}}`.
+**Rhythm track** (added 2 Dec 2026), the tune game for beats, one new idea per stop:
+
+| Stop | New | Said as |
+| --- | --- | --- |
+| 1 | steady beat | ta |
+| 2 | pairs | ti-ti |
+| 3 | rests | sh |
+| 4 | long notes (two beats) | ta-a |
+| 5 | fast notes | ti-ka-ti-ka |
+| 6 | swing: pairs long-short | ti-ti, with "Swing" on top |
+
+- Lark plays one bar (16 steps); every sound is a held note as long as it is
+  written, so ta-a sounds long. The rhythm staff under it is drawn as it plays:
+  one line, notes with stems, beams for pairs and fast notes, open heads for
+  ta-a, rests, and the words to say under each.
+- **Write it:** tap steps on a 16-step grid; the rhythm staff underneath writes
+  itself as you tap (Mario's idea, 1 Dec 2026). Exactly right wins.
+- **Tap it / Clap it:** four clicks, then one silent bar to play it in, on a big
+  pad or by clapping into the mic. Claps are heard as sharp rises in loudness
+  (at least 14 dB in 5 ms frames, 90 ms apart). A steady lateness is forgiven,
+  measured on the sounds that fall on a beat; then each sound must land within
+  0.45 of a step. Played in time wins gold.
+- Three wins in a row move on, as on the melody track.
+
+**Songs**, where the tracks meet: See-saw, Hot cross buns, Mary had a little
+lamb, Lucy Locket, Twinkle, Frère Jacques and Ode to Joy, written as real
+notation (treble clef, 4/4, open and filled heads, flags, beams, dots, bar
+lines). Notes are judged by shape as in the tune game; lengths by the gap from
+each note to the next, after finding the player's own speed (the median), each
+within 28%. Both right wins; on the exact keys, gold.
+
+Saved under `lark:learn:v1`: `{v:1, stop, maxStop, streak:{stop, n}, tunes:{id:{won, gold, wins, tries, box, due}}, rstop, rmax, rstreak, rh:{id:{won, gold, wins, tries}}, songs:{id:{…}}}`.
 
 ## Studio (added 1 Dec 2026)
 

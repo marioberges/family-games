@@ -377,7 +377,7 @@ g = await boot(FILE);
 await g.ev(SYNTH);
 await g.click('.tabs [data-tab="learn"]');
 eq(await g.ev(`[document.querySelector("#viewLearn").hidden, document.querySelector("#viewStudio").hidden, studio.tab]`), [false, true, "learn"], "the Learn tab opens Learn");
-eq(await g.ev(`document.querySelectorAll("#learnBody .stopbtn").length`), 6, "the melody track has six stops");
+eq(await g.ev(`document.querySelectorAll('#learnBody [data-act="stop"]').length`), 6, "the melody track has six stops");
 /* the tune bank: each stop's tunes use only the notes learned so far */
 eq(await g.ev(`MTUNES.filter(t => !t.notes.every(([m]) => MSTOPS[t.stop].pcs.includes(m % 12))).map(t => t.id)`), [], "every tune uses only the notes of its stop and the stops before");
 eq(await g.ev(`MSTOPS.map((_, i) => MTUNES.filter(t => t.stop === i).length).every(n => n >= 4)`), true, "every stop has at least four tunes, enough for three in a row");
@@ -456,6 +456,109 @@ g.close();
 g = await boot(FILE, {storage: {[LKEY]: JSON.stringify({v:5, tunes:{}, future:1})}});
 await g.ev(`(learn.stop = 3, lSave(true), true)`);
 eq([await g.ev(`lReadOnly`), JSON.parse(await g.ev(`localStorage.getItem("${LKEY}")`)).future], [true, 1], "progress from a newer build is read-only");
+g.close();
+
+
+/* ====================================================================== Learn: rhythm track and Songs */
+g = await boot(FILE);
+await g.ev(SYNTH);
+eq(await g.ev(`RSTOPS.map((_, i) => RHYTHMS.filter(r => r.stop === i).length).every(n => n >= 4) && new Set(RHYTHMS.map(r => r.id)).size === RHYTHMS.length && RHYTHMS.every(r => /^[01]{16}$/.test(r.pattern) && r.tempo >= 60 && r.tempo <= 132)`), true, "six rhythm stops, four rhythms each, one bar of 16 steps");
+eq(await g.ev(`Object.keys(BEAT_TABLE).length === 16 && Object.entries(BEAT_TABLE).every(([k, v]) => v.reduce((a, x) => a + x[0], 0) === 4 && v.filter(x => !x[1]).length === [...k].filter(c => c === "1").length)`), true, "every way to fill a beat is written as notes and rests that add up to one beat");
+/* each stop teaches its idea */
+const durs = await g.ev(`RHYTHMS.map(r => ({stop:r.stop, items:rhythmItems(r.pattern, r.long).map(it => (it.rest ? "r" : "") + it.dur), swing:r.swing}))`);
+ok(durs.filter(d => d.stop === 0).every(d => d.items.join() === "4,4,4,4"), "stop 1 is all ta");
+ok(durs.filter(d => d.stop === 1).every(d => d.items.every(x => x === "4" || x === "2") && d.items.includes("2")), "stop 2 adds ti-ti, nothing else");
+ok(durs.filter(d => d.stop === 2).every(d => d.items.includes("r4") && d.items.every(x => ["4", "2", "r4"].includes(x))), "stop 3 adds a rest");
+ok(durs.filter(d => d.stop === 3).every(d => d.items.includes("8")), "stop 4 adds ta-a");
+ok(durs.filter(d => d.stop === 4).every(d => d.items.includes("1")), "stop 5 adds ti-ka-ti-ka");
+ok(durs.filter(d => d.stop === 5).every(d => d.swing > 0), "stop 6 swings");
+eq(await g.ev(`rhythmItems("1111100010001000").map(it => it.say).join(" ")`), "ti ka ti ka ta ta ta", "children's words: ti-ka-ti-ka ta ta ta");
+eq(await g.ev(`rhythmItems("1000000010000000", [0, 8]).map(it => it.say + it.dur).join(" ")`), "ta-a8 ta-a8", "long notes read as ta-a");
+eq(await g.ev(`rhythmItems("1000000010000000").map(it => it.say).join(" ")`), "ta sh ta sh", "without the long mark, the same hits are ta and a rest");
+svg = await g.ev(`rhythmSvg("1000000010000000", {long:[0, 8], swing:1/3})`);
+ok((svg.match(/fill="#fff"/g) || []).length === 2 && /Swing/.test(svg), "half notes are drawn open, and swing is written on top");
+svg = await g.ev(`rhythmSvg("0000100010101000")`);
+ok(/<path d="M/.test(svg) && />sh</.test(svg), 'a rest is drawn and said "sh"');
+/* judging the grid */
+let jr = await g.ev(`judgeGrid(rhythmById("tt1"), "1000100010101000".split("").map(Number))`);
+eq([jr.won, jr.got, jr.n], [true, 5, 5], "the grid written right wins");
+jr = await g.ev(`judgeGrid(rhythmById("tt1"), "1000100010001000".split("").map(Number))`);
+eq([jr.won, jr.got, jr.extras], [false, 4, 0], "one sound missing");
+ok(/beat 3/.test(await g.ev(`rhythmVerdict(judgeGrid(rhythmById("tt1"), "1000100010001000".split("").map(Number)), "grid")`)), 'and the verdict says where: the "and" of beat 3');
+jr = await g.ev(`judgeGrid(rhythmById("tt1"), "1100100010101000".split("").map(Number))`);
+eq([jr.won, jr.extras], [false, 1], "one sound too many");
+/* judging taps and claps in time */
+jr = await g.ev(`judgeTaps(rhythmById("tt1"), [0, 4, 8, 10, 12].map(p => p + 0.6))`);
+eq([jr.won, Math.round(jr.shift * 10) / 10], [true, 0.6], "a steady lateness is forgiven, like a hum in another key");
+jr = await g.ev(`judgeTaps(rhythmById("tt1"), [0, 4, 8, 9, 12].map(p => p + 0.1))`);
+eq(jr.won, false, "a pair played as a ti-ka is not a ti-ti");
+jr = await g.ev(`judgeTaps(rhythmById("tt1"), [0, 4, 8, 12])`);
+eq([jr.won, jr.got], [false, 4], "a missed sound is missed");
+jr = await g.ev(`judgeTaps(rhythmById("sw1"), [0, 2, 4, 6, 8, 10, 12, 14].map(k => k + (k % 4 === 2 ? 2 / 3 : 0)))`);
+eq(jr.won, true, "swung pairs, long-short, win the swing stop");
+jr = await g.ev(`judgeTaps(rhythmById("sw1"), [0, 2, 4, 6, 8, 10, 12, 14])`);
+eq(jr.won, false, "straight pairs don't pass for swing");
+jr = await g.ev(`judgeTaps(rhythmById("march"), [])`);
+ok(!jr.won && /didn't see any taps/.test(await g.ev(`rhythmVerdict(judgeTaps(rhythmById("march"), []), "tap")`)), "no taps: a plain word about what to do");
+/* hearing claps */
+const claps = await g.ev(`(() => { const sr = 48000, a = new Float32Array(sr * 2.2); for(let i = 0; i < a.length; i++) a[i] = (__rng() * 2 - 1) * 0.002;
+  for(const at of [0.5, 1.0, 1.25, 1.75]) for(let i = 0; i < sr * 0.04; i++) a[Math.round(at * sr) + i] += (__rng() * 2 - 1) * 0.6 * Math.exp(-i / (sr * 0.008));
+  return onsetsOf(a, sr).map(t => Math.round(t * 100) / 100); })()`);
+ok(claps.length === 4 && [0.5, 1.0, 1.25, 1.75].every((t, i) => Math.abs(claps[i] - t) <= 0.02), "four claps are heard as four sounds, on time: " + JSON.stringify(claps));
+eq(await g.ev(`onsetsOf(__hum([[60, 1.2]], {vib:0.2}), 48000).length`), 1, "a held hum is one sound, not many");
+/* Songs: notes and lengths */
+const MARY_T = [0, 1.5, 2, 3, 4, 5, 6];
+let js2 = await g.ev(`judgeSong(tuneById("mary"), [64,62,60,62,64,64,64].map((m, i) => ({midi:m - 3, t0:${JSON.stringify(MARY_T)}[i] * 0.8})), "hum")`);
+eq([js2.won, js2.pitchWon, js2.lengthsOk], [true, true, true], "Mary hummed lower and a little faster, lengths right: won");
+js2 = await g.ev(`judgeSong(tuneById("mary"), [64,62,60,62,64,64,64].map((m, i) => ({midi:m, t0:i * 0.6})), "keys")`);
+eq([js2.won, js2.pitchWon, js2.lengthsOk, js2.firstLong], [false, true, false, 0], "the right notes all the same length: not yet");
+ok(/note 1 is a little longer than one beat/.test(await g.ev(`(() => { const t = tuneById("mary"), s = [64,62,60,62,64,64,64].map((m, i) => ({midi:m, t0:i * 0.6})); return songVerdict(t, s, judgeSong(t, s, "keys"), "keys"); })()`)), "and the verdict names the note to hold longer");
+js2 = await g.ev(`judgeSong(tuneById("mary"), [64,62,60,62,64,64,64].map((m, i) => ({midi:m, t0:${JSON.stringify(MARY_T)}[i] * 0.6})), "keys")`);
+eq([js2.won, js2.gold], [true, true], "exact keys with the right lengths: gold");
+svg = await g.ev(`songSvg(tuneById("mary"), "letters")`);
+ok((svg.match(/fill="#fff"/g) || []).length === 1 && /<path d="M/.test(svg) && /𝄞/.test(svg) && />4</.test(svg), "a song is written with its half note, its eighth's flag, the clef and 4/4");
+/* the screens */
+await g.click('.tabs [data-tab="learn"]');
+eq(await g.ev(`[document.querySelectorAll('#learnBody [data-act="rstop"]').length, !!document.querySelector('#learnBody [data-act="songs"]')]`), [6, true], "the map shows the rhythm track and Songs");
+await g.click('[data-act="rstop"][data-i="1"]');
+eq(await g.ev(`document.querySelectorAll("#learnBody .tunecard").length`), 4, "a rhythm stop lists its rhythms");
+await g.click('[data-act="rplay"][data-id="tt1"]');
+ok(/ta ta ti ti ta/.test(await g.ev(`document.querySelector("#learnBody").textContent`)), "a rhythm round shows the words to say along");
+await g.click('[data-act="rready"]'); await g.click('[data-act="rgrid"]');
+eq(await g.ev(`document.querySelectorAll("#rnGrid .cell").length`), 16, "Write it: a grid of 16 steps");
+for(const k of [0, 4, 8, 10, 12]) await g.click(`[data-act="rcell"][data-k="${k}"]`);
+ok((await g.ev(`[...document.querySelectorAll("#rnDrawing text")].map(t => t.textContent).join(" ")`)).includes("ta ta ti ti ta"), "the rhythm staff writes what was tapped in");
+await g.click('[data-act="rgriddone"]');
+eq(await g.ev(`[learn.rh.tt1.won, learn.rh.tt1.gold, learn.rstreak.n]`), [true, false, 1], "written right: won (gold is for playing it in time)");
+await g.ev(`(rToAnswer(), rr.recording = true, rr.via = "tap", rr.bar = 10, rr.sd = 0.1667, rr.taps = [0, 4, 8, 10, 12].map(k => 10 + k * 0.1667 + 0.04), finishPerform(), true)`);
+eq(await g.ev(`[rr.result.j.won, learn.rh.tt1.gold, learn.rstreak.n]`), [true, true, 2], "tapped in time: gold");
+await g.ev(`(rNext(), rToAnswer(), rFinish(judgeGrid(rr.ex, rr.ex.pattern.split("").map(Number)), "grid"), true)`);
+eq(await g.ev(`[rr.moved, learn.rstop, learn.rmax]`), [2, 2, 2], "three in a row: on to rhythm stop 3");
+await g.click('[data-act="rnext"]');
+eq(await g.ev(`rr.ex.stop`), 2, "and the next rhythm is from there");
+await g.click('[data-act="rstopback"]'); await g.click('[data-act="map"]');
+await g.click('[data-act="songs"]');
+eq(await g.ev(`document.querySelectorAll("#learnBody .tunecard").length`), 7, "Songs lists seven songs");
+await g.click('[data-act="splay"][data-id="mary"]');
+eq(await g.ev(`[lr.song, learn.stop, (document.querySelector("#lnDrawing").innerHTML.match(/fill="#fff"/g) || []).length]`), [true, 0, 1], "a song round draws real notes, and doesn't move the melody track");
+await g.ev(`(toAnswer(), finishSongAnswer([64,62,60,62,64,64,64].map((m, i) => ({midi:m + 2, t0:${JSON.stringify(MARY_T)}[i] * 0.7})), "hum"), true)`);
+eq(await g.ev(`[learn.songs.mary.won, learn.songs.mary.gold]`), [true, false], "a song hummed with the right lengths is won");
+await g.click('[data-act="snext"]');
+eq(await g.ev(`lr.tune.id`), "lucy", "Next song");
+await g.click('[data-act="songs"]'); await g.click('[data-act="map"]'); await g.click('[data-act="book"]');
+ok(/Rhythms/.test(await g.ev(`document.querySelector("#learnBody").textContent`)) && /Songs/.test(await g.ev(`document.querySelector("#learnBody").textContent`)), "the songbook keeps rhythms and songs too");
+if(AUDIO){
+  await g.click('[data-act="map"]');
+  /* claps through the recorder path, on the beat after the count-in */
+  await g.ev(`(async () => { ensureCtx(); startRhythm("march"); rToAnswer(); const sr = ctx.sampleRate, sd = 60 / 96 / 4, a = new Float32Array(Math.round(sr * 3));
+    for(const k of [0, 4, 8, 12]) for(let i = 0; i < sr * 0.04; i++) a[Math.round((0.3 + k * sd) * sr) + i] += (__rng() * 2 - 1) * 0.6 * Math.exp(-i / (sr * 0.008));
+    rr.recording = true; rr.via = "clap"; rr.bar = 100.3; rr.sd = sd; rr.capT0 = 100; cap.chunks = [a]; finishPerform(); return true; })()`);
+  eq(await g.ev(`[rr.result.via, rr.result.j.won, learn.rh.march.gold]`), ["clap", true, true], "claps heard through the recorder, on time: gold");
+}
+g.close();
+g = await boot(FILE, {storage: {[LKEY]: JSON.stringify({v:1, rstop:99, rmax:3, rstreak:{stop:1, n:9}, rh:{tt1:{won:true, gold:1}, nope:{won:true}}, songs:{mary:{won:true}, zzz:{won:true}}})}});
+eq(await g.ev(`[learn.rstop, learn.rmax, learn.rstreak.n, learn.rh.tt1.won, learn.rh.tt1.gold, "nope" in learn.rh, learn.songs.mary.won, "zzz" in learn.songs]`),
+   [0, 3, 3, true, false, false, true, false], "saved rhythm and song progress is clamped and cleaned");
 g.close();
 
 /* studio saved data */

@@ -276,6 +276,14 @@ dl.diag dd{margin:0;font-family:var(--mono);font-size:13px}
 .page .pt{font-weight:700;font-size:17px;margin-bottom:6px}
 .badge{font-size:11px;font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;background:var(--gold);padding:2px 6px;border-radius:6px}
 #lnKbdWrap{position:sticky;bottom:0;z-index:4}
+
+.grid.rgrid{grid-template-columns:repeat(16,minmax(0,1fr));margin-bottom:12px}
+.grid.rgrid .cell{min-height:54px}
+.countin{font-family:var(--serif);font-size:72px;text-align:center;line-height:1.1;margin:6px 0}
+.tappad{appearance:none;display:block;width:100%;height:200px;border:none;border-radius:24px;background:var(--gold);color:var(--ink);
+  font-size:34px;font-weight:800;letter-spacing:.1em;touch-action:none;cursor:pointer;margin-bottom:8px}
+.tappad.hit{filter:brightness(1.15);transform:scale(.99)}
+.bookh{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:rgba(11,30,45,.65);margin:20px 0 8px;font-weight:400}
 </style>
 </head>
 <body>
@@ -1094,7 +1102,7 @@ async function copyTake(){
 /* ================================================================ wiring */
 function atBoundary(){
   /* a new build switches in only when nothing is happening */
-  if(updateReady && mode === "idle" && !tp.playing && !srec && !lrec && !lPlay.on){ try{ location.reload(); }catch(e){} }
+  if(updateReady && mode === "idle" && !tp.playing && !srec && !lrec && !lPlay.on && !(rr && rr.recording)){ try{ location.reload(); }catch(e){} }
 }
 function wire(){
   $("#micBtn").addEventListener("click", () => { mic.on ? micOff() : micOn(); });
@@ -1982,7 +1990,7 @@ function wireStudio(){
     if(studio.tab === b.dataset.tab) return;
     /* leaving a tab stops whatever it was playing or listening to */
     if(studio.tab === "studio"){ tpStop(); stopKeys(); if(srec) finishStudioRec(); }
-    if(studio.tab === "learn"){ stopTune(); lrStopKeys(); if(lrec) finishHum(); }
+    if(studio.tab === "learn") learnHalt();
     if(studio.tab === "mic"){ stopAll(); }
     if(mic.on) micOff();
     studio.tab = b.dataset.tab; sSave(); renderTabs();
@@ -2083,7 +2091,7 @@ function wireStudio(){
   $("#stRender").addEventListener("click", makeSoundFile);
   $("#stShare").addEventListener("click", shareSoundFile);
   document.addEventListener("visibilitychange", () => {
-    if(document.visibilityState === "hidden"){ tpStop(); stopKeys(); if(srec) finishStudioRec(); stopTune(); lrStopKeys(); if(lrec) finishHum(); sSave(true); lSave(true); }
+    if(document.visibilityState === "hidden"){ tpStop(); stopKeys(); if(srec) finishStudioRec(); learnHalt(); sSave(true); lSave(true); }
   });
   window.addEventListener("pagehide", () => { sSave(true); lSave(true); });
 }
@@ -2153,7 +2161,7 @@ const DAY = 86400000;
 const levelOf = stop => stop <= 1 ? "dots" : stop <= 3 ? "lines" : stop === 4 ? "names" : "letters";
 
 /* ---- learn state ---- */
-const lDefaults = () => ({v:LV, stop:0, maxStop:0, streak:{stop:0, n:0}, tunes:{}});
+const lDefaults = () => ({v:LV, stop:0, maxStop:0, streak:{stop:0, n:0}, tunes:{}, rstop:0, rmax:0, rstreak:{stop:0, n:0}, rh:{}, songs:{}});
 let learn = lDefaults();
 let lReadOnly = false;
 function lLoad(){
@@ -2173,6 +2181,12 @@ function lLoad(){
     d.tunes[id] = {won:x.won === true, gold:x.gold === true, wins:Math.max(0, x.wins | 0), tries:Math.max(0, x.tries | 0),
       box:Math.max(0, Math.min(6, x.box | 0)), due:Number.isFinite(x.due) ? x.due : 0};
   }
+  const ridx = x => Number.isInteger(x) && x >= 0 && x < RSTOPS.length ? x : 0;
+  d.rstop = ridx(b.rstop); d.rmax = Math.max(d.rstop, ridx(b.rmax));
+  if(b.rstreak && typeof b.rstreak === "object") d.rstreak = {stop:ridx(b.rstreak.stop), n:Math.max(0, Math.min(3, b.rstreak.n | 0))};
+  const flags = x => ({won:x.won === true, gold:x.gold === true, wins:Math.max(0, x.wins | 0), tries:Math.max(0, x.tries | 0)});
+  if(b.rh && typeof b.rh === "object") for(const [id, x] of Object.entries(b.rh)) if(rhythmById(id) && x && typeof x === "object") d.rh[id] = flags(x);
+  if(b.songs && typeof b.songs === "object") for(const [id, x] of Object.entries(b.songs)) if(SONGS.includes(id) && x && typeof x === "object") d.songs[id] = flags(x);
   /* keep anything this build doesn't know, so an older iPad never loses it */
   for(const k of Object.keys(b)) if(!(k in d)) d[k] = b[k];
   learn = d;
@@ -2354,6 +2368,7 @@ async function humAnswer(){
   lrec.t0 = ctx.currentTime;
 }
 function learnRecTick(f){
+  if(f && rr && rr.recording && rr.via === "clap"){ const l = $("#lnLvl"); if(l) l.style.width = Math.max(0, Math.min(100, (f.db + 70) * 1.6)) + "%"; }
   if(!lrec || !lrec.t0 || !f) return;
   const now = ctx.currentTime;
   if(f.db > -48){ lrec.lastLoud = now; lrec.heard++; }
@@ -2367,12 +2382,13 @@ function finishHum(){
   const sr = ctx.sampleRate;
   if(studio.tab === "learn") micOff();
   const notes = splitNotes(framesOf(pcm, sr, 800), state.knobs);
-  finishAnswer(notes.map(n => n.midi), "hum");
+  if(lr && lr.song) finishSongAnswer(notes, "hum");
+  else finishAnswer(notes.map(n => n.midi), "hum");
 }
 function keysAnswer(){
   if(!lr) return;
   stopTune();
-  lr.via = "keys"; lr.keys = [];
+  lr.via = "keys"; lr.keys = []; lr.keyTimes = [];
   renderLearn();
 }
 function finishAnswer(sung, via){
@@ -2439,7 +2455,7 @@ function lkOn(pid, m){
   const v = synthVoice(ctx, outNode(ctx), m, ctx.currentTime + 0.005, {shape:"soft", tone:0.5, ring:0.25, vol:0.8});
   lHeld.set(pid, {midi:m, voice:v});
   const el = document.querySelector(`#lnKbd .key[data-m="${m}"]`); if(el) el.classList.add("down");
-  if(lr && lr.phase === "answer" && lr.via === "keys"){ lr.keys.push(m); renderKeyCount(); }
+  if(lr && lr.phase === "answer" && lr.via === "keys"){ lr.keys.push(m); (lr.keyTimes || (lr.keyTimes = [])).push(ctx.currentTime); renderKeyCount(); }
 }
 function lkOff(pid){
   const h = lHeld.get(pid); if(!h) return;
@@ -2447,6 +2463,12 @@ function lkOff(pid){
   if(![...lHeld.values()].some(x => x.midi === h.midi)){ const el = document.querySelector(`#lnKbd .key[data-m="${h.midi}"]`); if(el) el.classList.remove("down"); }
 }
 function lrStopKeys(){ for(const pid of [...lHeld.keys()]) lkOff(pid); }
+/* leaving Learn mid-way: stop the sound, drop a half-played rhythm */
+function learnHalt(){
+  stopTune(); lrStopKeys();
+  if(lrec) finishHum();
+  if(rr && rr.recording){ rr.recording = false; if(rr.via === "clap"){ captureStop(); if(mic.on) micOff(); } rr.phase = "answer"; rr.via = null; }
+}
 function keysHtml(marks){
   const {whites, blacks} = keyLayout();
   const W = 100 / whites.length;
@@ -2515,6 +2537,9 @@ function renderLearn(){
   else if(lscreen === "stop") el.innerHTML = stopHtml(learn.stop);
   else if(lscreen === "book") el.innerHTML = bookHtml();
   else if(lscreen === "round" && lr) el.innerHTML = roundHtml();
+  else if(lscreen === "rstop") el.innerHTML = rstopHtml(learn.rstop);
+  else if(lscreen === "rround" && rr) el.innerHTML = rroundHtml();
+  else if(lscreen === "songs") el.innerHTML = songsHtml();
   else { lscreen = "map"; el.innerHTML = mapHtml(); }
 }
 function mapHtml(){
@@ -2528,9 +2553,10 @@ function mapHtml(){
     if(i < MSTOPS.length - 1) h += `<span class="link"></span>`;
   });
   h += `</div></div></section>`;
-  h += `<section class="plate"><div class="plate-head"><span>Rhythm track</span></div><div class="body"><p class="hint">Coming next: steady beats, pairs, rests, long notes, fast notes and swing, on the same drum grid as the Studio.</p></div></section>`;
+  h += rhythmTrackHtml();
   h += `<div class="row lnfoot">
-    <button class="btn gold" type="button" data-act="continue">${won ? "Keep going" : "Start"}: stop ${learn.stop + 1}</button>
+    <button class="btn gold" type="button" data-act="continue">${won ? "Keep going" : "Start"}: melody stop ${learn.stop + 1}</button>
+    <button class="btn" type="button" data-act="rcontinue">Rhythm stop ${learn.rstop + 1}</button>
     <button class="btn" type="button" data-act="book">My songbook (${won})</button>
     ${due ? `<button class="btn" type="button" data-act="review">Review (${due})</button>` : ""}</div>`;
   return h;
@@ -2554,9 +2580,11 @@ function stopHtml(i){
 }
 function roundHtml(){
   const t = lr.tune;
-  let h = `<div class="row lnback"><button class="btn small" type="button" data-act="${lr.review ? "map" : "stopback"}">← ${lr.review ? "Map" : "Stop " + (t.stop + 1)}</button>
-    <span class="small">${lr.review ? "Review" : "Stop " + (t.stop + 1) + " · " + esc(MSTOPS[t.stop].title)}</span></div>
-  <section class="plate"><div class="plate-head"><span>${esc(t.name)}</span><span class="small">${t.notes.length} notes</span></div><div class="body">
+  let h = lr.song ? `<div class="row lnback"><button class="btn small" type="button" data-act="songs">← Songs</button><span class="small">Song · notes and lengths</span></div>` :
+    `<div class="row lnback"><button class="btn small" type="button" data-act="${lr.review ? "map" : "stopback"}">← ${lr.review ? "Map" : "Stop " + (t.stop + 1)}</button>
+    <span class="small">${lr.review ? "Review" : "Stop " + (t.stop + 1) + " · " + esc(MSTOPS[t.stop].title)}</span></div>`;
+  h += `
+<section class="plate"><div class="plate-head"><span>${esc(t.name)}</span><span class="small">${t.notes.length} notes</span></div><div class="body">
   <div class="drawing" id="lnDrawing">${drawingFor()}</div>`;
   if(lr.phase === "listen"){
     h += `<p class="kid">Listen, and watch the notes. When you know it, tap "I'm ready".</p>
@@ -2575,12 +2603,18 @@ function roundHtml(){
     h += `<div class="row"><button class="btn" type="button" data-act="hear">▶ Hear Lark's</button>
       <button class="btn${j.won ? "" : " gold"}" type="button" data-act="again">Try again</button>
       ${j.won && !j.gold ? `<button class="btn" type="button" data-act="goforgold">Try for gold on the keys</button>` : ""}
-      <button class="btn${j.won ? " gold" : ""}" type="button" data-act="next">${lr.moved != null ? `Go to stop ${lr.moved + 1}` : lr.review && !dueTunes(Date.now()).length ? "Done" : "Next tune"}</button></div>`;
+      <button class="btn${j.won ? " gold" : ""}" type="button" data-act="${lr.song ? "snext" : "next"}">${lr.song ? "Next song" : lr.moved != null ? `Go to stop ${lr.moved + 1}` : lr.review && !dueTunes(Date.now()).length ? "Done" : "Next tune"}</button></div>`;
   }
   return h + `</div></section>`;
 }
 function drawingFor(){
   const t = lr.tune, lvl = levelOf(t.stop), ms = t.notes.map(n => n[0]);
+  if(lr.song){
+    if(lr.phase === "answer") return tuneSvg(ms, "lines", {hidden:true, label:"the song, hidden"});
+    if(lr.phase === "listen") return songSvg(t, "letters", {active:lr.active});
+    const r2 = lr.result.j.r, sg = lr.result.sung;
+    return songSvg(t, "letters", {lens:lr.result.j.lens, answer:{midis:r2.notes.map(x => x.j >= 0 ? sg[x.j] - r2.offset : null), status:r2.notes.map(x => x.status)}});
+  }
   if(lr.phase === "listen") return tuneSvg(ms, lvl, {active:lr.active, label:t.name});
   if(lr.phase === "answer") return tuneSvg(ms, lvl, {hidden:true, label:"the tune, hidden"});
   const r = lr.result.j.r, sung = lr.result.sung;
@@ -2593,7 +2627,7 @@ function bookHtml(){
   const won = MTUNES.filter(t => learn.tunes[t.id] && learn.tunes[t.id].won);
   let h = `<div class="row lnback"><button class="btn small" type="button" data-act="map">← Map</button></div>
   <section class="plate"><div class="plate-head"><span>My songbook</span><span class="small">${won.length} of ${MTUNES.length} tunes</span></div><div class="body">`;
-  if(!won.length) h += `<p class="kid">Every tune you get right goes in here. Start at stop 1!</p>`;
+  if(!won.length && !Object.values(learn.rh).some(x => x.won)) h += `<p class="kid">Every tune and rhythm you get right goes in here. Start at stop 1!</p>`;
   else {
     h += `<div class="book">`;
     for(const t of won){
@@ -2606,6 +2640,22 @@ function bookHtml(){
     }
     h += `</div>`;
   }
+  const rw = RHYTHMS.filter(r => learn.rh[r.id] && learn.rh[r.id].won);
+  if(rw.length){
+    h += `<h3 class="bookh">Rhythms</h3><div class="book">`;
+    for(const r of rw) h += `<div class="page${learn.rh[r.id].gold ? " gold" : ""}"><div class="pt">${esc(r.name)}${learn.rh[r.id].gold ? ` <span class="badge">gold</span>` : ""}</div>
+      <div class="drawing small">${rhythmSvg(r.pattern, {long:r.long, swing:r.swing, label:r.name})}</div>
+      <div class="row"><button class="btn small" type="button" data-act="rdemo" data-id="${r.id}">▶</button><button class="btn small" type="button" data-act="rplay" data-id="${r.id}">Play again</button></div></div>`;
+    h += `</div>`;
+  }
+  const sw = SONGS.filter(id => learn.songs[id] && learn.songs[id].won);
+  if(sw.length){
+    h += `<h3 class="bookh">Songs</h3><div class="book">`;
+    for(const id of sw){ const t = tuneById(id); h += `<div class="page${learn.songs[id].gold ? " gold" : ""}"><div class="pt">${esc(t.name)}${learn.songs[id].gold ? ` <span class="badge">gold</span>` : ""}</div>
+      <div class="drawing small">${songSvg(t, "letters", {})}</div>
+      <div class="row"><button class="btn small" type="button" data-act="bookhear" data-id="${id}">▶</button><button class="btn small" type="button" data-act="splay" data-id="${id}">Play again</button><button class="btn small" type="button" data-act="studio" data-id="${id}">Open in Studio</button></div></div>`; }
+    h += `</div>`;
+  }
   return h + `</div></section>`;
 }
 
@@ -2615,7 +2665,7 @@ function wireLearn(){
   $("#viewLearn").addEventListener("click", e => {
     const b = e.target.closest("[data-act]"); if(!b) return;
     const a = b.dataset.act;
-    if(a === "map"){ stopTune(); if(lrec) finishHum(); lr = null; lscreen = "map"; renderLearn(); }
+    if(a === "map"){ learnHalt(); lr = null; rr = null; lscreen = "map"; renderLearn(); }
     else if(a === "stop"){ learn.stop = +b.dataset.i; lSave(); lscreen = "stop"; renderLearn(); }
     else if(a === "stopback"){ stopTune(); if(lrec) finishHum(); lscreen = "stop"; lr = null; renderLearn(); }
     else if(a === "continue"){ startRound(pickTune(learn.stop).id, false); }
@@ -2628,14 +2678,538 @@ function wireLearn(){
     else if(a === "hum"){ humAnswer(); }
     else if(a === "humstop"){ finishHum(); }
     else if(a === "keys"){ keysAnswer(); }
-    else if(a === "keysclear"){ if(lr){ lr.keys = []; renderKeyCount(); } }
-    else if(a === "keysdone"){ if(lr) finishAnswer(lr.keys.slice(), "keys"); }
+    else if(a === "keysclear"){ if(lr){ lr.keys = []; lr.keyTimes = []; renderKeyCount(); } }
+    else if(a === "keysdone"){ if(lr && lr.song) finishSongAnswer(lr.keys.map((m, i) => ({midi:m, t0:(lr.keyTimes || [])[i] || 0})), "keys"); else if(lr) finishAnswer(lr.keys.slice(), "keys"); }
     else if(a === "again"){ toAnswer(); }
     else if(a === "goforgold"){ toAnswer(); keysAnswer(); }
     else if(a === "next"){ nextTune(); }
     else if(a === "bookhear"){ const t = tuneById(b.dataset.id); if(t) playNotes(t.notes, null, null); }
     else if(a === "studio"){ openInStudio(b.dataset.id); }
+    else if(a === "rstop"){ learn.rstop = +b.dataset.i; lSave(); lscreen = "rstop"; renderLearn(); }
+    else if(a === "rstopback"){ learnHalt(); rr = null; lscreen = "rstop"; renderLearn(); }
+    else if(a === "rdemo"){ const ex = rhythmById(b.dataset.id); if(ex) playRhythm(ex, ex.pattern, {}); }
+    else if(a === "rplay"){ startRhythm(b.dataset.id); }
+    else if(a === "rcontinue"){ startRhythm(pickRhythm(learn.rstop).id); }
+    else if(a === "rhear"){ hearRhythm(); }
+    else if(a === "rready" || a === "ragain"){ rToAnswer(); }
+    else if(a === "rgrid"){ rGrid(); }
+    else if(a === "rcell"){
+      if(!rr) return;
+      const k = +b.dataset.k; rr.grid[k] = rr.grid[k] ? 0 : 1;
+      b.classList.toggle("on", !!rr.grid[k]);
+      if(rr.grid[k]){ try{ ensureCtx(); if(!mic.on) setSession("playback"); synthVoice(ctx, outNode(ctx), 67, ctx.currentTime + 0.01, {shape:"soft", tone:0.55, ring:0.08, vol:0.85}).stop(ctx.currentTime + 0.12); }catch(x){} }
+      renderRhythmDrawing();
+    }
+    else if(a === "rmine"){ rHearMine(); }
+    else if(a === "rgriddone"){ if(rr) rFinish(judgeGrid(rr.ex, rr.grid), "grid"); }
+    else if(a === "rtapgo"){ rPerform("tap"); }
+    else if(a === "rclapgo"){ rPerform("clap"); }
+    else if(a === "rnext"){ rNext(); }
+    else if(a === "songs"){ learnHalt(); lr = null; lscreen = "songs"; renderLearn(); }
+    else if(a === "splay"){ startSong(b.dataset.id); }
+    else if(a === "snext"){ const i = SONGS.indexOf(lr.tune.id); startSong(SONGS[(i + 1) % SONGS.length]); }
   });
+  /* the tap pad answers on touch-down, not on release: timing matters */
+  $("#viewLearn").addEventListener("pointerdown", e => { if(e.target.closest('[data-act="rtap"]')){ e.preventDefault(); rTap(); } });
+}
+
+/* ======================================================================
+   LEARN, part two: the rhythm track (the tune game for beats), the rhythm
+   staff that writes a beat as it is tapped in (Mario, 1 Dec 2026), claps
+   heard through the mic, and Songs, where the two tracks meet and the notes'
+   lengths count too.
+   ====================================================================== */
+const RSTOPS = [
+  {title:"Steady beat", short:"ta", intro:"A beat is like a heartbeat: steady, never in a hurry. Each sound is one beat. We call it \"ta\"."},
+  {title:"Pairs", short:"ti-ti", intro:"Two quick sounds fit in one beat: \"ti-ti\". Two ti's take as long as one ta."},
+  {title:"Rests", short:"rest", intro:"A rest is a beat with no sound. You still count it, quietly in your head."},
+  {title:"Long notes", short:"ta-a", intro:"Some sounds last two beats: \"ta-a\". Hold it, and don't play on the next beat."},
+  {title:"Fast notes", short:"ti-ka-ti-ka", intro:"Four quick sounds in one beat: \"ti-ka-ti-ka\"."},
+  {title:"Swing", short:"swing", intro:"Swing makes pairs bounce: long-short, long-short, like skipping. It's written the same as ti-ti, with the word \"Swing\" on top."},
+];
+/* one bar of 16 steps (four beats of four); long: steps whose sound lasts
+   two beats; swing: how late the second of a pair comes, as a part of a pair */
+const R = (id, name, stop, pattern, tempo, extra) => Object.assign({id, name, stop, pattern, tempo, long:[], swing:0}, extra || {});
+const RHYTHMS = [
+  R("walk", "Slow walk", 0, "1000100010001000", 72),
+  R("march", "Marching", 0, "1000100010001000", 96),
+  R("run", "Running", 0, "1000100010001000", 120),
+  R("heart", "Heartbeat", 0, "1000100010001000", 84),
+  R("tt1", "Ta ta ti-ti ta", 1, "1000100010101000", 90),
+  R("tt2", "Ti-ti ta ti-ti ta", 1, "1010100010101000", 90),
+  R("tt3", "Ta ti-ti ta ti-ti", 1, "1000101010001010", 90),
+  R("tt4", "Ti-ti ti-ti ta ta", 1, "1010101010001000", 90),
+  R("rs1", "Last one quiet", 2, "1000100010000000", 90),
+  R("rs2", "A gap after one", 2, "1000000010001000", 90),
+  R("rs3", "Ti-ti ta, shh, ta", 2, "1010100000001000", 90),
+  R("rs4", "Shh, then go", 2, "0000100010101000", 90),
+  R("lg1", "Two long ones", 3, "1000000010000000", 90, {long:[0, 8]}),
+  R("lg2", "Ta ta ta-a", 3, "1000100010000000", 90, {long:[8]}),
+  R("lg3", "Ti-ti ta ta-a", 3, "1010100010000000", 90, {long:[8]}),
+  R("lg4", "Ta-a ti-ti ta", 3, "1000000010101000", 90, {long:[0]}),
+  R("fs1", "Ti-ka-ti-ka ta ta ta", 4, "1111100010001000", 80),
+  R("fs2", "Ta ti-ka-ti-ka ta ta", 4, "1000111110001000", 80),
+  R("fs3", "Fast, pair, fast, ta", 4, "1111101011111000", 76),
+  R("fs4", "Pair, fast, pair, fast", 4, "1010111110101111", 72),
+  R("sw1", "Skipping", 5, "1010101010101010", 96, {swing:1 / 3}),
+  R("sw2", "Skip and stop", 5, "1010101010101000", 96, {swing:1 / 3}),
+  R("sw3", "Ta, skip, ta, skip", 5, "1000101010001010", 96, {swing:1 / 3}),
+  R("sw4", "Shuffle", 5, "1010100010101000", 104, {swing:1 / 3}),
+];
+const rhythmById = id => RHYTHMS.find(r => r.id === id);
+/* Songs: whole short tunes where the notes and their lengths both count */
+const SONGS = ["seesaw", "buns", "mary", "lucy", "twinkle", "jacques", "joy"];
+
+/* ---- reading a bar: each beat's four steps as notes and rests ---- */
+const BEAT_TABLE = {
+  "0000":[[4,1]], "1000":[[4,0]], "1010":[[2,0],[2,0]], "1111":[[1,0],[1,0],[1,0],[1,0]],
+  "1011":[[2,0],[1,0],[1,0]], "1110":[[1,0],[1,0],[2,0]], "1001":[[3,0],[1,0]], "1101":[[1,0],[2,0],[1,0]],
+  "1100":[[1,0],[3,0]], "0010":[[2,1],[2,0]], "0011":[[2,1],[1,0],[1,0]], "0111":[[1,1],[1,0],[1,0],[1,0]],
+  "0101":[[1,1],[2,0],[1,0]], "0100":[[1,1],[3,0]], "0001":[[2,1],[1,1],[1,0]], "0110":[[1,1],[1,0],[2,0]],
+};
+function rhythmItems(pattern, long){
+  const out = [];
+  long = long || [];
+  for(let b = 0; b < 4; b++){
+    const key = pattern.slice(b * 4, b * 4 + 4);
+    if(key === "1000" && long.includes(b * 4) && b % 2 === 0 && pattern.slice(b * 4 + 4, b * 4 + 8) === "0000"){
+      out.push({step:b * 4, dur:8, rest:false, beat:b}); b++; continue;
+    }
+    let at = b * 4;
+    for(const [dur, rest] of BEAT_TABLE[key]){ out.push({step:at, dur, rest:!!rest, beat:b}); at += dur; }
+  }
+  /* the words children say for them: ta, ti, ti-ka, tim, ta-a */
+  for(let i = 0; i < out.length; i++){
+    const it = out[i];
+    it.say = it.rest ? "sh" : it.dur === 8 ? "ta-a" : it.dur === 4 ? "ta" : it.dur === 3 ? "tim" : it.dur === 2 ? "ti" :
+      (i > 0 && out[i - 1].dur === 1 && !out[i - 1].rest && out[i - 1].beat === it.beat && out[i - 1].say === "ti") ? "ka" : "ti";
+  }
+  return out;
+}
+const patternOf = cells => cells.map(v => v ? "1" : "0").join("");
+
+/* ---- the rhythm staff ---- */
+function restGlyph(x, y, dur){
+  if(dur >= 4) return `<path d="M${x - 3} ${y - 16} l7 8 l-6 6 l7 8 c-6 -3 -10 1 -4 6" fill="none" stroke="#0B1E2D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+  let s = `<line x1="${x + 4}" y1="${y - 8}" x2="${x - 2}" y2="${y + 10}" stroke="#0B1E2D" stroke-width="2.2"/><circle cx="${x - 1}" cy="${y - 7}" r="3" fill="#0B1E2D"/>`;
+  if(dur === 1) s += `<circle cx="${x - 3}" cy="${y}" r="3" fill="#0B1E2D"/>`;
+  return s;
+}
+function rhythmSvg(pattern, o){
+  o = o || {};
+  const W = o.width || 640, H = 150, left = 24, right = 16, line = 74, top = 30;
+  const X = s => left + (s + 0.5) * (W - left - right) / 16;
+  const items = rhythmItems(pattern, o.long);
+  let s = `<svg class="tune rhythm" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label || "a rhythm")}">`;
+  if(o.swing) s += `<text x="${left}" y="16" font-size="14" font-style="italic" font-weight="700" fill="#0B1E2D">Swing</text>`;
+  s += `<line x1="${left - 8}" x2="${W - right + 4}" y1="${line}" y2="${line}" stroke="#0B1E2D" stroke-opacity=".6" stroke-width="1.5"/>`;
+  for(const bx of [left - 8, W - right + 4]) s += `<line x1="${bx}" x2="${bx}" y1="${line - 14}" y2="${line + 14}" stroke="#0B1E2D" stroke-width="1.6"/>`;
+  const active = it => o.active != null && o.active >= it.step && o.active < it.step + it.dur;
+  const colorOf = it => o.status && o.status[it.step] ? o.status[it.step] : active(it) ? "#C98A00" : "#0B1E2D";
+  /* beams within a beat */
+  for(let b = 0; b < 4; b++){
+    const g = items.filter(it => it.beat === b && !it.rest && it.dur < 4);
+    if(g.length >= 2){
+      s += `<rect x="${X(g[0].step) + 6}" y="${top}" width="${X(g[g.length - 1].step) - X(g[0].step) + 1.6}" height="5" fill="#0B1E2D"/>`;
+      g.forEach((it, i) => {
+        if(it.dur !== 1) return;
+        const nx = g[i + 1], px = g[i - 1];
+        if(nx && nx.dur === 1) s += `<rect x="${X(it.step) + 6}" y="${top + 8}" width="${X(nx.step) - X(it.step) + 1.6}" height="5" fill="#0B1E2D"/>`;
+        else if(!(px && px.dur === 1)){ const toward = nx ? 1 : -1; s += `<rect x="${toward > 0 ? X(it.step) + 6 : X(it.step) - 4}" y="${top + 8}" width="11" height="5" fill="#0B1E2D"/>`; }
+      });
+    }
+  }
+  for(const it of items){
+    const x = X(it.step), c = colorOf(it);
+    if(it.rest){ s += restGlyph(x, line, it.dur); }
+    else {
+      const open = it.dur === 8;
+      s += `<ellipse cx="${x}" cy="${line}" rx="8" ry="6" transform="rotate(-18 ${x} ${line})" fill="${open ? "#fff" : c}" stroke="${c}" stroke-width="${open ? 2.4 : 0}"/>`;
+      s += `<line x1="${x + 7}" x2="${x + 7}" y1="${line - 2}" y2="${top}" stroke="${c}" stroke-width="2"/>`;
+      if(it.dur === 3) s += `<circle cx="${x + 14}" cy="${line - 1}" r="2.4" fill="${c}"/>`;
+      const alone = it.dur < 4 && items.filter(j => j.beat === it.beat && !j.rest && j.dur < 4).length === 1;
+      if(alone){
+        s += `<path d="M${x + 7} ${top} q 12 8 6 22" fill="none" stroke="${c}" stroke-width="2.4"/>`;
+        if(it.dur === 1) s += `<path d="M${x + 7} ${top + 8} q 12 8 6 22" fill="none" stroke="${c}" stroke-width="2.4"/>`;
+      }
+    }
+    s += `<text x="${x}" y="${H - 22}" text-anchor="middle" font-size="14" font-weight="600" fill="${it.rest ? "rgba(11,30,45,.4)" : c}">${it.say}</text>`;
+  }
+  if(o.marks) for(const m of o.marks)                /* where the player's own sounds landed */
+    s += `<path d="M${left + (m.pos + 0.5) * (W - left - right) / 16} ${line + 22} l-6 10 h12 z" fill="${m.ok ? "#007A33" : "#C8102E"}"/>`;
+  return s + `</svg>`;
+}
+
+/* ---- playing a rhythm: each sound is a held note as long as it's written,
+   so ta-a sounds long; count-in clicks before ---- */
+function swingAt(ex, k){ return ex.swing && k % 4 === 2 ? ex.swing * 2 : 0; }
+function playRhythm(ex, pattern, o){
+  stopTune();
+  try{ ensureCtx(); }catch(e){ if(o && o.onEnd) o.onEnd(); return null; }
+  if(!mic.on) setSession("playback");
+  o = o || {};
+  const sd = 60 / ex.tempo / 4;
+  const items = rhythmItems(pattern, ex.long);
+  let t0 = ctx.currentTime + 0.12;
+  const synth = {shape:"soft", tone:0.55, ring:0.08, vol:0.85};
+  lPlay.on = true;
+  const clicks = o.countIn ? 4 : 0;
+  for(let i = 0; i < clicks; i++){
+    const tc = t0 + i * 4 * sd;
+    toneHit(ctx, outNode(ctx), tc, "sine", i === 0 ? 1600 : 1200, i === 0 ? 1500 : 1100, 0.03, 0.5, 0.05);
+  }
+  const bar = t0 + clicks * 4 * sd;
+  if(!o.silent) for(const it of items){
+    if(it.rest) continue;
+    const t = bar + (it.step + swingAt(ex, it.step)) * sd;
+    const v = synthVoice(ctx, outNode(ctx), 67, t, synth);
+    v.stop(t + Math.max(0.06, it.dur * sd * 0.85));
+    lPlay.voices.push(v);
+  }
+  if(o.onStep) for(let k = 0; k < 16; k++) lPlay.timers.push(setTimeout(() => o.onStep(k), (bar - ctx.currentTime + (k + swingAt(ex, k)) * sd) * 1000));
+  if(o.onCount) for(let i = 0; i < clicks; i++) lPlay.timers.push(setTimeout(() => o.onCount(i), (t0 - ctx.currentTime + i * 4 * sd) * 1000));
+  lPlay.timers.push(setTimeout(() => { lPlay.on = false; if(o.onStep) o.onStep(-1); if(o.onEnd) o.onEnd(); }, (bar - ctx.currentTime + 16 * sd + (o.tail || 0.15)) * 1000));
+  return {bar, sd};
+}
+
+/* ---- claps in the mic: a sharp rise in loudness, at least 90 ms apart ---- */
+function onsetsOf(pcm, sr){
+  const hop = Math.round(sr * 0.005), out = [];
+  const env = [];
+  for(let s = 0; s + hop <= pcm.length; s += hop){
+    let e = 0; for(let i = s; i < s + hop; i++) e += pcm[i] * pcm[i];
+    env.push(10 * Math.log10(e / hop + 1e-12));
+  }
+  let last = -1e9;
+  for(let i = 2; i < env.length; i++){
+    let floor = Infinity;
+    for(let j = Math.max(0, i - 12); j < i - 1; j++) floor = Math.min(floor, env[j]);
+    const t = i * hop / sr;
+    if(env[i] > -42 && env[i] - floor > 14 && env[i] >= env[i - 1] && t - last > 0.09){ out.push(t); last = t; }
+  }
+  return out;
+}
+/* ---- judging taps or claps: positions in steps from the start of the bar.
+   Like a hum in any key, a steady lateness (the speaker, a slow hand) is
+   forgiven: the median miss is taken off first, up to one step. ---- */
+function judgeTaps(ex, pos){
+  const target = [];
+  for(let k = 0; k < 16; k++) if(ex.pattern[k] === "1") target.push(k + swingAt(ex, k));
+  pos = pos.filter(p => p > -1.5 && p < 16.5).sort((a, b) => a - b);
+  const near = p => target.reduce((best, t) => Math.abs(p - t) < Math.abs(p - best) ? t : best, target[0]);
+  /* the lateness is measured on the sounds that fall on a beat, which swing
+     never moves, so a straight pair can't pass for a swung one */
+  const onBeat = pos.filter(p => Number.isInteger(near(p)) && near(p) % 4 === 0);
+  let shift = pos.length ? median((onBeat.length ? onBeat : pos).map(p => p - near(p))) : 0;
+  shift = Math.max(-1, Math.min(1, shift));
+  const adj = pos.map(p => p - shift);
+  const used = new Set(), status = {};
+  const TOL = 0.45;
+  let got = 0;
+  for(const t of target){
+    let bi = -1, bd = Infinity;
+    adj.forEach((p, i) => { const d = Math.abs(p - t); if(!used.has(i) && d < bd){ bd = d; bi = i; } });
+    const k = Math.round(t - swingAt(ex, Math.round(t)));
+    if(bi >= 0 && bd <= TOL){ used.add(bi); got++; status[k] = "#007A33"; }
+    else status[k] = "#C8102E";
+  }
+  const extras = adj.filter((_, i) => !used.has(i));
+  return {n:target.length, got, extras:extras.length, won:got === target.length && extras.length === 0, status,
+    marks:adj.map((p, i) => ({pos:p, ok:used.has(i)})), shift, firstMiss:target.find((t, i) => status[Math.round(t - swingAt(ex, Math.round(t)))] === "#C8102E"), firstExtra:extras[0]};
+}
+function judgeGrid(ex, cells){
+  const status = {};
+  let got = 0, n = 0, extras = 0;
+  for(let k = 0; k < 16; k++){
+    const want = ex.pattern[k] === "1", have = !!cells[k];
+    if(want){ n++; if(have){ got++; status[k] = "#007A33"; } else status[k] = "#C8102E"; }
+    else if(have) extras++;
+  }
+  return {n, got, extras, won:got === n && extras === 0, status};
+}
+const beatWords = k => { const b = Math.floor(k / 4) + 1, r = ((k % 4) + 4) % 4; return r === 0 ? `beat ${b}` : r === 2 ? `the "and" of beat ${b}` : `just after beat ${b}`; };
+function rhythmVerdict(j, via){
+  if(j.won) return via === "grid" ? "Yes! That's the rhythm, every sound in its place." : "Yes! Every sound right on time.";
+  let msg = `You got ${j.got} of ${j.n} sounds.`;
+  if(via === "grid"){
+    const miss = Object.entries(j.status).find(([, c]) => c === "#C8102E");
+    if(miss) msg += ` There should be a sound on ${beatWords(+miss[0])}.`;
+    else if(j.extras) msg += ` There ${j.extras === 1 ? "is one sound" : "are " + j.extras + " sounds"} too many.`;
+  } else {
+    if(j.firstMiss != null) msg += ` Listen for the sound on ${beatWords(Math.round(j.firstMiss))}.`;
+    else if(j.firstExtra != null) msg += ` There was an extra sound near ${beatWords(Math.round(j.firstExtra))}.`;
+    if(!j.got && !j.extras) msg = via === "clap" ? "Lark didn't hear any claps. Clap a bit louder, close to the iPad." : "Lark didn't see any taps. Tap the big pad after the four clicks.";
+  }
+  return msg;
+}
+
+/* ---- Songs: pitch by shape as in the tune game, plus lengths. Each note's
+   length is the gap to the next note, compared after finding the player's
+   own speed (the median of their gaps against the song's) ---- */
+function judgeSong(tune, sung, via){
+  const j = judgeTune(tune, sung.map(n => n.midi), via);
+  const r = j.r, beats = tune.notes.map(n => n[1]);
+  const lens = r.notes.map(() => null);
+  const pairs = [];
+  for(let i = 0; i + 1 < r.notes.length; i++){
+    const a = r.notes[i], b = r.notes[i + 1];
+    if(a.j >= 0 && b.j >= 0 && b.j === a.j + 1) pairs.push({i, ratio:(sung[b.j].t0 - sung[a.j].t0) / beats[i]});
+  }
+  const speed = pairs.length ? median(pairs.map(p => p.ratio)) : 0;
+  for(const p of pairs) lens[p.i] = Math.abs(p.ratio / speed - 1) <= 0.28;   /* tight enough to tell 1½ beats from 1 */
+  const lengthsOk = pairs.length >= Math.max(1, r.notes.length - 2) && lens.every(v => v !== false);
+  const firstLong = lens.findIndex(v => v === false);
+  return {...j, lens, lengthsOk, won:j.won && lengthsOk, gold:j.gold && lengthsOk, firstLong, speed, pitchWon:j.won};
+}
+function songVerdict(tune, sung, j, via){
+  if(!sung.length) return via === "keys" ? "Lark didn't hear any keys. Play it, then tap \"That's it\"." : "Lark didn't hear any notes. Hum a bit louder, with a new \"mm\" for each note.";
+  if(j.won) return j.gold ? "Gold! Every note, every length, and the exact keys." : "Yes! The right notes, and the right lengths.";
+  if(!j.pitchWon) return tuneVerdict(tune, sung.map(n => n.midi), j, via);
+  const i = j.firstLong;
+  const b = tune.notes[i] ? tune.notes[i][1] : 1;
+  const word = b >= 2 ? "a long note: hold it for two beats" : b === 1.5 ? "a little longer than one beat" : b === 0.5 ? "a quick one, half a beat" : "one beat";
+  return `The notes are right! Now the lengths: note ${i + 1} is ${word}.`;
+}
+/* a song on the staff, with its lengths: filled or open heads, stems, flags,
+   dots, bar lines */
+function songSvg(tune, level, o){
+  o = o || {};
+  const notes = tune.notes, total = notes.reduce((a, n) => a + n[1], 0);
+  const left = 112, right = 20, ppb = Math.max(44, Math.min(70, 900 / total));
+  const W = left + right + total * ppb, H = 214, yBottom = 132, hstep = 9;
+  const y = m => yBottom - (diaPos(m) - 2) * hstep;
+  let s = `<svg class="tune" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(tune.name)}">`;
+  for(let p = 2; p <= 10; p += 2) s += `<line x1="${left - 102}" x2="${W - right}" y1="${yBottom - (p - 2) * hstep}" y2="${yBottom - (p - 2) * hstep}" stroke="#0B1E2D" stroke-opacity=".55" stroke-width="1.3"/>`;
+  s += `<text x="${left - 100}" y="${yBottom + 14}" font-size="76" font-family="'Apple Symbols','Noto Music','Segoe UI Symbol',serif" fill="#0B1E2D">𝄞</text>`;
+  s += `<text x="${left - 44}" y="${yBottom - 40}" font-size="26" font-weight="800" fill="#0B1E2D">4</text><text x="${left - 44}" y="${yBottom - 4}" font-size="26" font-weight="800" fill="#0B1E2D">4</text>`;
+  let at = 0;
+  const xs = [];
+  notes.forEach(([, b]) => { xs.push(left + 14 + at * ppb); at += b; });
+  for(let bar = 4; bar < total; bar += 4) s += `<line x1="${left + 14 + bar * ppb - ppb * 0.35}" x2="${left + 14 + bar * ppb - ppb * 0.35}" y1="${yBottom - 8 * hstep}" y2="${yBottom}" stroke="#0B1E2D" stroke-width="1.4"/>`;
+  s += `<line x1="${W - right}" x2="${W - right}" y1="${yBottom - 8 * hstep}" y2="${yBottom}" stroke="#0B1E2D" stroke-width="3"/>`;
+  /* beam two quick notes that share a beat */
+  let beatAt = 0;
+  const starts = notes.map(([, b]) => { const s0 = beatAt; beatAt += b; return s0; });
+  const beamed = new Set();
+  for(let i = 0; i + 1 < notes.length; i++)
+    if(notes[i][1] === 0.5 && notes[i + 1][1] === 0.5 && Math.floor(starts[i]) === Math.floor(starts[i + 1])){
+      beamed.add(i); beamed.add(i + 1);
+      s += `<rect x="${xs[i] + 7}" y="${Math.min(y(notes[i][0]), y(notes[i + 1][0])) - 40}" width="${xs[i + 1] - xs[i] + 1.5}" height="5" fill="#0B1E2D"/>`;
+    }
+  notes.forEach(([m, b], i) => {
+    const x = xs[i], cy = y(m), active = o.active === i;
+    const c = o.lens && o.lens[i] === false ? "#C8102E" : active ? "#C98A00" : "#0B1E2D";
+    const p = diaPos(m);
+    for(let q = 0; q >= p && q < 2; q -= 2) s += `<line x1="${x - 15}" x2="${x + 15}" y1="${yBottom - (q - 2) * hstep}" y2="${yBottom - (q - 2) * hstep}" stroke="#0B1E2D" stroke-opacity=".55" stroke-width="1.3"/>`;
+    const open = b >= 2;
+    s += `<ellipse cx="${x}" cy="${cy}" rx="9.5" ry="7.4" transform="rotate(-18 ${x} ${cy})" fill="${open ? "#fff" : c}" stroke="${c}" stroke-width="${open ? 2.4 : 0}"/>`;
+    if(b < 4) s += `<line x1="${x + 8.5}" x2="${x + 8.5}" y1="${cy - 2}" y2="${cy - 40}" stroke="${c}" stroke-width="2"/>`;
+    if(b === 1.5 || b === 3) s += `<circle cx="${x + 16}" cy="${cy - 2}" r="2.5" fill="${c}"/>`;
+    if(b === 0.5 && !beamed.has(i)) s += `<path d="M${x + 8.5} ${cy - 40} q 12 8 6 22" fill="none" stroke="${c}" stroke-width="2.4"/>`;
+    s += `<text x="${x}" y="${H - 30}" text-anchor="middle" font-size="15" font-weight="600" fill="${c}">${SOLFA[m % 12]}</text>`;
+    s += `<text x="${x}" y="${H - 10}" text-anchor="middle" font-size="13" font-family="ui-monospace,monospace" fill="rgba(11,30,45,.6)">${LETTERS[m % 12]}</text>`;
+    if(o.answer){
+      const v = o.answer.midis[i], st = o.answer.status[i], col = {ok:"#007A33", close:"#C98A00", off:"#C8102E"};
+      if(v != null){ const vy = yBottom - (diaPos(Math.round(v)) - 2) * hstep; s += `<circle cx="${x - 16}" cy="${vy}" r="6" fill="${col[st]}"/>`; }
+    }
+  });
+  return s + `</svg>`;
+}
+
+/* ================================================================ rhythm rounds */
+let rr = null;   /* {ex, phase, via, grid:[16], taps:[], bar, sd, count, active, result, verdict, moved, recording} */
+function startRhythm(id){
+  stopTune(); lrStopKeys();
+  const ex = rhythmById(id);
+  rr = {ex, phase:"listen", via:null, grid:new Array(16).fill(0), taps:[], bar:0, sd:0, count:-1, active:null, result:null, verdict:"", moved:null, recording:false};
+  learn.rstop = ex.stop; learn.rmax = Math.max(learn.rmax, ex.stop);
+  lSave();
+  lscreen = "rround"; renderLearn();
+  hearRhythm();
+}
+function hearRhythm(){
+  if(!rr) return;
+  const show = rr.phase === "listen";
+  playRhythm(rr.ex, rr.ex.pattern, {onStep:k => { if(rr && show){ rr.active = k < 0 ? null : k; renderRhythmDrawing(); } }});
+}
+function rToAnswer(){ if(!rr) return; stopTune(); rr.phase = "answer"; rr.via = null; rr.grid = new Array(16).fill(0); rr.taps = []; rr.result = null; renderLearn(); }
+function rGrid(){ if(!rr) return; stopTune(); rr.via = "grid"; renderLearn(); }
+function rHearMine(){ if(!rr) return; playRhythm(rr.ex, patternOf(rr.grid), {}); }
+/* tap or clap: four clicks, then one bar to play it in, silently */
+async function rPerform(via){
+  if(!rr || rr.recording) return;
+  stopTune();
+  rr.via = via; rr.taps = []; rr.recording = true; rr.count = -1;
+  renderLearn();
+  if(via === "clap"){
+    const ok = await captureStart();
+    if(!ok){ rr.recording = false; renderLearn(); toast("The mic didn't turn on. Tap the pad instead, or allow the mic in Settings."); return; }
+  }
+  const info = playRhythm(rr.ex, rr.ex.pattern, {countIn:true, silent:true, tail:0.6,
+    onCount:i => { if(rr){ rr.count = i; renderCount(); } },
+    onStep:k => { if(rr){ rr.active = k < 0 ? null : k; if(k === 0){ rr.count = 4; renderCount(); } } },
+    onEnd:() => finishPerform()});
+  if(!info){ rr.recording = false; renderLearn(); return; }
+  rr.bar = info.bar; rr.sd = info.sd;
+  if(via === "clap") rr.capT0 = cap.t0;
+}
+function rTap(){
+  if(!rr || !rr.recording || rr.via !== "tap") return;
+  rr.taps.push(ctx.currentTime);
+  const p = $("#lnTapPad"); if(p){ p.classList.add("hit"); setTimeout(() => p.classList.remove("hit"), 90); }
+}
+function finishPerform(){
+  if(!rr || !rr.recording) return;
+  rr.recording = false;
+  let times = rr.taps;
+  if(rr.via === "clap"){
+    const pcm = captureStop();
+    if(studio.tab === "learn") micOff();
+    times = onsetsOf(pcm, ctx.sampleRate).map(t => rr.capT0 + t);
+  }
+  const lat = rr.via === "tap" && ctx ? (ctx.outputLatency || 0) : 0;
+  const pos = times.map(t => (t - lat - rr.bar) / rr.sd);
+  rFinish(judgeTaps(rr.ex, pos), rr.via);
+}
+function rFinish(j, via){
+  if(!rr) return;
+  rr.result = {j, via};
+  rr.verdict = rhythmVerdict(j, via);
+  rr.moved = null;
+  const t = learn.rh[rr.ex.id] || (learn.rh[rr.ex.id] = {won:false, gold:false, wins:0, tries:0});
+  t.tries++;
+  if(j.won){
+    const first = !t.won;
+    t.won = true; t.wins++;
+    if(via !== "grid") t.gold = true;            /* played in time, not only written down */
+    if(first) rr.verdict += " It's in your songbook.";
+    if(learn.rstreak.stop !== rr.ex.stop) learn.rstreak = {stop:rr.ex.stop, n:0};
+    learn.rstreak.n++;
+    if(learn.rstreak.n >= 3 && rr.ex.stop + 1 < RSTOPS.length){
+      rr.moved = rr.ex.stop + 1;
+      learn.rstreak = {stop:rr.moved, n:0};
+      learn.rstop = rr.moved; learn.rmax = Math.max(learn.rmax, rr.moved);
+    }
+  }
+  lSave(true);
+  rr.phase = "result";
+  renderLearn();
+  if(j.won) cheer(via !== "grid");
+}
+function pickRhythm(stop, notId){
+  const list = RHYTHMS.filter(r => r.stop === stop);
+  const fresh = list.find(r => !(learn.rh[r.id] && learn.rh[r.id].won) && r.id !== notId);
+  if(fresh) return fresh;
+  const others = list.filter(r => r.id !== notId);
+  return others.length ? others[Math.floor(Math.random() * others.length)] : list[0];
+}
+function rNext(){ if(!rr) return; const stop = rr.moved != null ? rr.moved : rr.ex.stop; startRhythm(pickRhythm(stop, rr.ex.id).id); }
+
+/* ================================================================ song rounds
+   The tune round, with lengths: answers carry their timing. */
+function startSong(id){ const keep = [learn.stop, learn.maxStop]; startRound(id, false); [learn.stop, learn.maxStop] = keep; lr.song = true; lr.keyTimes = []; lSave(); renderLearn(); }
+function finishSongAnswer(sung, via){
+  if(!lr) return;
+  const tune = lr.tune;
+  const j = judgeSong(tune, sung, via);
+  const s = learn.songs[tune.id] || (learn.songs[tune.id] = {won:false, gold:false, tries:0, wins:0});
+  s.tries++;
+  lr.result = {sung:sung.map(n => n.midi), notes:sung, j, via};
+  lr.verdict = songVerdict(tune, sung, j, via);
+  lr.moved = null;
+  if(j.won){ if(!s.won) lr.verdict += ` ${tune.name} is in your songbook as a song.`; s.won = true; s.wins++; if(j.gold) s.gold = true; }
+  lSave(true);
+  lr.phase = "result";
+  renderLearn();
+  if(j.won) cheer(j.gold);
+}
+
+/* ================================================================ screens */
+function rhythmTrackHtml(){
+  let h = `<section class="plate"><div class="plate-head"><span>Rhythm track</span><span class="small">one new idea at each stop</span></div><div class="body"><div class="track">`;
+  RSTOPS.forEach((st, i) => {
+    const list = RHYTHMS.filter(r => r.stop === i), won = list.filter(r => learn.rh[r.id] && learn.rh[r.id].won).length;
+    h += `<button class="stopbtn${i === learn.rstop ? " here" : ""}${won === list.length ? " done" : ""}" type="button" data-act="rstop" data-i="${i}">
+      <span class="num">${i + 1}</span><span class="nm">${esc(st.short)}</span><span class="pg">${"★".repeat(won)}${"☆".repeat(list.length - won)}</span></button>`;
+    if(i < RSTOPS.length - 1) h += `<span class="link"></span>`;
+  });
+  h += `</div></div></section>`;
+  const sw = SONGS.filter(id => learn.songs[id] && learn.songs[id].won).length;
+  h += `<section class="plate"><div class="plate-head"><span>Songs</span><span class="small">where the two tracks meet: the notes and their lengths</span></div><div class="body">
+    <div class="row"><button class="btn gold" type="button" data-act="songs">Songs (${sw} of ${SONGS.length})</button>
+    <span class="hint">Best after melody stop 4 and rhythm stop 4.</span></div></div></section>`;
+  return h;
+}
+function rstopHtml(i){
+  const st = RSTOPS[i];
+  const list = RHYTHMS.filter(r => r.stop === i);
+  const demo = list[0];
+  let h = `<div class="row lnback"><button class="btn small" type="button" data-act="map">← Map</button></div>
+  <section class="plate"><div class="plate-head"><span>Rhythm stop ${i + 1} · ${esc(st.title)}</span><span class="small">${learn.rstreak.stop === i ? "★".repeat(learn.rstreak.n) : ""}</span></div><div class="body">
+    <p class="kid">${esc(st.intro)}</p>
+    <div class="drawing">${rhythmSvg(demo.pattern, {long:demo.long, swing:demo.swing, label:demo.name})}</div>
+    <div class="row"><button class="btn" type="button" data-act="rdemo" data-id="${demo.id}">▶ Hear it</button></div>
+  </div></section>
+  <section class="plate"><div class="plate-head"><span>Rhythms</span><span class="small">win three in a row to move on</span></div><div class="body"><div class="tunelist">`;
+  for(const r of list){
+    const s = learn.rh[r.id];
+    h += `<button class="tunecard${s && s.won ? " won" : ""}${s && s.gold ? " gold" : ""}" type="button" data-act="rplay" data-id="${r.id}">
+      <span class="nm">${esc(r.name)}</span><span class="st">${s && s.gold ? "gold" : s && s.won ? "won" : r.tempo + " beats a minute"}</span></button>`;
+  }
+  return h + `</div></div></section>`;
+}
+function rroundHtml(){
+  const ex = rr.ex;
+  let h = `<div class="row lnback"><button class="btn small" type="button" data-act="rstopback">← Rhythm stop ${ex.stop + 1}</button><span class="small">${esc(RSTOPS[ex.stop].title)}</span></div>
+  <section class="plate"><div class="plate-head"><span>${esc(ex.name)}</span><span class="small">${ex.tempo} beats a minute</span></div><div class="body">`;
+  if(rr.phase === "listen"){
+    h += `<div class="drawing" id="rnDrawing">${rhythmSvg(ex.pattern, {long:ex.long, swing:ex.swing, active:rr.active, label:ex.name})}</div>
+    <p class="kid">Listen, and say it along: ${rhythmItems(ex.pattern, ex.long).map(it => it.say).join(" ")}. When you know it, tap "I'm ready".</p>
+    <div class="row"><button class="btn" type="button" data-act="rhear">▶ Hear it again</button><button class="btn gold" type="button" data-act="rready">I'm ready</button></div>`;
+  } else if(rr.phase === "answer"){
+    if(rr.via === "grid"){
+      h += `<p class="kid">Tap the steps where a sound goes. The notes underneath write themselves.</p>
+      <div class="grid rgrid" id="rnGrid">${rr.grid.map((v, k) => `<button class="cell${k % 4 === 0 ? " beat" : ""}${k && k % 4 === 0 ? " g4" : ""}${v ? " on" : ""}" type="button" data-act="rcell" data-k="${k}" aria-label="step ${k + 1}"></button>`).join("")}</div>
+      <div class="drawing" id="rnDrawing">${rhythmSvg(patternOf(rr.grid), {long:ex.long, swing:ex.swing, label:"your rhythm"})}</div>
+      <div class="row"><button class="btn" type="button" data-act="rhear">▶ Hear Lark's</button><button class="btn" type="button" data-act="rmine">▶ Hear mine</button><button class="btn gold" type="button" data-act="rgriddone">That's it</button></div>`;
+    } else if(rr.recording){
+      h += `<div class="countin" id="rnCount">${rr.count >= 0 && rr.count < 4 ? rr.count + 1 : rr.count === 4 ? "Go!" : "Get ready…"}</div>
+      <p class="kid">${rr.via === "clap" ? "After the four clicks, clap the rhythm." : "After the four clicks, tap the rhythm on the big pad."}</p>
+      ${rr.via === "tap" ? `<button class="tappad" id="lnTapPad" type="button" data-act="rtap">TAP</button>` : `<div class="lvlbar"><i id="lnLvl"></i></div>`}`;
+    } else {
+      h += `<div class="drawing" id="rnDrawing">${rhythmSvg("0000000000000000", {label:"hidden"})}</div>
+      <p class="kid">Your turn. Write it on the grid, or play it in time: tap it or clap it after four clicks.</p>
+      <div class="row"><button class="btn" type="button" data-act="rhear">▶ Hear it again</button><button class="btn gold" type="button" data-act="rgrid">Write it</button>
+      <button class="btn" type="button" data-act="rtapgo">Tap it</button><button class="btn" type="button" data-act="rclapgo">Clap it</button></div>`;
+    }
+  } else {
+    const j = rr.result.j;
+    h += `<div class="drawing">${rhythmSvg(ex.pattern, {long:ex.long, swing:ex.swing, status:j.status, marks:j.marks, label:ex.name})}</div>
+    <p class="kid verdict${j.won ? " yes" : ""}">${esc(rr.verdict)}</p>
+    ${rr.moved != null ? `<p class="kid moved">Three in a row! You're ready for rhythm stop ${rr.moved + 1}: ${esc(RSTOPS[rr.moved].title.toLowerCase())}.</p>` : ""}
+    ${j.won && rr.result.via === "grid" ? `<p class="hint">For gold, play it in time: tap it or clap it.</p>` : ""}
+    <div class="row"><button class="btn" type="button" data-act="rhear">▶ Hear Lark's</button><button class="btn${j.won ? "" : " gold"}" type="button" data-act="ragain">Try again</button>
+    <button class="btn${j.won ? " gold" : ""}" type="button" data-act="rnext">${rr.moved != null ? `Go to rhythm stop ${rr.moved + 1}` : "Next rhythm"}</button></div>`;
+  }
+  return h + `</div></section>`;
+}
+function renderRhythmDrawing(){
+  const d = $("#rnDrawing"); if(!d || !rr) return;
+  const ex = rr.ex;
+  d.innerHTML = rr.phase === "listen" ? rhythmSvg(ex.pattern, {long:ex.long, swing:ex.swing, active:rr.active, label:ex.name})
+    : rhythmSvg(patternOf(rr.grid), {long:ex.long, swing:ex.swing, label:"your rhythm"});
+}
+function renderCount(){ const c = $("#rnCount"); if(c && rr) c.textContent = rr.count >= 0 && rr.count < 4 ? rr.count + 1 : rr.count === 4 ? "Go!" : "Get ready…"; }
+function songsHtml(){
+  let h = `<div class="row lnback"><button class="btn small" type="button" data-act="map">← Map</button></div>
+  <section class="plate"><div class="plate-head"><span>Songs</span><span class="small">notes and lengths both count</span></div><div class="body">
+  <p class="kid">Now everything together: the right notes, and each one as long as it's written. Long notes have open heads; quick ones have flags.</p><div class="tunelist">`;
+  for(const id of SONGS){
+    const t = tuneById(id), s = learn.songs[id];
+    h += `<button class="tunecard${s && s.won ? " won" : ""}${s && s.gold ? " gold" : ""}" type="button" data-act="splay" data-id="${id}">
+      <span class="nm">${esc(t.name)}</span><span class="st">${s && s.gold ? "gold" : s && s.won ? "won" : t.notes.length + " notes"}</span></button>`;
+  }
+  return h + `</div></div></section>`;
 }
 
 load();
