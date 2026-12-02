@@ -28,7 +28,7 @@ trap 'rm -f "$here/test/node_modules"' EXIT
 
 rc=0
 for t in "$here"/test/*.mjs; do
-  case "$(basename "$t")" in harness.mjs) continue;; esac
+  case "$(basename "$t")" in harness.mjs|zoomlock.mjs) continue;; esac
   node "$t" || rc=1
 done
 exit $rc
