@@ -487,7 +487,10 @@ g = await boot(FILE);
 await g.ev("paused = true");
 eq(await g.ev("[motionAvailable(), document.getElementById('tiltBtn').hidden]"), [false, true], "no motion to read (a computer): no Tilt button");
 g.close();
-const touchy = "Object.defineProperty(navigator, 'maxTouchPoints', {get: () => 5});";
+/* A touch screen with motion to read. jsdom has no DeviceOrientationEvent, so
+   it gets a stand-in; a real browser keeps its own. */
+const touchy = "Object.defineProperty(navigator, 'maxTouchPoints', {get: () => 5});" +
+  "if(typeof DeviceOrientationEvent === 'undefined') window.DeviceOrientationEvent = class extends Event { constructor(t, o = {}){ super(t); Object.assign(this, o); } };";
 g = await boot(FILE, {init: touchy});
 await g.ev("paused = true; goTo('burrow')");
 eq(await g.ev("[motionAvailable(), document.getElementById('tiltBtn').hidden, tiltOn, GDIR.x, GDIR.y]"), [true, false, false, 0, 1],
