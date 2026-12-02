@@ -279,6 +279,19 @@ dl.diag dd{margin:0;font-family:var(--mono);font-size:13px}
 
 .grid.rgrid{grid-template-columns:repeat(16,minmax(0,1fr));margin-bottom:12px}
 .grid.rgrid .cell{min-height:54px}
+.prow{display:flex;gap:8px;align-items:center;margin:0 0 8px}
+.pname{flex:1;max-width:320px;font:inherit;font-size:19px;padding:10px 12px;border:1.5px solid var(--rule-2);border-radius:12px;background:var(--paper)}
+.kid.big{font-family:var(--serif);font-size:30px;line-height:1.2}
+.pass{text-align:center;padding:30px 0 14px}
+.passname{font-family:var(--serif);font-size:56px;line-height:1.1;margin:4px 0 14px}
+.board{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.brow{display:grid;grid-template-columns:36px minmax(80px,1fr) 64px minmax(0,2fr) auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--rule-2);border-radius:12px;background:var(--paper)}
+.brow.top{border-color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.brow .rank{font-family:var(--serif);font-size:22px;text-align:center}
+.brow .nm{font-weight:600;font-size:18px}
+.brow .sc{font-family:var(--serif);font-size:22px;text-align:right}
+.twoup{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:6px 0 12px}
+@media (max-width:640px){.twoup{grid-template-columns:1fr}.brow{grid-template-columns:30px 1fr 56px auto}.brow .small{display:none}}
 .countin{font-family:var(--serif);font-size:72px;text-align:center;line-height:1.1;margin:6px 0}
 .tappad{appearance:none;display:block;width:100%;height:200px;border:none;border-radius:24px;background:var(--gold);color:var(--ink);
   font-size:34px;font-weight:800;letter-spacing:.1em;touch-action:none;cursor:pointer;margin-bottom:8px}
@@ -1102,7 +1115,7 @@ async function copyTake(){
 /* ================================================================ wiring */
 function atBoundary(){
   /* a new build switches in only when nothing is happening */
-  if(updateReady && mode === "idle" && !tp.playing && !srec && !lrec && !lPlay.on && !(rr && rr.recording)){ try{ location.reload(); }catch(e){} }
+  if(updateReady && mode === "idle" && !tp.playing && !srec && !lrec && !lPlay.on && !(rr && rr.recording) && !tg && !tgrec){ try{ location.reload(); }catch(e){} }
 }
 function wire(){
   $("#micBtn").addEventListener("click", () => { mic.on ? micOff() : micOn(); });
@@ -2161,7 +2174,10 @@ const DAY = 86400000;
 const levelOf = stop => stop <= 1 ? "dots" : stop <= 3 ? "lines" : stop === 4 ? "names" : "letters";
 
 /* ---- learn state ---- */
-const lDefaults = () => ({v:LV, stop:0, maxStop:0, streak:{stop:0, n:0}, tunes:{}, rstop:0, rmax:0, rstreak:{stop:0, n:0}, rh:{}, songs:{}});
+/* Play together remembers the players and the last game set up */
+const TG_MAX = 6;
+const tgDefaults = () => ({names:["Player 1", "Player 2"], what:"tune", setter:-1, how:"leader"});   /* setter: -1 is Lark, else a player */
+const lDefaults = () => ({v:LV, stop:0, maxStop:0, streak:{stop:0, n:0}, tunes:{}, rstop:0, rmax:0, rstreak:{stop:0, n:0}, rh:{}, songs:{}, together:tgDefaults()});
 let learn = lDefaults();
 let lReadOnly = false;
 function lLoad(){
@@ -2187,6 +2203,13 @@ function lLoad(){
   const flags = x => ({won:x.won === true, gold:x.gold === true, wins:Math.max(0, x.wins | 0), tries:Math.max(0, x.tries | 0)});
   if(b.rh && typeof b.rh === "object") for(const [id, x] of Object.entries(b.rh)) if(rhythmById(id) && x && typeof x === "object") d.rh[id] = flags(x);
   if(b.songs && typeof b.songs === "object") for(const [id, x] of Object.entries(b.songs)) if(SONGS.includes(id) && x && typeof x === "object") d.songs[id] = flags(x);
+  if(b.together && typeof b.together === "object"){
+    const t = b.together, names = Array.isArray(t.names) ? t.names.filter(n => typeof n === "string").map(n => n.slice(0, 14)).slice(0, 6) : [];
+    if(names.length >= 2) d.together.names = names;
+    if(["tune", "beat", "both"].includes(t.what)) d.together.what = t.what;
+    if(["leader", "telephone"].includes(t.how)) d.together.how = t.how;
+    if(Number.isInteger(t.setter) && t.setter >= -1 && t.setter < d.together.names.length) d.together.setter = t.setter;
+  }
   /* keep anything this build doesn't know, so an older iPad never loses it */
   for(const k of Object.keys(b)) if(!(k in d)) d[k] = b[k];
   learn = d;
@@ -2368,6 +2391,8 @@ async function humAnswer(){
   lrec.t0 = ctx.currentTime;
 }
 function learnRecTick(f){
+  if(f && tg && tg.recording && tg.via === "clap"){ const l = $("#lnLvl"); if(l) l.style.width = Math.max(0, Math.min(100, (f.db + 70) * 1.6)) + "%"; }
+  tgRecTick(f);
   if(f && rr && rr.recording && rr.via === "clap"){ const l = $("#lnLvl"); if(l) l.style.width = Math.max(0, Math.min(100, (f.db + 70) * 1.6)) + "%"; }
   if(!lrec || !lrec.t0 || !f) return;
   const now = ctx.currentTime;
@@ -2455,7 +2480,8 @@ function lkOn(pid, m){
   const v = synthVoice(ctx, outNode(ctx), m, ctx.currentTime + 0.005, {shape:"soft", tone:0.5, ring:0.25, vol:0.8});
   lHeld.set(pid, {midi:m, voice:v});
   const el = document.querySelector(`#lnKbd .key[data-m="${m}"]`); if(el) el.classList.add("down");
-  if(lr && lr.phase === "answer" && lr.via === "keys"){ lr.keys.push(m); (lr.keyTimes || (lr.keyTimes = [])).push(ctx.currentTime); renderKeyCount(); }
+  if(lscreen === "together" && tg && tg.via === "keys"){ tg.keys.push(m); tg.keyTimes.push(ctx.currentTime); const c = $("#lnCount"); if(c) c.textContent = tg.keys.length + " so far"; }
+  else if(lr && lr.phase === "answer" && lr.via === "keys"){ lr.keys.push(m); (lr.keyTimes || (lr.keyTimes = [])).push(ctx.currentTime); renderKeyCount(); }
 }
 function lkOff(pid){
   const h = lHeld.get(pid); if(!h) return;
@@ -2465,7 +2491,7 @@ function lkOff(pid){
 function lrStopKeys(){ for(const pid of [...lHeld.keys()]) lkOff(pid); }
 /* leaving Learn mid-way: stop the sound, drop a half-played rhythm */
 function learnHalt(){
-  stopTune(); lrStopKeys();
+  stopTune(); lrStopKeys(); tgHalt();
   if(lrec) finishHum();
   if(rr && rr.recording){ rr.recording = false; if(rr.via === "clap"){ captureStop(); if(mic.on) micOff(); } rr.phase = "answer"; rr.via = null; }
 }
@@ -2532,7 +2558,7 @@ function stopProgress(i){
 function renderLearn(){
   const el = $("#learnBody");
   if(!el) return;
-  $("#lnKbdWrap").hidden = !(lscreen === "round" && lr && lr.phase === "answer" && lr.via === "keys");
+  $("#lnKbdWrap").hidden = !((lscreen === "round" && lr && lr.phase === "answer" && lr.via === "keys") || (lscreen === "together" && tg && tg.via === "keys"));
   if(lscreen === "map") el.innerHTML = mapHtml();
   else if(lscreen === "stop") el.innerHTML = stopHtml(learn.stop);
   else if(lscreen === "book") el.innerHTML = bookHtml();
@@ -2540,6 +2566,7 @@ function renderLearn(){
   else if(lscreen === "rstop") el.innerHTML = rstopHtml(learn.rstop);
   else if(lscreen === "rround" && rr) el.innerHTML = rroundHtml();
   else if(lscreen === "songs") el.innerHTML = songsHtml();
+  else if(lscreen === "together") el.innerHTML = tgHtml();
   else { lscreen = "map"; el.innerHTML = mapHtml(); }
 }
 function mapHtml(){
@@ -2558,6 +2585,7 @@ function mapHtml(){
     <button class="btn gold" type="button" data-act="continue">${won ? "Keep going" : "Start"}: melody stop ${learn.stop + 1}</button>
     <button class="btn" type="button" data-act="rcontinue">Rhythm stop ${learn.rstop + 1}</button>
     <button class="btn" type="button" data-act="book">My songbook (${won})</button>
+    <button class="btn" type="button" data-act="together">Play together</button>
     ${due ? `<button class="btn" type="button" data-act="review">Review (${due})</button>` : ""}</div>`;
   return h;
 }
@@ -2707,10 +2735,20 @@ function wireLearn(){
     else if(a === "rnext"){ rNext(); }
     else if(a === "songs"){ learnHalt(); lr = null; lscreen = "songs"; renderLearn(); }
     else if(a === "splay"){ startSong(b.dataset.id); }
+    else if(a === "together"){ learnHalt(); lr = null; rr = null; tg = null; lscreen = "together"; renderLearn(); }
+    else if(a.startsWith("tg")) tgAct(a, b);
     else if(a === "snext"){ const i = SONGS.indexOf(lr.tune.id); startSong(SONGS[(i + 1) % SONGS.length]); }
   });
+  $("#viewLearn").addEventListener("input", e => {
+    const i = e.target.closest(".pname"); if(!i) return;
+    const k = +i.dataset.i;
+    tgSet().names[k] = i.value.slice(0, 14); lSave();
+    /* the name on the "who makes it up" chip follows, without redrawing the
+       screen (that would take the keyboard away from the next box) */
+    const c = document.querySelector(`#learnBody [data-act="tgwho"][data-v="${k}"]`); if(c) c.textContent = i.value.trim() || "Player " + (k + 1);
+  });
   /* the tap pad answers on touch-down, not on release: timing matters */
-  $("#viewLearn").addEventListener("pointerdown", e => { if(e.target.closest('[data-act="rtap"]')){ e.preventDefault(); rTap(); } });
+  $("#viewLearn").addEventListener("pointerdown", e => { if(e.target.closest('[data-act="rtap"]')){ e.preventDefault(); if(lscreen === "together") tgTap(); else rTap(); } });
 }
 
 /* ======================================================================
@@ -3210,6 +3248,323 @@ function songsHtml(){
       <span class="nm">${esc(t.name)}</span><span class="st">${s && s.gold ? "gold" : s && s.won ? "won" : t.notes.length + " notes"}</span></button>`;
   }
   return h + `</div></div></section>`;
+}
+
+/* ======================================================================
+   LEARN, part three: Play together. The iPad goes round. Lark or a player
+   sets a tune, a beat, or both; everyone answers with whatever they like
+   (hum, whistle, keys, tapping, clapping, the grid); only the melody or the
+   rhythm passes from one to the next.
+   Copy the leader: everyone copies the same one, scores together at the end.
+   Telephone: each copies the one before; at the end, the first and the last.
+   ====================================================================== */
+let tg = null;     /* the game in progress */
+let tgrec = null;  /* a hum being captured for Play together */
+const tgSet = () => learn.together || (learn.together = tgDefaults());
+
+/* ---- pieces: what passes from player to player ----
+   tune and both: {kind, notes:[{midi, dur (s)}]};  beat: {kind, pattern, tempo, swing} */
+function larkPiece(what){
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  if(what === "beat"){
+    const r = pick(RHYTHMS.filter(x => x.stop <= Math.max(1, learn.rmax)));
+    return {kind:"beat", via:"lark", pattern:r.pattern, tempo:r.tempo, swing:r.swing, long:r.long, name:r.name};
+  }
+  const t = what === "both" ? tuneById(pick(SONGS)) : pick(MTUNES.filter(x => x.stop <= Math.max(1, learn.maxStop)));
+  return {kind:what, via:"lark", notes:t.notes.map(([m, b]) => ({midi:m, dur:b * 60 / LBPM})), name:t.name};
+}
+/* an answer becomes a clean piece: notes rounded to the nearest key, lengths
+   from the gaps between them; a played beat snapped onto the 16 steps */
+function pieceFromNotes(kind, notes, via){
+  if(!notes.length) return {kind, via, notes:[]};
+  const gaps = [];
+  for(let i = 0; i + 1 < notes.length; i++) gaps.push(Math.max(0.12, notes[i + 1].t0 - notes[i].t0));
+  const last = gaps.length ? median(gaps) : 0.6;
+  let ms = notes.map(n => Math.round(n.midi));
+  /* a hum has no keys of its own, so it is written in the plainest key
+     nearest to where it was sung: the fewest sharps, the smallest move (a
+     whistle, an octave or two up, is brought down onto the staff first) */
+  if(via === "hum"){
+    const oct = 12 * Math.round((66 - median(ms)) / 12);
+    const sharps = d => ms.filter(m => [1, 3, 6, 8, 10].includes(((m + oct + d) % 12 + 12) % 12)).length;
+    let best = 0;
+    for(const d of [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6]) if(sharps(d) < sharps(best)) best = d;
+    ms = ms.map(m => m + oct + best);
+  }
+  return {kind, via, notes:ms.map((m, i) => ({midi:m, dur:i < gaps.length ? gaps[i] : last}))};
+}
+function pieceFromSteps(pos, tempo){
+  const shift = pos.length ? median(pos.map(p => p - Math.round(p))) : 0;
+  const cells = new Array(16).fill(0);
+  for(const p of pos){ const k = Math.round(p - shift); if(k >= 0 && k < 16) cells[k] = 1; }
+  return {kind:"beat", pattern:patternOf(cells), tempo, swing:0, long:[]};
+}
+function playPiece(piece, onEnd){
+  if(!piece) return;
+  if(piece.kind === "beat") playRhythm({pattern:piece.pattern, tempo:piece.tempo, swing:piece.swing || 0, long:piece.long || []}, piece.pattern, {onEnd});
+  else playNotes(piece.notes.map(n => [n.midi, n.dur]), null, onEnd, 60);
+}
+function drawPiece(piece){
+  if(!piece) return "";
+  if(piece.kind === "beat") return rhythmSvg(piece.pattern, {swing:piece.swing, long:piece.long, label:"the beat"});
+  if(!piece.notes.length) return `<p class="hint" style="padding:12px">No notes.</p>`;
+  return tuneSvg(piece.notes.map(n => n.midi), "dots", {label:"the tune"});
+}
+/* how close an answer is to the piece it copied, 0 to 1, with a few words */
+function scorePiece(target, ans){
+  if(target.kind === "beat"){
+    const ex = {pattern:target.pattern, swing:target.swing || 0};
+    const j = ans.cells ? judgeGrid(ex, ans.cells) : judgeTaps(ex, ans.pos || []);
+    const score = Math.max(0, Math.min(1, (j.got - 0.5 * j.extras) / Math.max(1, j.n)));
+    return {score, words:`${j.got} of ${j.n} sounds${j.extras ? `, ${j.extras} extra` : ""}`};
+  }
+  const tm = target.notes.map(n => n.midi), am = ans.notes.map(n => n.midi);
+  if(!tm.length) return {score:am.length ? 0 : 1, words:"no notes to copy"};
+  const r = match(tm, am, state.knobs.tolCents);
+  let score = (r.right + 0.5 * r.close) / tm.length - 0.1 * r.extras;
+  let words = `${r.right} of ${tm.length} notes`;
+  /* the same keys count only when both sides knew exactly which keys: Lark, or the keyboard */
+  if(r.right === tm.length && (target.via === "keys" || target.via === "lark") && ans.via === "keys" && Math.abs(r.offset) >= 0.5){ score -= 0.1; words += ", starting on a different key"; }
+  if(target.kind === "both" && ans.notes.length > 1){
+    const song = {notes:target.notes.map(n => [n.midi, n.dur])};
+    const j = judgeSong(song, ans.notes, "hum");
+    const counted = j.lens.filter(v => v != null), good = counted.filter(v => v).length;
+    const lenScore = counted.length ? good / counted.length : 0;
+    score = 0.6 * score + 0.4 * lenScore;
+    words += `, ${good} of ${counted.length} lengths`;
+  }
+  return {score:Math.max(0, Math.min(1, score)), words};
+}
+const pieceEmpty = p => !p || (p.kind === "beat" ? !p.pattern.includes("1") : !p.notes.length);
+const pct = x => Math.round(x * 100) + "%";
+
+/* ---- the game ---- */
+function tgStart(){
+  const s = tgSet();
+  const names = s.names.map(n => n.trim()).filter(Boolean).slice(0, TG_MAX);
+  if(names.length < 2){ toast("Play together needs two players or more."); return; }
+  s.names = names; lSave(true);
+  const setter = s.setter >= 0 && s.setter < names.length ? s.setter : -1;
+  const order = names.map((_, i) => i).filter(i => i !== setter);
+  tg = {names, what:s.what, how:s.how, setter, order, turn:0, original:null, target:null, answers:[],
+        phase:setter >= 0 ? "set" : "pass", via:null, recording:false, keys:[], keyTimes:[], grid:new Array(16).fill(0), result:null};
+  if(setter < 0){ tg.original = larkPiece(tg.what); tg.target = tg.original; }
+  lscreen = "together"; renderLearn();
+}
+function tgPlayer(){ return tg.phase === "set" || tg.phase === "check" ? tg.setter : tg.order[tg.turn]; }
+function tgBeatTempo(){ return tg.original && tg.original.kind === "beat" ? tg.original.tempo : 96; }
+/* recording an answer (or the setter's piece) with any instrument */
+async function tgHum(){
+  if(!tg || tgrec) return;
+  stopTune();
+  tg.via = "hum"; tgrec = {t0:0, heard:0, lastLoud:0};
+  renderLearn();
+  if(!(await captureStart())){ tgrec = null; tg.via = null; renderLearn(); toast("The mic didn't turn on. Use the keys instead, or allow the mic in Settings."); return; }
+  tgrec.t0 = ctx.currentTime;
+}
+function tgRecTick(f){
+  if(!tgrec || !tgrec.t0 || !f) return;
+  const now = ctx.currentTime;
+  if(f.db > -48){ tgrec.lastLoud = now; tgrec.heard++; }
+  const l = $("#lnLvl"); if(l) l.style.width = Math.max(0, Math.min(100, (f.db + 70) * 1.6)) + "%";
+  if((tgrec.heard > 10 && now - tgrec.lastLoud > 2.0) || now - tgrec.t0 > 20 || (!tgrec.heard && now - tgrec.t0 > 8)) tgFinishHum();
+}
+function tgFinishHum(){
+  if(!tgrec) return;
+  tgrec = null;
+  const pcm = captureStop();
+  if(studio.tab === "learn") micOff();
+  const notes = splitNotes(framesOf(pcm, ctx.sampleRate, 800), state.knobs);
+  tgGot({notes:notes.map(n => ({midi:n.midi, t0:n.t0}))});
+}
+function tgKeys(){ if(!tg) return; stopTune(); tg.via = "keys"; tg.keys = []; tg.keyTimes = []; renderLearn(); }
+function tgKeysDone(){ if(!tg) return; tgGot({notes:tg.keys.map((m, i) => ({midi:m, t0:tg.keyTimes[i]}))}); }
+function tgGrid(){ if(!tg) return; stopTune(); tg.via = "grid"; tg.grid = new Array(16).fill(0); renderLearn(); }
+async function tgPerform(via){
+  if(!tg || tg.recording) return;
+  stopTune();
+  tg.via = via; tg.taps = []; tg.recording = true; tg.count = -1;
+  renderLearn();
+  if(via === "clap" && !(await captureStart())){ tg.recording = false; tg.via = null; renderLearn(); toast("The mic didn't turn on. Tap the pad instead."); return; }
+  const ex = {pattern:"0000000000000000", tempo:tgBeatTempo(), swing:0, long:[]};
+  const info = playRhythm(ex, ex.pattern, {countIn:true, silent:true, tail:0.6,
+    onCount:i => { if(tg){ tg.count = i; const c = $("#rnCount"); if(c) c.textContent = i + 1; } },
+    onStep:k => { if(tg && k === 0){ const c = $("#rnCount"); if(c) c.textContent = "Go!"; } },
+    onEnd:() => tgFinishPerform()});
+  if(!info){ tg.recording = false; renderLearn(); return; }
+  tg.bar = info.bar; tg.sd = info.sd; tg.capT0 = cap.t0;
+}
+function tgTap(){ if(!tg || !tg.recording || tg.via !== "tap") return; tg.taps.push(ctx.currentTime); const p = $("#lnTapPad"); if(p){ p.classList.add("hit"); setTimeout(() => p.classList.remove("hit"), 90); } }
+function tgFinishPerform(){
+  if(!tg || !tg.recording) return;
+  tg.recording = false;
+  let times = tg.taps;
+  if(tg.via === "clap"){ const pcm = captureStop(); if(studio.tab === "learn") micOff(); times = onsetsOf(pcm, ctx.sampleRate).map(t => tg.capT0 + t); }
+  const lat = tg.via === "tap" && ctx ? (ctx.outputLatency || 0) : 0;
+  tgGot({pos:times.map(t => (t - lat - tg.bar) / tg.sd)});
+}
+/* an answer arrived: the setter's piece goes to "Is this it?"; a player's
+   answer is scored against what they copied */
+function tgGot(ans){
+  if(!tg) return;
+  const kind = tg.what;
+  ans.via = tg.via;
+  const piece = kind === "beat" ? (ans.cells ? {kind:"beat", pattern:patternOf(ans.cells), tempo:tgBeatTempo(), swing:0, long:[]} : pieceFromSteps(ans.pos || [], tgBeatTempo()))
+    : pieceFromNotes(kind, ans.notes || [], ans.via);
+  tg.via = null;
+  if(pieceEmpty(piece)){
+    renderLearn();
+    toast(kind === "beat" ? (ans.via === "clap" ? "Lark didn't hear any claps. Try again, a bit louder." : ans.via === "tap" ? "Lark didn't see any taps. Tap the pad after the four clicks." : "Tap some steps first.") : "Lark didn't hear any notes. Try again, close to the iPad.", 3000);
+    return;
+  }
+  if(tg.phase === "set"){
+    tg.candidate = piece; tg.phase = "check"; renderLearn();
+    playPiece(piece);
+    return;
+  }
+  const sc = scorePiece(tg.target, ans);
+  tg.answers.push({player:tg.order[tg.turn], piece, copied:tg.target, ...sc});
+  tg.result = sc;
+  tg.phase = "turnResult";
+  renderLearn();
+  cheer(sc.score >= 0.99);
+}
+function tgAccept(){
+  if(!tg || !tg.candidate) return;
+  if(pieceEmpty(tg.candidate)){ toast("Lark didn't catch anything. Make it again."); return; }
+  tg.original = tg.candidate; tg.target = tg.original; tg.candidate = null;
+  tg.phase = "pass"; renderLearn();
+}
+function tgNextTurn(){
+  if(!tg) return;
+  const lastP = tg.answers[tg.answers.length - 1].piece;
+  if(tg.how === "telephone" && !pieceEmpty(lastP)) tg.target = lastP;   /* a miss that caught nothing doesn't wipe the tune out */
+  tg.turn++;
+  tg.phase = tg.turn >= tg.order.length ? "results" : "pass";
+  if(tg.phase === "results") lSave(true);
+  renderLearn();
+}
+function tgHalt(){
+  if(tgrec){ tgrec = null; captureStop(); if(mic.on) micOff(); }
+  if(tg && tg.recording){ tg.recording = false; if(tg.via === "clap"){ captureStop(); if(mic.on) micOff(); } }
+  if(tg && tg.via){ tg.via = null; if(lscreen === "together") renderLearn(); }   /* e.g. the iPad went to sleep mid-turn: back to the buttons */
+}
+
+/* ---- buttons ---- */
+function tgAct(a, b){
+  const s = tgSet();
+  const v = b.dataset.v;
+  if(a === "tgadd"){ if(s.names.length < TG_MAX){ s.names.push("Player " + (s.names.length + 1)); lSave(); renderLearn(); } }
+  else if(a === "tgdel"){ const i = +b.dataset.i; if(s.names.length > 2){ s.names.splice(i, 1); if(s.setter === i) s.setter = -1; else if(s.setter > i) s.setter--; lSave(); renderLearn(); } }
+  else if(a === "tgwhat"){ s.what = v; lSave(); renderLearn(); }
+  else if(a === "tgwho"){ s.setter = +v; lSave(); renderLearn(); }
+  else if(a === "tghow"){ s.how = v; lSave(); renderLearn(); }
+  else if(a === "tgstart" || a === "tgagainall"){ stopTune(); tgStart(); }
+  else if(a === "tgsetup" || a === "tgquit"){ learnHalt(); tg = null; renderLearn(); }
+  else if(!tg) return;
+  else if(a === "tghum") tgHum();
+  else if(a === "tghumstop") tgFinishHum();
+  else if(a === "tgkeys") tgKeys();
+  else if(a === "tgkeysclear"){ tg.keys = []; tg.keyTimes = []; const c = $("#lnCount"); if(c) c.textContent = ""; }
+  else if(a === "tgkeysdone"){ lrStopKeys(); tgKeysDone(); }
+  else if(a === "tggrid") tgGrid();
+  else if(a === "tgcell"){
+    const k = +b.dataset.k; tg.grid[k] = tg.grid[k] ? 0 : 1;
+    b.classList.toggle("on", !!tg.grid[k]);
+    if(tg.grid[k]){ try{ ensureCtx(); if(!mic.on) setSession("playback"); synthVoice(ctx, outNode(ctx), 67, ctx.currentTime + 0.01, {shape:"soft", tone:0.55, ring:0.08, vol:0.85}).stop(ctx.currentTime + 0.12); }catch(x){} }
+    const d = $("#rnDrawing"); if(d) d.innerHTML = rhythmSvg(patternOf(tg.grid), {label:"your beat"});
+  }
+  else if(a === "tggriddone") tgGot({cells:tg.grid.slice()});
+  else if(a === "tgtapgo") tgPerform("tap");
+  else if(a === "tgclapgo") tgPerform("clap");
+  else if(a === "tghearcand") playPiece(tg.candidate);
+  else if(a === "tgagain"){ stopTune(); tg.candidate = null; tg.phase = "set"; renderLearn(); }
+  else if(a === "tgaccept"){ stopTune(); tgAccept(); }
+  else if(a === "tgready"){ tg.phase = "turn"; renderLearn(); playPiece(tg.target); }
+  else if(a === "tghear") playPiece(tg.target);
+  else if(a === "tgnext"){ stopTune(); tgNextTurn(); }
+  else if(a === "tgplayorig") playPiece(tg.original);
+  else if(a === "tgplayans"){ const x = tg.answers[+b.dataset.i]; if(x) playPiece(x.piece); }
+}
+
+/* ---- screens ---- */
+const chip = (act, val, cur, label) => `<button class="chip" type="button" data-act="${act}" data-v="${val}" aria-pressed="${cur === val}">${label}</button>`;
+function tgSetupHtml(){
+  const s = tgSet();
+  let h = `<div class="row lnback"><button class="btn small" type="button" data-act="map">← Map</button></div>
+  <section class="plate"><div class="plate-head"><span>Play together</span><span class="small">pass the iPad round</span></div><div class="body">
+  <p class="kid">Everyone copies a tune or a beat by ear. Hum it, whistle it, play the keys, tap it or clap it: your choice.</p>
+  <p class="small" style="margin:10px 0 6px">Players</p><div class="players">`;
+  s.names.forEach((n, i) => { h += `<div class="prow"><input class="pname" data-i="${i}" maxlength="14" value="${esc(n)}" aria-label="Player ${i + 1}">${s.names.length > 2 ? `<button class="btn small" type="button" data-act="tgdel" data-i="${i}" aria-label="Remove">✕</button>` : ""}</div>`; });
+  h += `</div>${s.names.length < TG_MAX ? `<button class="btn small" type="button" data-act="tgadd">+ Add a player</button>` : ""}
+  <p class="small" style="margin:16px 0 6px">What to copy</p><div class="chips">${chip("tgwhat", "tune", s.what, "A tune")}${chip("tgwhat", "beat", s.what, "A beat")}${chip("tgwhat", "both", s.what, "Both: notes and lengths")}</div>
+  <p class="small" style="margin:10px 0 6px">Who makes it up</p><div class="chips">${chip("tgwho", -1, s.setter, "Lark")}${s.names.map((n, i) => chip("tgwho", i, s.setter, esc(n || "Player " + (i + 1)))).join("")}</div>
+  <p class="small" style="margin:10px 0 6px">How</p><div class="chips">${chip("tghow", "leader", s.how, "Copy the leader")}${chip("tghow", "telephone", s.how, "Telephone")}</div>
+  <p class="hint">${s.how === "leader" ? "Everyone copies the same one. Scores are shown together at the end, best on top." : "Each player copies the one before. At the end, hear how it started and how it ended!"}</p>
+  <div class="row" style="margin-top:12px"><button class="btn gold" type="button" data-act="tgstart">Start</button></div></div></section>`;
+  return h;
+}
+function tgAnswerButtons(){
+  if(tg.what === "beat") return `<button class="btn gold" type="button" data-act="tgtapgo">Tap it</button><button class="btn" type="button" data-act="tgclapgo">Clap it</button><button class="btn" type="button" data-act="tggrid">Write it</button>`;
+  return `<button class="btn gold" type="button" data-act="tghum">Hum it</button><button class="btn" type="button" data-act="tgkeys">Play it on the keys</button>`;
+}
+function tgCaptureHtml(){
+  if(tgrec) return `<p class="kid">Listening… a new "mm" for each note. Go quiet when you're done.</p><div class="lvlbar"><i id="lnLvl"></i></div><div class="row"><button class="btn" type="button" data-act="tghumstop">■ I'm done</button></div>`;
+  if(tg.recording) return `<div class="countin" id="rnCount">Get ready…</div><p class="kid">${tg.via === "clap" ? "After four clicks, clap it." : "After four clicks, tap it on the big pad."}</p>
+    ${tg.via === "tap" ? `<button class="tappad" id="lnTapPad" type="button" data-act="rtap">TAP</button>` : `<div class="lvlbar"><i id="lnLvl"></i></div>`}`;
+  if(tg.via === "keys") return `<p class="kid">Play it on the keys, then tap "That's it". <span id="lnCount">${tg.keys.length ? tg.keys.length + " so far" : ""}</span></p>
+    <div class="row"><button class="btn" type="button" data-act="tgkeysclear">Start over</button><button class="btn gold" type="button" data-act="tgkeysdone">That's it</button></div>`;
+  if(tg.via === "grid") return `<p class="kid">Tap the steps where a sound goes.</p>
+    <div class="grid rgrid" id="rnGrid">${tg.grid.map((v, k) => `<button class="cell${k % 4 === 0 ? " beat" : ""}${k && k % 4 === 0 ? " g4" : ""}${v ? " on" : ""}" type="button" data-act="tgcell" data-k="${k}"></button>`).join("")}</div>
+    <div class="drawing" id="rnDrawing">${rhythmSvg(patternOf(tg.grid), {label:"your beat"})}</div>
+    <div class="row"><button class="btn gold" type="button" data-act="tggriddone">That's it</button></div>`;
+  return null;
+}
+function tgHtml(){
+  if(!tg) return tgSetupHtml();
+  const who = i => esc(tg.names[i]);
+  let h = `<div class="row lnback"><button class="btn small" type="button" data-act="tgquit">← End the game</button>
+    <span class="small">${tg.how === "leader" ? "Copy the leader" : "Telephone"} · ${tg.what === "both" ? "notes and lengths" : "a " + tg.what}</span></div><section class="plate"><div class="body">`;
+  if(tg.phase === "set"){
+    h += `<p class="kid big">${who(tg.setter)}, make one up!</p><p class="kid">${tg.what === "beat" ? "Make a beat of one bar: tap it, clap it or write it." : tg.what === "both" ? "Hum or play a short tune. Long and short notes count too." : "Hum or play a short tune, four to eight notes."}</p>`;
+    h += tgCaptureHtml() || `<div class="row">${tgAnswerButtons()}</div>`;
+  } else if(tg.phase === "check"){
+    h += `<p class="kid big">Lark heard this. Is this it?</p><div class="drawing">${drawPiece(tg.candidate)}</div>
+      <div class="row"><button class="btn" type="button" data-act="tghearcand">▶ Hear it</button><button class="btn" type="button" data-act="tgagain">Make it again</button><button class="btn gold" type="button" data-act="tgaccept">Yes, that's it</button></div>`;
+  } else if(tg.phase === "pass"){
+    const name = who(tg.order[tg.turn]);
+    h += `<div class="pass"><p class="small">${tg.turn === 0 ? "First up" : "Next"}</p><p class="passname">${name}</p>
+      <p class="kid">Pass the iPad to ${name}.${tg.how === "telephone" && tg.turn > 0 ? ` You'll hear what ${who(tg.order[tg.turn - 1])} played.` : ""}</p>
+      <button class="btn gold" type="button" data-act="tgready">I'm ${name}, ready!</button></div>`;
+  } else if(tg.phase === "turn"){
+    h += `<p class="kid big">${who(tg.order[tg.turn])}, listen, then copy it.</p>`;
+    const cap2 = tgCaptureHtml();
+    h += cap2 || `<div class="row"><button class="btn" type="button" data-act="tghear">▶ Hear it</button>${tgAnswerButtons()}</div><p class="hint">You can hear it as many times as you like.</p>`;
+  } else if(tg.phase === "turnResult"){
+    const last = tg.turn + 1 >= tg.order.length;
+    h += `<p class="kid big">${tg.result.score >= 0.99 ? "Perfect!" : tg.result.score >= 0.7 ? "Nice one!" : tg.result.score >= 0.4 ? "Good try!" : "That's a new one!"}</p>
+      <p class="kid">${who(tg.order[tg.turn])}: ${esc(tg.result.words)}.</p>
+      <div class="row"><button class="btn gold" type="button" data-act="tgnext">${last ? "See how everyone did" : "Pass it to " + who(tg.order[tg.turn + 1])}</button></div>`;
+  } else if(tg.phase === "results"){
+    if(tg.how === "leader"){
+      const ranked = tg.answers.map((a, i) => ({...a, i})).sort((a, b) => b.score - a.score);
+      h += `<p class="kid big">How everyone did</p><div class="drawing">${drawPiece(tg.original)}</div>
+        <div class="row" style="margin-bottom:10px"><button class="btn" type="button" data-act="tgplayorig">▶ The one to copy (${tg.setter >= 0 ? who(tg.setter) + "'s" : "Lark's" + (tg.original.name ? ": " + esc(tg.original.name) : "")})</button></div><div class="board">`;
+      ranked.forEach((a, k) => { h += `<div class="brow${k === 0 ? " top" : ""}"><span class="rank">${k === 0 ? "★" : k + 1}</span><span class="nm">${who(a.player)}</span><span class="sc">${pct(a.score)}</span><span class="small">${esc(a.words)}</span><button class="btn small" type="button" data-act="tgplayans" data-i="${a.i}">▶</button></div>`; });
+      h += `</div>`;
+    } else {
+      const lastA = tg.answers[tg.answers.length - 1];
+      const drift = scorePiece(tg.original, lastA.piece.kind === "beat" ? {cells:lastA.piece.pattern.split("").map(Number)} : {notes:lastA.piece.notes.reduce((a, n) => { a.push({midi:n.midi, t0:a.length ? a[a.length - 1].t0 + a[a.length - 1].d : 0, d:n.dur}); return a; }, [])});
+      h += `<p class="kid big">How it started, and how it ended</p>
+        <div class="twoup"><div><p class="small">Started (${tg.setter >= 0 ? who(tg.setter) : "Lark" + (tg.original.name ? ": " + esc(tg.original.name) : "")})</p><div class="drawing">${drawPiece(tg.original)}</div><button class="btn" type="button" data-act="tgplayorig">▶ Hear it</button></div>
+        <div><p class="small">Ended (${who(lastA.player)})</p><div class="drawing">${drawPiece(lastA.piece)}</div><button class="btn" type="button" data-act="tgplayans" data-i="${tg.answers.length - 1}">▶ Hear it</button></div></div>
+        <p class="kid">${drift.score >= 0.99 ? "It came all the way round without changing. Amazing!" : `It's ${pct(drift.score)} the same as when it started.`}</p><div class="board">`;
+      tg.answers.forEach((a, i) => { h += `<div class="brow"><span class="rank">${i + 1}</span><span class="nm">${who(a.player)}</span><span class="sc">${pct(a.score)}</span><span class="small">copied ${i === 0 ? (tg.setter >= 0 ? who(tg.setter) : "Lark") : who(tg.answers[i - 1].player)}</span><button class="btn small" type="button" data-act="tgplayans" data-i="${i}">▶</button></div>`; });
+      h += `</div>`;
+    }
+    h += `<div class="row" style="margin-top:14px"><button class="btn gold" type="button" data-act="tgagainall">Play again</button><button class="btn" type="button" data-act="tgsetup">Change the game</button></div>`;
+  }
+  return h + `</div></section>`;
 }
 
 load();

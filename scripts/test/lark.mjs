@@ -68,6 +68,7 @@ window.__notes = (notes, o = {}, k) => splitNotes(__frames(__hum(notes, o), o.sr
 true;`;
 
 /* ---- boot ---- */
+const html0 = fs.readFileSync(FILE, "utf8");
 let g = await boot(FILE);
 const quiet = errs => errs.filter(e => !/getContext|Not implemented: HTMLCanvasElement/i.test(e));
 ok(quiet(g.errors).length === 0, "boots without error: " + quiet(g.errors).join(" | "));
@@ -560,6 +561,116 @@ g = await boot(FILE, {storage: {[LKEY]: JSON.stringify({v:1, rstop:99, rmax:3, r
 eq(await g.ev(`[learn.rstop, learn.rmax, learn.rstreak.n, learn.rh.tt1.won, learn.rh.tt1.gold, "nope" in learn.rh, learn.songs.mary.won, "zzz" in learn.songs]`),
    [0, 3, 3, true, false, false, true, false], "saved rhythm and song progress is clamped and cleaned");
 g.close();
+
+/* ====================================================================== Learn: Play together */
+g = await boot(FILE);
+await g.ev(SYNTH);
+/* what passes between players */
+let pc = await g.ev(`(() => { const t = larkPiece("tune"), b = larkPiece("beat"), s = larkPiece("both"); return [t.kind, t.via, t.notes.length > 2 && t.notes.every(n => n.dur > 0), b.kind, /^[01]{16}$/.test(b.pattern), SONGS.includes(MTUNES.find(x => x.name === s.name).id)]; })()`);
+eq(pc, ["tune", "lark", true, "beat", true, true], "Lark makes up a tune, a beat, or a song with its lengths");
+eq(await g.ev(`(() => { learn.maxStop = 0; learn.rmax = 0; for(let i = 0; i < 30; i++){ const t = larkPiece("tune"); if(MTUNES.find(x => x.name === t.name).stop > 1) return false; } return true; })()`), true, "Lark's tunes come from the stops already open (the first two at least)");
+pc = await g.ev(`pieceFromNotes("both", [64,62,60].map((m, i) => ({midi:m + 0.2, t0:[0, 0.9, 1.2][i]})), "hum")`);
+eq([pc.notes.map(n => n.midi), pc.notes.map(n => Math.round(n.dur * 10) / 10), pc.via], [[64, 62, 60], [0.9, 0.3, 0.6], "hum"], "an answer becomes a clean tune: nearest keys, lengths from the gaps");
+pc = await g.ev(`pieceFromSteps([0, 4, 8, 10, 12].map(p => p + 0.4), 96)`);
+eq(pc.pattern, "1000100010101000", "a played beat is snapped onto the steps, lateness and all");
+/* scoring a copy */
+const piece = (ns, via) => `({kind:"tune", via:"${via}", notes:${JSON.stringify(ns.map(([m, d]) => ({midi:m, dur:d})))}})`;
+const ans = (ns, via) => `({via:"${via}", notes:${JSON.stringify(ns.map(([m, t]) => ({midi:m, t0:t})))}})`;
+const RAINP = [[67,.6],[67,.6],[64,1.2],[69,.6],[67,.6],[64,1.2]];
+let sc = await g.ev(`scorePiece(${piece(RAINP, "lark")}, ${ans(RAINP.map(([m], i) => [m - 5, i]), "hum")})`);
+eq([sc.score, sc.words], [1, "6 of 6 notes"], "a tune copied by humming, in a lower key: full marks");
+sc = await g.ev(`scorePiece(${piece(RAINP, "lark")}, ${ans(RAINP.map(([m], i) => [m - 5, i]), "keys")})`);
+ok(sc.score === 0.9 && /different key/.test(sc.words), "on the keys, copying Lark's tune from another key costs a little: " + sc.words);
+sc = await g.ev(`scorePiece(${piece(RAINP, "hum")}, ${ans(RAINP.map(([m], i) => [m - 5, i]), "keys")})`);
+eq(sc.score, 1, "but not when the tune was hummed: nobody knew its keys");
+sc = await g.ev(`scorePiece(${piece(RAINP, "lark")}, ${ans(RAINP.slice(0, 4).map(([m], i) => [m, i]), "keys")})`);
+ok(sc.score > 0.4 && sc.score < 0.8, "two notes short: part marks " + sc.score);
+eq(await g.ev(`scorePiece(${piece(RAINP, "lark")}, {via:"hum", notes:[]}).score`), 0, "nothing heard: nothing");
+const MARYB = [[64,.75],[62,.25],[60,.5],[62,.5],[64,.5],[64,.5],[64,1]];
+let tt = 0; const maryT = MARYB.map(([m, d]) => { const r = [m, tt]; tt += d; return r; });
+sc = await g.ev(`scorePiece({...${piece(MARYB, "lark")}, kind:"both"}, ${ans(maryT.map(([m, t]) => [m + 2, t * 1.3]), "hum")})`);
+eq(sc.score, 1, "notes and lengths: Mary hummed higher and slower, lengths right, full marks");
+sc = await g.ev(`scorePiece({...${piece(MARYB, "lark")}, kind:"both"}, ${ans(MARYB.map(([m], i) => [m, i * 0.5]), "hum")})`);
+ok(sc.score < 1 && sc.score >= 0.6 && /lengths/.test(sc.words), "the right notes all the same length lose some marks: " + sc.words);
+const TT1 = `({kind:"beat", via:"lark", pattern:"1000100010101000", tempo:96, swing:0})`;
+eq(await g.ev(`scorePiece(${TT1}, {pos:[0, 4, 8, 10, 12].map(p => p + 0.5)}).score`), 1, "a beat tapped a bit late: full marks");
+eq(await g.ev(`scorePiece(${TT1}, {cells:"1000100010001000".split("").map(Number)}).score`), 0.8, "a beat written with one sound missing: 4 of 5");
+eq(await g.ev(`scorePiece(${TT1}, {cells:"1111100010101000".split("").map(Number)}).score`), 0.7, "extra sounds cost half a sound each");
+/* the screens: Copy the leader, Lark sets a tune */
+await g.click('.tabs [data-tab="learn"]');
+await g.click('[data-act="together"]');
+eq(await g.ev(`[document.querySelectorAll("#learnBody .pname").length, document.querySelectorAll('#learnBody [data-act="tgwho"]').length]`), [2, 3], "Play together starts with two players; Lark or either of them can make it up");
+await g.click('[data-act="tgadd"]');
+await g.ev(`(() => { const ns = ["Ana", "Ben", "Cy"]; document.querySelectorAll("#learnBody .pname").forEach((el, i) => { el.value = ns[i]; el.dispatchEvent(new Event("input", {bubbles:true})); }); return true; })()`);
+eq(await g.ev(`[learn.together.names, [...document.querySelectorAll('#learnBody [data-act="tgwho"]')].map(b => b.textContent)]`), [["Ana", "Ben", "Cy"], ["Lark", "Ana", "Ben", "Cy"]], "names typed in are kept, and offered as the one who makes it up");
+await g.click('[data-act="tgstart"]');
+eq(await g.ev(`[tg.phase, tg.order, tg.original.via, document.querySelector(".passname").textContent, !document.querySelector("#learnBody svg")]`), ["pass", [0, 1, 2], "lark", "Ana", true], "Lark makes one up; pass to Ana; the screen shows no notes to peek at");
+await g.click('[data-act="tgready"]');
+eq(await g.ev(`[tg.phase, !!document.querySelector('[data-act="tghum"]'), !!document.querySelector('[data-act="tgkeys"]'), !!document.querySelector('[data-act="tghear"]')]`), ["turn", true, true, true], "Ana hears it and picks: hum it or the keys");
+await g.click('[data-act="tgkeys"]');
+eq(await g.ev(`$("#lnKbdWrap").hidden`), false, "the keys come up for her");
+await g.ev(`(tgGot({notes:tg.target.notes.map((n, i) => ({midi:n.midi, t0:i}))}), true)`);
+eq(await g.ev(`[tg.phase, tg.answers[0].score, $("#lnKbdWrap").hidden]`), ["turnResult", 1, true], "every note right, Lark's own keys: 100%");
+ok(/Pass it to Ben/.test(await g.ev(`document.querySelector("#learnBody").textContent`)), "then: pass it to Ben");
+await g.click('[data-act="tgnext"]'); await g.click('[data-act="tgready"]');
+await g.ev(`(tg.via = "hum", tgGot({notes:tg.target.notes.slice(0, 2).map((n, i) => ({midi:n.midi + 3, t0:i}))}), true)`);
+await g.click('[data-act="tgnext"]'); await g.click('[data-act="tgready"]');
+eq(await g.ev(`tg.target === tg.original`), true, "Copy the leader: Cy copies Lark's tune too, not Ben's");
+await g.ev(`(tg.via = "hum", tgGot({notes:tg.target.notes.map((n, i) => ({midi:n.midi - 2, t0:i}))}), true)`);
+await g.click('[data-act="tgnext"]');
+eq(await g.ev(`[tg.phase, [...document.querySelectorAll(".brow .nm")].map(x => x.textContent), document.querySelector(".brow.top .rank").textContent, document.querySelectorAll('.brow [data-act="tgplayans"]').length]`),
+   ["results", ["Ana", "Cy", "Ben"], "★", 3], "the scoreboard: best on top, each version playable");
+ok(/Lark's: /.test(await g.ev(`document.querySelector('[data-act="tgplayorig"]').textContent`)), "and Lark's tune is named at the end");
+/* Telephone, a player makes it up on the keys */
+await g.click('[data-act="tgsetup"]');
+await g.click('[data-act="tghow"][data-v="telephone"]'); await g.click('[data-act="tgwho"][data-v="1"]');
+await g.click('[data-act="tgstart"]');
+eq(await g.ev(`[tg.phase, tg.setter, tg.order]`), ["set", 1, [0, 2]], "Ben makes it up; Ana and Cy copy");
+await g.click('[data-act="tgkeys"]');
+await g.ev(`(tg.keys = [60, 62, 64, 60], tg.keyTimes = [0, 0.5, 1, 1.5], true)`);
+await g.click('[data-act="tgkeysdone"]');
+eq(await g.ev(`[tg.phase, tg.candidate.notes.map(n => n.midi), !!document.querySelector("#learnBody svg"), /Is this it/.test(document.querySelector("#learnBody").textContent)]`),
+   ["check", [60, 62, 64, 60], true, true], "Lark writes down what it heard and asks: is this it?");
+await g.click('[data-act="tgaccept"]');
+await g.click('[data-act="tgready"]');
+await g.ev(`(tg.via = "keys", tgGot({notes:[60, 62, 65, 60].map((m, i) => ({midi:m, t0:i * 0.5}))}), true)`);
+await g.click('[data-act="tgnext"]');
+ok(/hear what Ana played/.test(await g.ev(`document.querySelector("#learnBody").textContent`)), "Telephone: Cy is told she'll hear Ana's version");
+await g.click('[data-act="tgready"]');
+eq(await g.ev(`tg.target.notes.map(n => n.midi)`), [60, 62, 65, 60], "and copies Ana's, mistake and all");
+await g.ev(`(tg.via = "keys", tgGot({notes:[60, 62, 65, 60].map((m, i) => ({midi:m, t0:i * 0.5}))}), true)`);
+await g.click('[data-act="tgnext"]');
+const tel = await g.ev(`[document.querySelectorAll(".twoup .drawing").length, document.querySelector("#learnBody").textContent]`);
+ok(tel[0] === 2 && /How it started/.test(tel[1]) && /88% the same/.test(tel[1]) && /copied Ben/.test(tel[1]) && /copied Ana/.test(tel[1]), "at the end: first and last side by side, how much it drifted, and who copied whom");
+/* a miss that caught nothing doesn't wipe the tune out */
+await g.click('[data-act="tgagainall"]');
+await g.ev(`(tg.via = "keys", tgGot({notes:[60, 64].map((m, i) => ({midi:m, t0:i}))}), tgAccept(), tg.phase = "turn", tg.via = "hum", tgGot({notes:[]}), true)`);
+eq(await g.ev(`[tg.phase, tg.answers.length, !!document.querySelector('[data-act="tghum"]')]`), ["turn", 0, true], "when Lark heard nothing, it isn't a turn: try again");
+pc = await g.ev(`pieceFromNotes("tune", [66, 66, 63, 68, 66, 63].map((m, i) => ({midi:m, t0:i})), "hum").notes.map(n => n.midi)`);
+eq(pc, [67, 67, 64, 69, 67, 64], "a hummed tune is written in the plainest key: no sharps");
+eq(await g.ev(`pieceFromNotes("tune", [66, 63].map((m, i) => ({midi:m, t0:i})), "keys").notes.map(n => n.midi)`), [66, 63], "a tune on the keys keeps its keys");
+eq(await g.ev(`pieceFromNotes("tune", [91, 91, 88].map((m, i) => ({midi:m, t0:i})), "hum").notes.map(n => n.midi)`), [67, 67, 64], "a whistle two octaves up is written on the staff");
+await g.click('[data-act="tgquit"]');
+eq(await g.ev(`[tg, !!document.querySelector('[data-act="tgstart"]')]`), [null, true], "End the game goes back to the setup");
+/* a beat */
+await g.click('[data-act="tgwhat"][data-v="beat"]'); await g.click('[data-act="tgwho"][data-v="-1"]'); await g.click('[data-act="tghow"][data-v="leader"]');
+await g.click('[data-act="tgstart"]'); await g.click('[data-act="tgready"]');
+eq(await g.ev(`[!!document.querySelector('[data-act="tgtapgo"]'), !!document.querySelector('[data-act="tgclapgo"]'), !!document.querySelector('[data-act="tggrid"]')]`), [true, true, true], "a beat: tap it, clap it or write it");
+await g.click('[data-act="tggrid"]');
+const pat = await g.ev(`tg.target.pattern`);
+for(let k = 0; k < 16; k++) if(pat[k] === "1") await g.click(`[data-act="tgcell"][data-k="${k}"]`);
+await g.click('[data-act="tggriddone"]');
+eq(await g.ev(`tg.answers[0].score`), 1, "written on the grid, right: 100%");
+await g.click('[data-act="tgnext"]'); await g.click('[data-act="tgready"]');
+await g.ev(`(tg.via = "tap", tg.recording = true, tg.bar = 10, tg.sd = 60 / tg.target.tempo / 4, tg.taps = [...tg.target.pattern].map((c, k) => c === "1" ? 10 + (k + 0.3) * tg.sd : null).filter(x => x != null), tgFinishPerform(), true)`);
+eq(await g.ev(`tg.answers[1].score`), 1, "tapped in time on the pad: 100%");
+await g.click('[data-act="map"]').catch(() => {});
+g.close();
+/* saved: the players and the last game set up */
+g = await boot(FILE, {storage: {[LKEY]: JSON.stringify({v:1, together:{names:["Mia", 7, "Leo", "Zoë has a very long name"], what:"nope", how:"telephone", setter:5}})}});
+eq(await g.ev(`JSON.stringify(learn.together)`), JSON.stringify({names:["Mia", "Leo", "Zoë has a very"], what:"tune", setter:-1, how:"telephone"}), "saved players are cleaned: names only, 14 letters, a setter who exists");
+g.close();
+ok(/!tg && !tgrec/.test(html0), "a new build never reloads in the middle of a game of Play together");
 
 /* studio saved data */
 g = await boot(FILE, {storage: {[SKEY]: JSON.stringify({v:1, cur:"b2", tab:"studio", kbd:3,
