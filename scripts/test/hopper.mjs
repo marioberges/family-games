@@ -1,4 +1,5 @@
 import { boot, ok, eq, report } from "./harness.mjs";
+import { checkZoomLock } from "./zoomlock.mjs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 const GAMES = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "games");
@@ -318,5 +319,12 @@ eq(g.ev("state.round.tape"), [{x:2, y:-3, src:"crank"}], "the round in progress 
 const after = JSON.parse(g.win.localStorage.getItem(KEY));
 ok(after.v === 2 && !("open" in after), "and the upgraded shape is saved straight away");
 g.close();
+
+/* ---------- zoom lock and orientation (shared checks, see zoomlock.mjs) ---------- */
+{
+  const z = await boot(FILE);
+  await checkZoomLock(z, path.dirname(FILE), {ok, eq});
+  z.close();
+}
 
 process.exit(report("hopper") ? 0 : 1);
