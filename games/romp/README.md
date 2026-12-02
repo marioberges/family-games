@@ -28,6 +28,13 @@ most 12 corners — Planck's limit), so most of the behaviour is real physics:
 - **Long, flat** ones crawl, and lie across a gap like a bridge.
 - **Everything else** hops along.
 - More ink makes a doodle heavier; bumpy, spindly edges grip better.
+- **Filled ink has weight** (added 2 Dec 2026): every filled cell weighs three
+  times the outline's own ink per area, so a fill moves the centre of mass. A
+  round doodle with its weight well off centre is a **weeble**: it stops
+  rolling, rocks round until the heavy side is down, and hops along from there
+  (filled at the top, it turns itself over). Any other shape carries itself
+  leaning toward its heavy side. Filled evenly, a ball still rolls, just
+  heavier. In Squiggle a fill is only colour until it's sent to Romp.
 
 The player never sees a number. They find out by watching.
 

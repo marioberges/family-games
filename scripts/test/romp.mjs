@@ -394,8 +394,8 @@ await g.ev(`(() => { setFill(false); setEraser(false); strokes = [${J(stroke(rin
   document.getElementById("nameIn").value = "Sunny"; syncCard(); letItGo(); save(); })()`);
 eq(await g.ev("[chars.length, book[0].strokes.length, isFill(book[0].strokes[1])]"), [1, 2, true], "a filled doodle romps, and the book keeps its fill");
 eq(await g.ev(`(() => { const plain = makeChar(${J([stroke(ring(500, 500, 200, 200, 64))])}); addBody(plain, 300, 300, 0);
-  const m = [plain.body.getMass(), chars[0].body.getMass()]; world.destroyBody(plain.body); return Math.abs(m[0] - m[1]) < 1e-9; })()`),
-   true, "a fill is colour only for now: the filled doodle weighs the same as the empty one");
+  const m = [plain.body.getMass(), chars[0].body.getMass()]; world.destroyBody(plain.body); return m[1] > m[0] * 2; })()`),
+   true, "filled ink has weight: the filled doodle is heavier than the empty one");
 const sunnyBook = await g.ev("localStorage.getItem(BOOK_KEY)"), sunnyWorld = await g.ev("localStorage.getItem(KEY)");
 eq([JSON.parse(sunnyBook).v, JSON.parse(sunnyWorld).v], [2, 3], "with fills, the book is saved as v2 and the world as v3");
 eq(await g.ev("validStrokes([{c: 1, f: [1, 2]}]) || validStrokes([{c: 1, f: [1, 2, 3.5]}]) || validStrokes([{c: 1, f: [1, 2, 900]}])"), false,
@@ -422,6 +422,64 @@ await g.click("#sqSend");
 eq(await g.ev("book[book.length - 1].strokes.some(isFill)"), true, "and takes it to the doodle book");
 await g.ev("closeSqView(); openSqMake()");
 eq(await g.ev("getComputedStyle(document.getElementById('fillBtn')).display"), "none", "making a squiggle for a friend: no Fill");
+g.close();
+
+/* ---- Ink has weight: a fill moves the centre of mass ---- */
+g = await boot(FILE);
+await g.ev("paused = true; goTo('burrow')");
+const RING = [stroke(ring(500, 500, 150, 150, 64))];
+const ringFill = (pred) => `(() => { const st = ${J(RING)}; const f = [];
+  for(let j = 0; j < FG; j++){ let a = -1;
+    for(let i = 0; i <= FG; i++){ const x = (i + .5) * FC, y = (j + .5) * FC;
+      const on = i < FG && Math.hypot(x - 500, y - 500) < 140 && (${pred});
+      if(on && a < 0) a = i; else if(!on && a >= 0){ f.push(j, a, i - 1); a = -1; } } }
+  return st.concat([{c: 1, f}]); })()`;
+const com = await g.ev(`(() => { const out = {};
+  for(const [k, s] of Object.entries({plain: ${J(RING)}, bottom: ${ringFill("y > 500")}, left: ${ringFill("x < 500")}, all: ${ringFill("true")}})){
+    const c = makeChar(s); addBody(c, 800, 400, 0);
+    const lc = c.body.getLocalCenter(); out[k] = {x: toU(lc.x), y: toU(lc.y), m: c.body.getMass(), I: c.body.getInertia()};
+    world.destroyBody(c.body); }
+  return out; })()`);
+ok(Math.abs(com.plain.x) < .5 && Math.abs(com.plain.y) < .5, "an empty ring balances in its middle");
+ok(com.bottom.y > 8 && Math.abs(com.bottom.x) < 1.5, "filled at the bottom, its weight sits low: " + com.bottom.y.toFixed(1) + " units down");
+ok(com.left.x < -8 && Math.abs(com.left.y) < 1.5, "filled on the left, it sits left: " + com.left.x.toFixed(1) + " units");
+ok(Math.abs(com.all.x) < 1.5 && Math.abs(com.all.y) < 1.5 && com.all.m > com.bottom.m && com.bottom.m > com.plain.m * 1.5,
+   "filled all over, it balances in the middle again, and is the heaviest");
+ok(com.bottom.I > com.plain.I, "and harder to spin");
+const kinds2 = await g.ev(`(() => { const out = {};
+  for(const [k, s] of Object.entries({plain: ${J(RING)}, bottom: ${ringFill("y > 500")}, top: ${ringFill("y < 500")}, left: ${ringFill("x < 500")}, all: ${ringFill("true")}})){
+    const c = makeChar(s); out[k] = [c.mv.style, Math.round(c.rest * 10) / 10]; }
+  return out; })()`);
+eq(kinds2, {plain: ["roller", 0], bottom: ["weeble", 0], top: ["weeble", 3.1], left: ["weeble", -1.6], all: ["roller", 0]},
+   "a round doodle weighted off centre is a weeble that stands with its heavy side down; filled evenly, it still rolls");
+const settle = await g.ev(`(() => { const out = {};
+  for(const [k, s] of Object.entries({plain: ${J(RING)}, weeble: ${ringFill("y < 500")}})){
+    for(const c of chars.slice()) removeChar(c);
+    const c = spawn(s);
+    c.body.setTransform(V(toM(300), toM(900 - 52)), 0); c.body.setLinearVelocity(V(0, 0));
+    let sum = 0, n = 0;
+    for(let i = 0; i < 60 * 10; i++){ c.mood = {kind: "rest", t: 9}; tick(STEP); if(i >= 60 * 6){ sum += Math.cos(c.body.getAngle()); n++; } }
+    out[k] = sum / n;
+  }
+  return out; })()`);
+ok(settle.weeble < -.6, "dropped in with its heavy side up, a weeble turns itself over: cos(angle) " + settle.weeble.toFixed(2));
+const lean = await g.ev(`(() => { const out = {};
+  const box = ${J([stroke(ring(500, 500, 100, 150, 64))])}, f = [];
+  for(let j = 0; j < FG; j++){ let a = -1; for(let i = 0; i <= FG; i++){ const x = (i + .5) * FC, y = (j + .5) * FC;
+    const on = i < FG && x < 500 && ((x - 500) / 92) ** 2 + ((y - 500) / 142) ** 2 < 1; if(on && a < 0) a = i; else if(!on && a >= 0){ f.push(j, a, i - 1); a = -1; } } }
+  for(const [k, s] of Object.entries({plain: box, left: box.concat([{c: 3, f}])})){
+    for(const c of chars.slice()) removeChar(c);
+    const c = spawn(s); c.body.setTransform(V(toM(300), toM(840)), 0); c.body.setLinearVelocity(V(0, 0));
+    let sum = 0, n = 0;
+    for(let i = 0; i < 60 * 8; i++){ c.mood = {kind: "rest", t: 9}; c.hopT = 9; tick(STEP); if(i >= 60 * 4){ sum += normAngle(c.body.getAngle()); n++; } }
+    out[k] = [c.mv.style, sum / n];
+  }
+  return out; })()`);
+eq([lean.plain[0], lean.left[0]], ["hopper", "hopper"], "a tall oval filled down one side still hops");
+ok(lean.left[1] < lean.plain[1] - .1, "but leans toward its fill: " + lean.left[1].toFixed(2) + " rad, against " + lean.plain[1].toFixed(2) + " empty");
+await g.ev(`(() => { for(const c of chars.slice()) removeChar(c);
+  const L = spawn(${ringFill("x < 500")}.map(s => s.p ? {...s, p: s.p} : s)); })()`);
+eq(quiet(g.errors), [], "a lopsided doodle romps without error");
 g.close();
 
 /* ---- Squiggle: making squiggles ---- */
