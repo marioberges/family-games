@@ -579,17 +579,21 @@ body.is-offline .offline-bar{display:block}
    Pinch. Safari turns a two-finger pinch (and a trackpad pinch on an iPad
    keyboard) into its own gesturestart/change/end events, and cancelling those
    is what stops the page zooming. A two-finger touchmove that is scaling is
-   cancelled as well, as a second line. One finger is never touched, so
-   scrolling, dragging, drawing and the Pencil behave as before, and a game's
-   own handlers still see every event. Guarded: where these events don't exist,
-   nothing ever fires them. Double-tap is handled in CSS (touch-action). */
+   cancelled as well, as a second line, unless one of the touches is the
+   Pencil (a hand resting while it writes or draws). One finger is never
+   touched, so scrolling, dragging, drawing, the Pencil and Scribble behave as
+   before, and a game's own handlers still see every event. Guarded: where
+   these events don't exist, nothing ever fires them. Double-tap is handled in
+   CSS (touch-action). */
 (function zoomLock(){
   try{
     const stop = e => e.preventDefault();
     ["gesturestart", "gesturechange", "gestureend"].forEach(t =>
       document.addEventListener(t, stop, {passive:false}));
+    const pencil = t => Array.prototype.some.call(t, x => x.touchType === "stylus");
     document.addEventListener("touchmove", e => {
-      if(e.touches && e.touches.length > 1 && typeof e.scale === "number" && e.scale !== 1) stop(e);
+      const t = e.touches;
+      if(t && t.length > 1 && typeof e.scale === "number" && e.scale !== 1 && !pencil(t)) stop(e);
     }, {passive:false});
   }catch(e){}
 })();

@@ -34,20 +34,22 @@ export async function checkZoomLock(g, dir, { ok, eq }) {
   eq(odd, [], `${name}: the zoom-lock block matches every other game's`);
 
   /* ---- pinch: Safari's gesture events and a scaling two-finger touchmove are
-     cancelled; a one-finger touchmove, or two fingers not scaling, are not ---- */
+     cancelled; a one-finger touchmove, two fingers not scaling, or the Pencil
+     with a hand resting beside it, are not ---- */
   const r = await g.ev(`(() => {
     const host = document.createElement("div"); document.body.appendChild(host);
     const fire = (type, touches, scale) => {
       const e = new Event(type, {bubbles:true, cancelable:true});
-      if(touches) Object.defineProperty(e, "touches", {value: Array.from({length: touches}, () => ({}))});
+      if(touches) Object.defineProperty(e, "touches", {value: [].concat(touches).map(t => typeof t === "string" ? {touchType: t} : {})});
       if(scale !== undefined) Object.defineProperty(e, "scale", {value: scale});
       host.dispatchEvent(e); return e.defaultPrevented;
     };
     const out = {start: fire("gesturestart"), change: fire("gesturechange"), end: fire("gestureend"),
-                 pinch: fire("touchmove", 2, 1.4), oneFinger: fire("touchmove", 1, 1), twoStill: fire("touchmove", 2, 1)};
+                 pinch: fire("touchmove", [0, 0], 1.4), oneFinger: fire("touchmove", [0], 1), twoStill: fire("touchmove", [0, 0], 1),
+                 pencilAndHand: fire("touchmove", ["stylus", "direct"], 1.4)};
     host.remove(); return out; })()`);
-  eq(r, {start: true, change: true, end: true, pinch: true, oneFinger: false, twoStill: false},
-     `${name}: pinch is cancelled, one-finger moves are left alone`);
+  eq(r, {start: true, change: true, end: true, pinch: true, oneFinger: false, twoStill: false, pencilAndHand: false},
+     `${name}: pinch is cancelled; one finger, and the Pencil with a hand down, are left alone`);
 
   /* ---- computed styles: only where there is layout ---- */
   const laid = await g.ev(`document.documentElement.getBoundingClientRect().width > 0`);
