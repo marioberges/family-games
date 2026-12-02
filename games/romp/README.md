@@ -59,6 +59,17 @@ time (a line, an eraser swipe, or Start over), and **Start over**. Picking a
 colour puts the eraser away. On a smaller screen the tools wrap onto a
 second row and the pad shrinks until the whole card fits.
 
+**Fill** (added 2 Dec 2026): tap inside a shape to pour the pen's colour
+into it. Lines stop it, and so does a different colour poured earlier, the
+way a paint program's bucket works; pouring a new colour over an old one
+replaces it, and a tap on a line or in the same colour does nothing. A shape
+left open lets the colour spill out round the gap, which is allowed (Mario:
+spilling is part of the fun); Undo takes a fill back like a stroke, and the
+eraser rubs fills out too. A fill is kept as the cells it covered (a 4-unit
+grid, run-length by row), in the drawing's list in the order it was made, so
+it never changes afterwards (say, if a line round it is rubbed out). Fills
+draw under every line, and count toward the sticker and the outline.
+
 **Pencil only** (top right of the card, added 21 Nov 2026) locks the pad to
 the Pencil: fingers and resting palms leave no marks. A tap on it, with a
 finger or the Pencil, unlocks it so fingers draw again. Rather than guess
@@ -137,7 +148,8 @@ it can use the same drawing pad.
   undone or wiped; only the player's own lines can. **New squiggle** swaps it
   (asking twice if something's drawn). **I'm done!** keeps it in the gallery,
   named "Squiggle 7" if no name was typed. **My squiggles** leaves the one in
-  progress exactly as it is, for later.
+  progress exactly as it is, for later. Fill works here too, and the
+  squiggle's own lines hold the colour in.
 - **For a friend** (added 21 Nov 2026). One player draws a squiggle in
   graphite (no colours, no More colours), up to 3 lines and 3600 units of ink, about what the
   game's own squiggles use, so it stays a squiggle and not a whole drawing; a
@@ -150,7 +162,7 @@ it can use the same drawing pad.
   traced in gold, and "squiggle by Ana" under a friend's. Tap one for a big
   view with **Before / After**, rename it, or remove it (asks twice). Up to 100.
 - **Send to Romp.** The player picks which ones go. **Send to Romp** puts the
-  whole drawing (squiggle lines in graphite, the seventh colour, which isn't a
+  whole drawing, fills and all (squiggle lines in graphite, the seventh colour, which isn't a
   pen) into the doodle book as a new page; **Play with it** drops it into the
   place. Renaming it in the gallery renames its page. If the page is later
   removed from the book, it can be sent again.
@@ -160,21 +172,26 @@ it can use the same drawing pad.
 Four keys, each with a `v` inside and each going read-only when it meets data
 from a newer build:
 
-- `localStorage["romp:world:v1"]` — the world: `{v: 2, layout, chars: [{id,
+- `localStorage["romp:world:v1"]` — the world: `{v: 3, layout, chars: [{id,
   strokes, x, y, a, stars, book?}]}`. v2 added `book`, the page a character
-  came from; a v1 world loads unchanged and is saved back as v2.
-- `localStorage["romp:book:v1"]` — the book: `{v: 1, doodles: [{id, name,
-  strokes, stars, made, edited?}]}`.
-- `localStorage["romp:squiggle:v1"]` — Squiggle: `{v: 2, count, drawings:
+  came from; v3, fills in `strokes`. Older worlds load unchanged and are saved
+  back as the current version.
+- `localStorage["romp:book:v1"]` — the book: `{v: 2, doodles: [{id, name,
+  strokes, stars, made, edited?}]}`. v2: fills in `strokes`.
+- `localStorage["romp:squiggle:v1"]` — Squiggle: `{v: 3, count, drawings:
   [{id, name, seed, base, strokes, made, book, by}], current: {seed, base,
   strokes, name, by} | null}`. `base` is the squiggle's lines, kept as drawn so a
   later change to the squiggle maker never alters a saved drawing; `book` is
   the page it was sent to; `by` is who made the squiggle (`null`: the game,
   and `seed` 0 for a friend's). v2 added `by`; a v1 gallery loads with `by: null`.
+  v3: fills in `strokes`.
 - `localStorage["romp:prefs:v1"]` — `{v: 1, penLock}`. No `penLock` yet means
   nobody has chosen, so the first Pencil turns it on.
 
-Strokes are small integers (pad units, width × 10), so both stay small.
+Strokes are small integers (pad units, width × 10), so both stay small. A
+stroke is `{c, p: [x, y, w10, ...]}`; a fill is `{c, f: [row, from, to, ...]}`
+on the 4-unit grid. A build from before fills meets a newer version number
+and goes read-only, rather than dropping a drawing it can't read.
 Sprites and colliders are rebuilt from strokes on load.
 
 ## Tests
