@@ -48,11 +48,16 @@ see whether it will jump the step, bridge the gap, or fit the tunnel. Switching 
 ## Drawing
 
 Apple Pencil first. Its pressure sets the line width. Fingers draw too, for
-anyone without the Pencil. Six colours, an
+anyone without the Pencil. Six colours, and **More colours** beside them
+(added 2 Dec 2026): a rainbow button that opens a palette of 18 more over the
+pad (brights, deeps, skin tones and neutrals). Picking one closes it, and the
+button then wears that colour. The new colours are stored after graphite
+(index 7 up), so every drawing made before keeps its colours. Then an
 **Eraser** that rubs out just the bits of line it passes over (splitting a line
 in two through the middle), **Undo** that steps back one whole action at a
 time (a line, an eraser swipe, or Start over), and **Start over**. Picking a
-colour puts the eraser away.
+colour puts the eraser away. On a smaller screen the tools wrap onto a
+second row and the pad shrinks until the whole card fits.
 
 **Pencil only** (top right of the card, added 21 Nov 2026) locks the pad to
 the Pencil: fingers and resting palms leave no marks. A tap on it, with a
@@ -134,7 +139,7 @@ it can use the same drawing pad.
   named "Squiggle 7" if no name was typed. **My squiggles** leaves the one in
   progress exactly as it is, for later.
 - **For a friend** (added 21 Nov 2026). One player draws a squiggle in
-  graphite (no colours), up to 3 lines and 3600 units of ink, about what the
+  graphite (no colours, no More colours), up to 3 lines and 3600 units of ink, about what the
   game's own squiggles use, so it stays a squiggle and not a whole drawing; a
   line just stops when the ink runs out. Their name goes in the name field.
   **Pass it on** covers the pad ("Hand the iPad to the other player") until
