@@ -1,4 +1,5 @@
 import { boot, ok, eq, report } from "./harness.mjs";
+import { checkZoomLock, checkFieldSizes } from "./zoomlock.mjs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import fs from "node:fs";
@@ -120,11 +121,13 @@ g.click('[data-act="field"][data-v="ajm-2025"]');
 ok(g.$("#next").disabled, "a reason is required");
 const typeIn = (sel, text) => { const t = g.$(sel); t.value = text; t.dispatchEvent(new g.win.Event("input", {bubbles:true})); };
 typeIn("#belief", "The independent trials found nothing.");
+await checkFieldSizes(g, "patch: a claim's investigation", {eq});
 g.click("#next");
 typeIn("#changeMind", "An independent trial measuring wrinkles.");
 g.click("#next");
 g.click('[data-act="field"][data-f="decision"]');
 typeIn("#verdict", "Collagen drinks: a bit for dryness, nothing for wrinkles.");
+await checkFieldSizes(g, "patch: the verdict", {eq});
 g.click("#next");
 eq(g.ev("view.s"), "card", "saving opens the card");
 ok(!!g.doc.querySelector(".shower use"), "saving a card sets off a shower of bows and hearts");
@@ -275,6 +278,7 @@ g.ev("render()");
 g.click('[data-act="products"]');
 eq(g.all("#plist .claimrow").length, productsData.products.length, "every product is listed");
 const search = g.$("#psearch"); search.value = "ordinary"; search.dispatchEvent(new g.win.Event("input", {bubbles:true}));
+await checkFieldSizes(g, "patch: product search", {eq});
 eq(g.all("#plist .claimrow").length, 1, "search narrows the list");
 g.click('#plist .claimrow');
 eq(g.all(".ings .ing").length, 11, "the product's ingredients are chips");
@@ -304,6 +308,7 @@ ok(/acts on/.test(g.$(".why").textContent), "her picks are compared with the gui
 g.click("#next");
 ok(g.$("#next").disabled, "at least one source is needed");
 typeO("#d-title", "The brand's page");
+await checkFieldSizes(g, "patch: adding a source", {eq});
 g.click('[data-act="odraft"][data-v="brand"]'); g.click('[data-act="osrcadd"]');
 ok(/Climb the ladder/.test(g.$("#app").textContent), "only brand sources: a nudge to climb the evidence ladder");
 typeO("#d-title", "Nicotinic acid/niacinamide and the skin, 2004 review");
@@ -330,6 +335,7 @@ ok(/2\. Nicotinic acid.*Single|Review of many studies.*Independent/.test(g.ev(`r
 g.ev(`go({s:"addprod"})`);
 ok(g.$("#next").disabled, "a product needs a name and ingredients");
 typeO("#ap-name", "Glow Toner"); typeO("#ap-ings", "Water, Glycolic Acid, Fragrance.");
+await checkFieldSizes(g, "patch: adding a product", {eq});
 ok(!g.$("#next").disabled, "then it can be saved");
 g.click("#next");
 eq(g.ev("view.s"), "product", "it opens straight away");
@@ -350,10 +356,18 @@ g = boot(FILE);
 eq(g.all(".brand use, .hero use").map(u => u.getAttribute("href")), ["#patch", "#patch"], "home wears the patch, not the bow");
 g.ev(`go({s:"journal"})`);
 const note = g.$("#note"); note.value = "Pores don't open and close."; note.dispatchEvent(new g.win.Event("input", {bubbles:true}));
+await checkFieldSizes(g, "patch: the journal", {eq});
 g.click('[data-act="addnote"]');
 eq(g.all(".entry").length, 1, "a note is saved");
 ok(!g.$('[data-act="shareentry"]') && !/parent/i.test(g.$("#app").textContent), "no 'share with a parent' button (she asked for it gone)");
 ok(!!g.$('[data-act="copyall"]'), "the whole journal can still be copied");
 g.close();
+
+/* ---------- zoom lock and orientation (shared checks, see zoomlock.mjs) ---------- */
+{
+  const z = await boot(FILE);
+  await checkZoomLock(z, path.dirname(FILE), {ok, eq});
+  z.close();
+}
 
 process.exit(report("patch") ? 0 : 1);
