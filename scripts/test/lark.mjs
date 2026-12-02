@@ -194,6 +194,7 @@ g.close();
    (OfflineAudioContext, AudioContext) or IndexedDB run only where they exist,
    which is the browser-backed rig, not jsdom. */
 const SKEY = "lark:studio:v1";
+const LANE_STR = "60,62,64,67,69,72,74,76,79,81";
 g = await boot(FILE);
 await g.ev(SYNTH);
 const AUDIO = await g.ev(`typeof OfflineAudioContext !== "undefined" && typeof AudioContext !== "undefined" && typeof indexedDB !== "undefined"`);
@@ -210,8 +211,8 @@ eq(await g.ev(`beat().drums.clap[4]`), 1, "tapping a cell turns it on");
 eq(await g.ev(`document.querySelector('#drumGrid .cell[data-drum="clap"][data-s="4"]').classList.contains("on")`), true, "and shows it");
 await g.ev(`sSave(true), true`);
 eq(JSON.parse(await g.ev(`localStorage.getItem("${SKEY}")`)).beats[0].drums.clap[4], 1, "the beat is kept on the iPad");
-await g.click('#laneGrid .cell[data-row="9"][data-s="15"]');
-eq(await g.ev(`beat().melody[15]`), [9], "tapping a melody cell adds a note");
+await g.click('#laneGrid .cell[data-row="81"][data-s="15"]');
+eq(await g.ev(`beat().melody[15]`), [81], "tapping a melody cell adds that note");
 await g.click('#drumGrid [data-mute="hat"]');
 eq(await g.ev(`[beat().mutes.hat, document.querySelector('#drumGrid [data-mute="hat"]').classList.contains("muted")]`), [true, true], "tapping a row's name mutes it");
 await g.click("#stUndo"); await g.click("#stUndo");
@@ -233,7 +234,7 @@ const laneOf = cells => cells.map((c, s) => c.length ? [s, c[0]] : null).filter(
 let cells = await g.ev(`humToLane([[63,0],[63,.3],[60,.6],[65,.9],[63,1.2],[60,1.5]].map(([m,t]) => ({midi:m, t0:t, t1:t+.2})), 0.15, null)`);
 let got2 = laneOf(cells);
 eq(got2.map(x => x[0]), [0, 2, 4, 6, 8, 10], "a hummed tune lands on steps by its timing");
-const vals = await g.ev(`${JSON.stringify(got2)}.map(([s, r]) => LANE[r])`);
+const vals = got2.map(x => x[1]);
 eq(vals.map(v => v - vals[0]), [0, 0, -3, 2, 0, -3], "and keeps its shape: sol sol mi la sol mi, whatever key it was hummed in");
 cells = await g.ev(`humToLane(Array.from({length:10}, (_, i) => ({midi:60 + (i % 3) * 2, t0:i * 0.6, t1:i * 0.6 + .3})), 0.15, null)`);
 got2 = laneOf(cells);
@@ -250,8 +251,8 @@ eq(await g.ev(`(() => { const a = new Float32Array(48000); for(let i = 0; i < 20
 eq(await g.ev(`trimSample(new Float32Array(48000), 48000)`), null, "silence makes no pad");
 
 /* cleaning what comes back from storage */
-eq(await g.ev(`(() => { const b = cleanBeat({tempo:999, swing:-1, name:"x".repeat(50), drums:{kick:[1,"a",0], fake:[1]}, melody:[[1, 99, 1.5, -1, 1]], synth:{shape:"weird", vol:7}, mutes:{hat:true, x:"yes"}}); return [b.tempo, b.swing, b.name.length, b.drums.kick.slice(0, 3), "fake" in b.drums, b.melody[0], b.synth.shape, b.synth.vol, b.mutes]; })()`),
-   [180, 0, 28, [1, 1, 0], false, [1], "soft", 1, {hat:true}], "a broken saved beat is clamped into a playable one");
+eq(await g.ev(`(() => { const b = cleanBeat({tempo:999, swing:-1, name:"x".repeat(50), drums:{kick:[1,"a",0], fake:[1]}, melody:[[60, 61, 1.5, 999, 60]], synth:{shape:"weird", vol:7}, mutes:{hat:true, x:"yes"}}); return [b.tempo, b.swing, b.name.length, b.drums.kick.slice(0, 3), "fake" in b.drums, b.melody[0], b.synth.shape, b.synth.vol, b.mutes]; })()`),
+   [180, 0, 28, [1, 1, 0], false, [60], "soft", 1, {hat:true}], "a broken saved beat is clamped into a playable one");
 
 /* My beats */
 await g.click("#stBeatsBtn");
@@ -322,7 +323,7 @@ if(AUDIO){
   await new Promise(r => setTimeout(r, 400));
   await g.ev(`(noteOn(7, 64), noteOff(7), noteOn(8, 66), noteOff(8), true)`);
   const played = await g.ev(`beat().melody.flat()`);
-  ok(played.includes(2) && played.some(r => r === 2 || r === 3) && played.length >= 1, "notes played on the keyboard while the beat plays land in the melody (E, and F♯ snapped to the lane): " + JSON.stringify(played));
+  ok(played.includes(64) && played.every(m => [64, 67].includes(m)), "notes played on the keyboard while the beat plays land in the melody (E, and F♯ snapped to a lane note): " + JSON.stringify(played));
   eq(await g.ev(`(tpStop(), [tp.playing, recInto])`), [false, false], "Stop stops, and playing-in with it");
 
   /* hummed melody from a real (synthetic) hum, through the recorder path */
@@ -334,9 +335,127 @@ if(AUDIO){
     await finishStudioRec();
     return true; })()`);
   const lane2 = laneOf(await g.ev(`beat().melody`));
-  const v2 = await g.ev(`${JSON.stringify(lane2)}.map(([s, r]) => LANE[r])`);
+  const v2 = lane2.map(x => x[1]);
   eq(v2.map(v => v - v2[0]), [0, 0, -3, 2, 0, -3], "Hum a melody: Rain, rain hummed in C♯ minor-ish lands in the lane with its shape");
 } else console.log("  (Studio audio checks skipped: no Web Audio or IndexedDB in this rig)");
+g.close();
+
+
+/* ====================================================================== scale switch */
+g = await boot(FILE);
+await g.ev(SYNTH);
+eq(await g.ev(`[laneNotes(5).join(), laneNotes(7).map(m => NAMES[m % 12]).join(" "), laneNotes(12).length]`),
+   [LANE_STR, "C D E F G A B C D E F G A B", 24], "the lane holds 5, 7 or 12 notes over two octaves");
+eq(await g.ev(`document.querySelectorAll("#scaleChips .chip").length`), 3, "three lane sizes to pick from");
+const before = await g.ev(`JSON.stringify(beat().melody)`);
+await g.click('#scaleChips [data-scale="7"]');
+eq(await g.ev(`[beat().scale, document.querySelectorAll("#laneGrid .cell").length, JSON.stringify(beat().melody) === ${JSON.stringify(before)}]`), [7, 224, true], "7 notes: a taller lane, and every pentatonic note stays where it was");
+await g.click('#scaleChips [data-scale="12"]');
+eq(await g.ev(`[beat().scale, document.querySelectorAll("#laneGrid .cell").length, document.querySelectorAll("#laneGrid .cell.blk").length, document.querySelectorAll("#kbd .key .dot").length]`), [12, 384, 160, 24], "12 notes: the black-key rows are shaded, and every key is marked");
+await g.ev(`(beat().melody[1] = [61], true)`);
+await g.click('#scaleChips [data-scale="5"]');
+eq(await g.ev(`[beat().scale, beat().melody[1]]`), [5, [60]], "back to 5 notes, a note not in the lane moves to its nearest neighbour");
+ok(/moved/.test(await g.ev(`document.querySelector("#stToast").textContent`)), "and says so");
+await g.click("#stUndo");
+eq(await g.ev(`[beat().scale, beat().melody[1]]`), [12, [61]], "Undo brings back the lane and the note");
+cells = await g.ev(`humToLane([[60,0],[61,.3],[63,.6],[66,.9]].map(([m,t]) => ({midi:m + 5, t0:t, t1:t+.2})), 0.15, null, 12)`);
+let v12 = laneOf(cells).map(x => x[1]);
+eq(v12.map(v => v - v12[0]), [0, 1, 3, 6], "with 12 notes, a hummed melody keeps every note exactly");
+cells = await g.ev(`humToLane([[62,0],[64,.3],[66,.6],[62,.9],[66,1.2],[67,1.5],[69,1.8]].map(([m,t]) => ({midi:m, t0:t, t1:t+.2})), 0.15, null, 7)`);
+v12 = laneOf(cells).map(x => x[1]);
+eq(v12.map(v => v - v12[0]), [0, 2, 4, 0, 4, 5, 7], "with 7 notes, Frère Jacques hummed in D keeps its fa");
+g.close();
+g = await boot(FILE, {storage: {[SKEY]: JSON.stringify({v:1, cur:"a", beats:[{id:"a", name:"Old one", melody:[[0, 4], [], [9, 99]]}]})}});
+eq(await g.ev(`[beat().scale, beat().melody[0], beat().melody[2], studio.v]`), [5, [60, 69], [81], 2], "a beat saved by the first Studio opens with its notes (rows became notes)");
+await g.ev(`(sSave(true), true)`);
+eq(JSON.parse(await g.ev(`localStorage.getItem("${SKEY}")`)).v, 2, "and is saved in the new shape");
+g.close();
+
+/* ====================================================================== Learn: melody track */
+const LKEY = "lark:learn:v1";
+g = await boot(FILE);
+await g.ev(SYNTH);
+await g.click('.tabs [data-tab="learn"]');
+eq(await g.ev(`[document.querySelector("#viewLearn").hidden, document.querySelector("#viewStudio").hidden, studio.tab]`), [false, true, "learn"], "the Learn tab opens Learn");
+eq(await g.ev(`document.querySelectorAll("#learnBody .stopbtn").length`), 6, "the melody track has six stops");
+/* the tune bank: each stop's tunes use only the notes learned so far */
+eq(await g.ev(`MTUNES.filter(t => !t.notes.every(([m]) => MSTOPS[t.stop].pcs.includes(m % 12))).map(t => t.id)`), [], "every tune uses only the notes of its stop and the stops before");
+eq(await g.ev(`MSTOPS.map((_, i) => MTUNES.filter(t => t.stop === i).length).every(n => n >= 4)`), true, "every stop has at least four tunes, enough for three in a row");
+eq(await g.ev(`new Set(MTUNES.map(t => t.id)).size === MTUNES.length && MTUNES.every(t => t.notes.every(([m, b]) => m >= 57 && m <= 77 && b > 0))`), true, "tune ids are unique, notes sit in a child's range");
+eq(await g.ev(`MSTOPS.slice(0, 4).map((s, i) => s.adds.every(m => !MSTOPS.slice(0, i).some(p => p.adds.includes(m))))`), [true, true, true, true], "each of the first four stops adds a new note");
+/* drawing */
+eq(await g.ev(`[diaPos(64), diaPos(60), diaPos(77), diaPos(67)]`), [2, 0, 10, 4], "on the staff, E4 is the bottom line, C4 below it, F5 the top line");
+eq(await g.ev(`[levelOf(0), levelOf(1), levelOf(2), levelOf(3), levelOf(4), levelOf(5)]`), ["dots", "dots", "lines", "lines", "names", "letters"], "tunes are drawn as dots, then on lines, then with do-re-mi, then with letters");
+let svg = await g.ev(`tuneSvg([60, 64, 67], "letters")`);
+ok(/𝄞/.test(svg) && />do</.test(svg) && />G</.test(svg) && (svg.match(/<line/g) || []).length >= 6, "the letters level has the clef, do-re-mi, letter names, the staff and C's ledger line");
+svg = await g.ev(`tuneSvg([67, 64], "dots")`);
+ok(!/<line/.test(svg) && (svg.match(/<ellipse/g) || []).length === 2, "the dots level is just dots");
+/* judging */
+let jd = await g.ev(`judgeTune(tuneById("rain"), [62, 62, 59, 64, 62, 59], "hum")`);
+eq([jd.won, jd.gold], [true, false], "a hum five semitones low wins (any key)");
+jd = await g.ev(`judgeTune(tuneById("rain"), [67, 67, 64, 69, 67, 64], "keys")`);
+eq([jd.won, jd.gold], [true, true], "the exact keys win gold");
+jd = await g.ev(`judgeTune(tuneById("rain"), [69, 69, 66, 71, 69, 66], "keys")`);
+eq([jd.won, jd.gold], [true, false], "the right shape on other keys wins, without gold");
+let vd = await g.ev(`(() => { const t = tuneById("rain"), s = [67, 67, 69, 69, 67, 64]; return tuneVerdict(t, s, judgeTune(t, s, "hum"), "hum"); })()`);
+ok(/after note 2, the tune goes down/.test(vd), "a wrong turn is named: " + vd);
+vd = await g.ev(`(() => { const t = tuneById("rain"), s = [67, 67, 64, 69, 67]; return tuneVerdict(t, s, judgeTune(t, s, "hum"), "hum"); })()`);
+ok(/heard 5 notes; the tune has 6/.test(vd) && /new "mm"/.test(vd), "a missing note is explained: " + vd);
+/* a round, start to finish, and three in a row */
+await g.click('[data-act="stop"][data-i="0"]');
+eq(await g.ev(`document.querySelectorAll("#learnBody .tunecard").length`), 4, "a stop lists its tunes");
+await g.click('[data-act="play"][data-id="seesaw"]');
+eq(await g.ev(`[lr.phase, !!document.querySelector('[data-act="ready"]')]`), ["listen", true], "a round starts by listening, with the tune drawn");
+await g.click('[data-act="ready"]');
+eq(await g.ev(`[lr.phase, (document.querySelector("#lnDrawing svg").innerHTML.match(/stroke-dasharray/g) || []).length]`), ["answer", 6], "then the notes hide while you answer");
+await g.ev(`(finishAnswer([62, 62, 59, 62, 62, 59], "hum"), true)`);
+eq(await g.ev(`[lr.phase, learn.tunes.seesaw.won, learn.tunes.seesaw.box, learn.streak.n, Math.round((learn.tunes.seesaw.due - Date.now()) / 3600000)]`), ["result", true, 1, 1, 24], "a win: into the songbook, back for review tomorrow, one in a row");
+ok(/songbook/.test(await g.ev(`document.querySelector(".verdict").textContent`)), "and it says so");
+await g.click('[data-act="next"]');
+eq(await g.ev(`lr.tune.id`), "cuckoo", "Next tune is the next one not yet won");
+await g.ev(`(toAnswer(), finishAnswer([67, 60, 67, 60], "hum"), true)`);
+eq(await g.ev(`[learn.tunes.cuckoo.won, learn.streak.n]`), [false, 1], "a miss doesn't break the row");
+await g.ev(`(toAnswer(), finishAnswer([67, 64, 67, 64], "hum"), true)`);
+await g.click('[data-act="next"]');
+await g.ev(`(toAnswer(), finishAnswer(lr.tune.notes.map(n => n[0]), "keys"), true)`);
+eq(await g.ev(`[lr.moved, learn.stop, learn.maxStop, learn.tunes[lr.tune.id].gold]`), [1, 1, 1, "true" === "true"], "three wins in a row: on to stop 2 (and exact keys are gold)");
+ok(/Three in a row/.test(await g.ev(`document.querySelector("#learnBody").textContent`)), "and Lark says so");
+await g.click('[data-act="next"]');
+eq(await g.ev(`[lr.tune.stop, lr.tune.id]`), [1, "rain"], "Go to stop 2 starts its first tune");
+eq(JSON.parse(await g.ev(`(lSave(true), localStorage.getItem("${LKEY}"))`)).tunes.seesaw.won, true, "progress is kept on the iPad");
+/* review */
+await g.ev(`(learn.tunes.seesaw.due = Date.now() - 1000, lscreen = "map", lr = null, renderLearn(), true)`);
+ok(/Review \(1\)/.test(await g.ev(`document.querySelector("#learnBody").textContent`)), "a tune that is due shows up for review; the ones just won wait until tomorrow");
+await g.click('[data-act="review"]');
+eq(await g.ev(`[lr.review, lr.tune.id]`), [true, "seesaw"], "Review plays the tunes that are due");
+await g.ev(`(toAnswer(), finishAnswer([60], "hum"), true)`);
+eq(await g.ev(`learn.tunes.seesaw.box`), 1, "a missed review goes back to the first box");
+/* songbook and Studio */
+await g.click('[data-act="map"]');
+await g.click('[data-act="book"]');
+eq(await g.ev(`document.querySelectorAll("#learnBody .page").length`), 3, "the songbook shows every tune won");
+eq(await g.ev(`document.querySelectorAll("#learnBody .page.gold").length`), 1, "gold ones look gold");
+await g.ev(`(learn.tunes.rain = {won:true, gold:false, wins:1, tries:1, box:1, due:0}, renderLearn(), true)`);
+await g.click('[data-act="studio"][data-id="rain"]');
+eq(await g.ev(`[studio.tab, beat().name, beat().scale, beat().melody.map((c, s) => c.length ? s + ":" + c[0] : null).filter(Boolean).join(" ")]`),
+   ["studio", "Rain, rain", 5, "0:67 2:67 4:64 8:69 10:67 12:64"], "Open in Studio makes a beat from the tune, two steps to a beat");
+eq(await g.ev(`tuneToBeat(tuneById("jacques")).scale`), 7, "a tune with fa or ti opens in a 7-note lane");
+eq(await g.ev(`tuneToBeat(tuneById("joy")).melody.filter(c => c.length).length`), 15, "a long tune gets one step a beat and still fits");
+if(AUDIO){
+  /* a hummed answer through the real recorder path */
+  await g.click('.tabs [data-tab="learn"]');
+  await g.ev(`(startRound("rain", false), toAnswer(), true)`);
+  await g.ev(`(async () => { ensureCtx(); lr.via = "hum"; lrec = {t0:1, heard:20, lastLoud:0}; cap.chunks = [__hum([[64,.5],[64,.5],[61,1],[66,.5],[64,.5],[61,1]], {sr:ctx.sampleRate})]; finishHum(); return true; })()`);
+  eq(await g.ev(`[lr.result.j.won, lr.result.via]`), [true, "hum"], "Rain, rain hummed in another key, through the recorder: won");
+}
+g.close();
+g = await boot(FILE, {storage: {[LKEY]: JSON.stringify({v:1, stop:9, maxStop:2, streak:{stop:2, n:7}, tunes:{rain:{won:true, gold:"yes", box:99, due:5}, fake:{won:true}}, extra:{keep:1}})}});
+eq(await g.ev(`[learn.stop, learn.maxStop, learn.streak.n, learn.tunes.rain.won, learn.tunes.rain.gold, learn.tunes.rain.box, "fake" in learn.tunes, learn.extra.keep]`),
+   [0, 2, 3, true, false, 6, false, 1], "saved progress is clamped, unknown tunes dropped, unknown fields kept");
+g.close();
+g = await boot(FILE, {storage: {[LKEY]: JSON.stringify({v:5, tunes:{}, future:1})}});
+await g.ev(`(learn.stop = 3, lSave(true), true)`);
+eq([await g.ev(`lReadOnly`), JSON.parse(await g.ev(`localStorage.getItem("${LKEY}")`)).future], [true, 1], "progress from a newer build is read-only");
 g.close();
 
 /* studio saved data */
