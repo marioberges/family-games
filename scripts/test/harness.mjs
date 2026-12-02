@@ -10,10 +10,14 @@ export function boot(file, {storage = null, verbose = false} = {}) {
      nothing is script-scoped either — a probe appended after the IIFE sees an
      empty room. Defining it right after the prologue works because a closure
      resolves its names when it is CALLED, by which time the whole body has run.
-     This is the only change the rig makes to the page. */
+     This is the only change the rig makes to the page.
+     Hoist predates the IIFE: its script is top level, so its names are global
+     lexical bindings that a probe anywhere can see. With no prologue, the probe
+     goes at the top of the game's own (last) <script>. */
   const anchor = html.indexOf('"use strict";');
-  if (anchor < 0) throw new Error("no strict-mode prologue to probe: " + file);
-  const at = anchor + '"use strict";'.length;
+  const open = html.lastIndexOf("<script>");
+  if (anchor < 0 && open < 0) throw new Error("nowhere to put the probe: " + file);
+  const at = anchor >= 0 ? anchor + '"use strict";'.length : open + "<script>".length;
   html = html.slice(0, at) +
     "\n/* test probe */ window.__ev = function(src){ return eval(src); };\n" +
     html.slice(at);
