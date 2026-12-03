@@ -765,6 +765,24 @@ g.close();
 const v3book = JSON.stringify({v: 3, doodles: [{id: "dh", name: "Hinged", strokes: D.stick, hinges: [[500, 620]], stars: 0, made: 1}]});
 g = await boot(FILE, {storage: {[BOOK_KEY]: v3book}});
 eq(await g.ev("[bookReadOnly, book[0].hinges]"), [false, [[500, 620]]], "a book from before muscles loads, its hinges plain");
+/* ---- The drawing card fits a short screen, Tinker or not ---- */
+g = await boot(FILE);
+if(await g.ev("(paused = true, openCard(), document.querySelector('#card .sheet').offsetHeight > 0)")){
+  // only where there's real layout (a browser): a short card, as on a laptop or an iPad mini on its side
+  await g.ev(`(() => { document.getElementById("card").style.height = "640px"; strokes = ${J(D.stick)}; sizePad(); syncCard(); })()`);
+  const fit = async () => g.ev(`(() => { const card = document.getElementById("card"), cs = getComputedStyle(card), sh = card.querySelector(".sheet");
+    return {w: sh.offsetWidth, over: sh.offsetHeight - (card.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)), pad: padPx}; })()`);
+  const before = await fit();
+  ok(before.over <= 1 && before.w > before.pad, "on a short screen the card fits, the pad shrinking inside a card that keeps its width: " + J(before));
+  await g.click("#tinkerBtn");
+  const during = await fit();
+  ok(during.over <= 1 && Math.abs(during.w - before.w) <= 1, "Tinker on: still fits, same width: " + J(during));
+  await g.ev("sizePad(); sizePad()");
+  await g.click("#tinkerBtn");
+  const after = await fit();
+  ok(after.over <= 1 && Math.abs(after.w - before.w) <= 1 && Math.abs(after.pad - before.pad) <= 1,
+     "Tinker off again: back to just how it was, not narrower and taller: " + J(after));
+}
 g.close();
 
 /* ---- Squiggle: making squiggles ---- */
