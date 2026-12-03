@@ -102,6 +102,11 @@ Two more things keep the Pencil from being interrupted (20 Nov 2026):
   (Not now, a colour, Undo…) is swallowed, and it can't focus the name field.
   Nothing on the card scrolls or zooms, so a resting hand can't start a
   gesture that cancels the pen.
+- **No page zoom anywhere.** The same zoom-lock block every game carries:
+  `touch-action: manipulation` on every element (no double-tap zoom), Safari's
+  gesture events cancelled (no pinch), text fields at 16px or more (no zoom on
+  focus). It never cancels a touch the Pencil is part of, so Scribble and the
+  pad behave as above.
 
 The finished doodle is cut out as a sticker: the strokes are painted into a
 grid, the outside is flood-filled, and whatever the flood can't reach is body
