@@ -138,7 +138,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
 .tool.lock[aria-pressed="true"] .open{display:none}
 @keyframes nudge{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .tool.nudge{animation:nudge .3s 2}
-.padwrap{position:relative;width:var(--pad);height:var(--pad);border-radius:18px;overflow:hidden;
+.padwrap{position:relative;width:var(--pad);height:var(--pad);border-radius:18px;overflow:hidden;align-self:center;
   background:#fff;box-shadow:inset 0 0 0 2px rgba(11,30,45,.08)}
 #pad{width:100%;height:100%;touch-action:none}
 #padHint{position:absolute;left:0;right:0;top:38%;margin:0;text-align:center;color:rgba(11,30,45,.38);
@@ -199,7 +199,8 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
 .tool.lock#tinkerBtn svg{width:18px;height:18px}
 #tinkerTools{display:none;align-items:center;gap:8px;flex:1 1 auto;min-width:0}
 #tinkerSay{display:none;flex:1 1 100%;order:9;font-size:15px;color:var(--soft);line-height:1.3;margin:0 2px}
-#card.tinker #tinkerSay{display:block}
+/* two lines kept for what Tinker says, so the card stays one height as the message changes */
+#card.tinker #tinkerSay{display:block;min-height:2.6em}
 .seg.tseg{align-self:auto;padding:3px}
 .seg.tseg button{padding:7px 12px;font-size:14px;white-space:nowrap}
 #card.tinker .tools .spacer{display:none}
@@ -2086,13 +2087,19 @@ function sizePad(){
   padPx = side;
   document.documentElement.style.setProperty("--pad", side + "px");
   // the tools may wrap onto a second row on a smaller screen: shrink the pad
-  // until the whole card fits, rather than guess the height of the controls
+  // until the whole card fits, rather than guess the height of the controls.
+  // The sheet keeps the width it had while the pad shrinks inside it: let it
+  // narrow too and the tools wrap onto more rows, which on a short iPad in
+  // landscape (Tinker, iPad mini) made the card taller, not shorter.
+  const sheet = $("card").querySelector(".sheet");
+  if(sheet) sheet.style.width = "";
   if(!short && cardOpen){
     try{
       const card = $("card"), cs = getComputedStyle(card);
       const room = card.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      if(sheet.offsetHeight > room) sheet.style.width = sheet.offsetWidth + "px";
       for(let i = 0; i < 3; i++){
-        const over = card.querySelector(".sheet").offsetHeight - room;
+        const over = sheet.offsetHeight - room;
         if(!(over > 0) || padPx <= 200) break;
         padPx = Math.max(200, padPx - Math.ceil(over));
         document.documentElement.style.setProperty("--pad", padPx + "px");
@@ -2786,7 +2793,9 @@ function setTinker(on){
   $("tinkerBtn").setAttribute("aria-pressed", String(tinkering));
   $("wipe").textContent = tinkering ? "No hinges" : "Start over";
   if(tinkering) syncTinker();
-  if(cardOpen){ redrawPad(); syncCard(); }
+  // Tinker's tools and its line of help make the card taller: fit the pad again
+  // (sizePad redraws it), or on a short screen the buttons fall off the bottom
+  if(cardOpen){ sizePad(); syncCard(); }
 }
 $("tinkerBtn").addEventListener("click", () => setTinker(!tinkering));
 function syncTinker(msg){
