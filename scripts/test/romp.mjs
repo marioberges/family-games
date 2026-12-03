@@ -181,7 +181,7 @@ eq(await g.ev("[book.length, book[0].name, chars.length, chars[0].bookId === boo
 await g.ev(`(() => { openCard(); strokes = ${J(D.dot)}; syncCard(); letItGo(); })()`);
 eq(await g.ev("[book.length, chars.length, chars[1].bookId]"), [1, 2, null], "an unnamed doodle romps but isn't kept");
 const bookSaved = JSON.parse(await g.ev("localStorage.getItem(BOOK_KEY)"));
-eq([bookSaved.v, bookSaved.doodles.length, bookSaved.doodles[0].name], [3, 1, "Bouncy Bob"], "the book is saved under its own key, with a version");
+eq([bookSaved.v, bookSaved.doodles.length, bookSaved.doodles[0].name], [4, 1, "Bouncy Bob"], "the book is saved under its own key, with a version");
 await g.ev("openBook()");
 eq(await g.ev("[...document.querySelectorAll('#shelf .dcard .dname')].map(n => n.textContent)"), ["Bouncy Bob"], "My doodles shows each kept doodle by name");
 await g.click("#shelf .dcard .drop");
@@ -231,7 +231,7 @@ eq(await g.ev("[book.length, book[0].name, book[0].stars, chars.length, chars[0]
    "the book and the world's link to it survive a restart");
 g.close();
 
-const newerBook = JSON.stringify({v: 4, doodles: JSON.parse(keptBook).doodles, extra: 1});
+const newerBook = JSON.stringify({v: 5, doodles: JSON.parse(keptBook).doodles, extra: 1});
 g = await boot(FILE, {storage: {[BOOK_KEY]: newerBook}});
 await g.ev(`(() => { paused = true; keepInBook(${J(D.dot)}, "New"); saveBook(); })()`);
 eq([await g.ev("bookReadOnly"), await g.ev("localStorage.getItem(BOOK_KEY)")], [true, newerBook],
@@ -244,7 +244,7 @@ await g.ev("paused = true; goTo('burrow')");
 await g.ev(`(() => { for(const c of chars.slice()) removeChar(c);
   spawn(${J(D.ball)}); spawn(${J(D.stick)}); spawn(${J(D.worm)}); chars[1].stars = 3; save(); })()`);
 const saved = JSON.parse(await g.ev("localStorage.getItem(KEY)"));
-eq([saved.v, saved.layout, saved.chars.length], [4, "burrow", 3], "the world is saved with a version, the place and everyone in it");
+eq([saved.v, saved.layout, saved.chars.length], [5, "burrow", 3], "the world is saved with a version, the place and everyone in it");
 ok(saved.chars.every(c => Array.isArray(c.strokes) && Number.isFinite(c.x) && Number.isFinite(c.y)), "each character keeps its strokes and where it was");
 ok(JSON.stringify(saved).length < 60000, "three characters fit easily in storage: " + JSON.stringify(saved).length + " bytes");
 await g.ev(`(() => { for(let i = 0; i < 14; i++) spawn(${J(D.dot)}); })()`);
@@ -262,10 +262,10 @@ const v1 = JSON.stringify({...saved, v: 1});
 g = await boot(FILE, {storage: {[KEY]: v1}});
 eq(await g.ev("[readOnly, chars.length]"), [false, 3], "a world saved by the first build (v1) loads");
 await g.ev("paused = true; save()");
-eq(JSON.parse(await g.ev("localStorage.getItem(KEY)")).v, 4, "and is saved back as the current version (v4)");
+eq(JSON.parse(await g.ev("localStorage.getItem(KEY)")).v, 5, "and is saved back as the current version (v5)");
 g.close();
 
-const newer = JSON.stringify({...saved, v: 5, future: true});
+const newer = JSON.stringify({...saved, v: 6, future: true});
 g = await boot(FILE, {storage: {[KEY]: newer}});
 eq(quiet(g.errors), [], "boots from a newer build's data without error");
 eq(await g.ev("readOnly"), true, "data from a newer build makes this one read-only");
@@ -397,7 +397,7 @@ eq(await g.ev(`(() => { const plain = makeChar(${J([stroke(ring(500, 500, 200, 2
   const m = [plain.body.getMass(), chars[0].body.getMass()]; world.destroyBody(plain.body); return m[1] > m[0] * 2; })()`),
    true, "filled ink has weight: the filled doodle is heavier than the empty one");
 const sunnyBook = await g.ev("localStorage.getItem(BOOK_KEY)"), sunnyWorld = await g.ev("localStorage.getItem(KEY)");
-eq([JSON.parse(sunnyBook).v, JSON.parse(sunnyWorld).v], [3, 4], "with fills, the book and the world are saved at their current versions");
+eq([JSON.parse(sunnyBook).v, JSON.parse(sunnyWorld).v], [4, 5], "with fills, the book and the world are saved at their current versions");
 eq(await g.ev("validStrokes([{c: 1, f: [1, 2]}]) || validStrokes([{c: 1, f: [1, 2, 3.5]}]) || validStrokes([{c: 1, f: [1, 2, 900]}])"), false,
    "a broken fill isn't let in");
 g.close();
@@ -407,8 +407,8 @@ g.close();
 const v1book = JSON.stringify({v: 1, doodles: [{id: "dold", name: "Old", strokes: D.ball, stars: 2, made: 1}]});
 g = await boot(FILE, {storage: {[BOOK_KEY]: v1book}});
 await g.ev("paused = true; saveBook()");
-eq([await g.ev("[bookReadOnly, book[0].name, book[0].hinges]"), JSON.parse(await g.ev("localStorage.getItem(BOOK_KEY)")).v], [[false, "Old", []], 3],
-   "a book from before fills and hinges loads, every page given an empty list of hinges, and is saved back as v3");
+eq([await g.ev("[bookReadOnly, book[0].name, book[0].hinges]"), JSON.parse(await g.ev("localStorage.getItem(BOOK_KEY)")).v], [[false, "Old", []], 4],
+   "a book from before fills and hinges loads, every page given an empty list of hinges, and is saved back as v4");
 await g.ev("openSqShelf(); openSquiggle()");
 const sqFill = await g.ev(`(() => { const b = sqBase; strokes = []; setFill(true); pickColor(2);
   const before = strokes.length;
@@ -649,7 +649,7 @@ eq(await g.ev("[chars[chars.length - 1].stars, book[0].stars]"), [1, 1], "it's o
 await g.ev("chars[chars.length - 1].held = false; save()");
 const legsBook = await g.ev("localStorage.getItem(BOOK_KEY)"), legsWorld = await g.ev("localStorage.getItem(KEY)");
 eq([JSON.parse(legsBook).v, JSON.parse(legsBook).doodles[0].hinges, JSON.parse(legsWorld).v, JSON.parse(legsWorld).chars.pop().hinges],
-   [3, [[500, 620]], 4, [[500, 620]]], "hinges are saved beside the lines, in the book (v3) and the world (v4)");
+   [4, [[500, 620]], 5, [[500, 620]]], "hinges are saved beside the lines, in the book (v4) and the world (v5)");
 await g.ev("openBook()");
 await g.click("#shelf .dcard .edit");
 eq(await g.ev("[cardOpen, hinges, tinkering]"), [true, [[500, 620]], false], "'Change' on a kept doodle brings its hinges, ready to Tinker");
@@ -673,6 +673,97 @@ g = await boot(FILE, {storage: {[KEY]: oldWorld}});
 eq(await g.ev("[readOnly, chars.every(c => !c.parts && Array.isArray(c.hinges) && !c.hinges.length)]"), [false, true], "a world from before hinges loads, nobody in parts");
 g.close();
 
+/* ---- Tinker: springy ink and muscle hinges ---- */
+g = await boot(FILE);
+await g.ev("paused = true; goTo('burrow')");
+const SPR = await g.ev("SPRING_INK");
+const BODY = [stroke([...line(380, 300, 620, 300), ...line(620, 300, 620, 480), ...line(620, 480, 380, 480), ...line(380, 480, 380, 300)])];
+const POGO = BODY.concat([stroke(line(500, 480, 500, 760, 20), SPR)]);
+const NECK = [stroke(ring(500, 180, 70)), stroke(line(500, 250, 500, 420, 14), SPR), stroke([...line(400, 420, 600, 420), ...line(600, 420, 600, 600), ...line(600, 600, 400, 600), ...line(400, 600, 400, 420)])];
+const sr = async strokes => g.ev(`(() => { const r = rigParts(analyse(${J(strokes)}), [], ${J(strokes)});
+  return r.parts ? {n: r.parts.length, springs: r.joints.filter(j => j.kind === "spring").length, hinges: r.joints.filter(j => j.kind === "hinge").length,
+    mainBig: r.parts[0].cells.length === Math.max(...r.parts.map(p => p.cells.length))} : null; })()`);
+const pogo = await sr(POGO);
+ok(pogo && pogo.n >= 4 && pogo.springs >= pogo.n - 1 && pogo.hinges === 0 && pogo.mainBig,
+   "a box on a springy leg: the box, and the leg as a chain of springy segments, welded softly: " + J(pogo));
+const neck = await sr(NECK);
+ok(neck && neck.n >= 4 && neck.springs >= 3, "a head on a springy neck stays its own part, held on by the spring: " + J(neck));
+eq(await sr(BODY), null, "no springy ink and no hinges: one body");
+eq(await g.ev(`(() => { const r = rigParts(analyse(${J(NECK)}), [], ${J(NECK)}); const p0 = r.parts[0];
+  return p0.cy > 400; })()`), true, "the main part is the body, not the head");
+const bounce = await g.ev(`(() => { for(const c of chars.slice()) removeChar(c);
+  const c = spawn(${J(POGO)}); c.held = true; placeChar(c, 500, 500, 0);
+  let bend = 0, maxSeg = 0;
+  for(let i = 0; i < 120; i++){ tick(STEP);
+    for(const b of c.parts.slice(1)) bend = Math.max(bend, Math.abs(normAngle(b.getAngle() - c.body.getAngle()))); }
+  let welds = 0; for(let j = world.getJointList(); j; j = j.getNext()) if(j.getType() === "weld-joint") welds++;
+  return {bend, welds, parts: c.parts.length}; })()`);
+ok(bounce.welds >= bounce.parts - 1 && bounce.bend > .03, "dropped on its springy leg, the leg bends as it lands: " + J({...bounce, bend: +bounce.bend.toFixed(3)}));
+const pogoLife = await g.ev(`(() => { const c = chars[0]; c.held = false;
+  for(let i = 0; i < 60 * 10; i++) tick(STEP);
+  let gap = 0; for(let j = world.getJointList(); j; j = j.getNext()){ const a = j.getAnchorA(), b = j.getAnchorB(); gap = Math.max(gap, toU(Math.hypot(a.x - b.x, a.y - b.y))); }
+  return {inWorld: c.parts.every(b => { const p = b.getPosition(); return isFinite(p.x) && toU(p.y) < H && toU(p.x) > 0 && toU(p.x) < W; }), gap}; })()`);
+ok(pogoLife.inWorld && pogoLife.gap < 25, "after 10 s it's still in one piece, springs and all: worst stretch " + pogoLife.gap.toFixed(1) + " units");
+
+/* the Tinker tools */
+await g.ev(`(() => { for(const c of chars.slice()) removeChar(c); openCard(); strokes = ${J(D.stick)}; syncCard(); })()`);
+await g.click("#tinkerBtn");
+eq(await g.ev("[tinkerTool, [...document.querySelectorAll('[data-tt]')].map(b => b.textContent)]"), ["hinge", ["Hinge", "Muscle", "Springy ink"]],
+   "Tinker offers Hinge, Muscle and Springy ink; Hinge to start with");
+await g.ev("document.querySelector('[data-tt=muscle]').click()");
+await g.ev(tap(1, 465, 720));
+eq(await g.ev("[hinges, tinkerRig.ok[0]]"), [[[465, 720, 1]], true], "with Muscle picked, a tap pins a muscle hinge");
+await g.ev("document.querySelector('[data-tt=hinge]').click()");
+await g.ev(tap(2, 535, 720));
+eq(await g.ev("hinges"), [[465, 720, 1], [535, 720]], "with Hinge picked, a plain one");
+await g.ev("document.querySelector('[data-tt=muscle]').click()");
+await g.ev(tap(3, 535, 720));
+eq(await g.ev("hinges"), [[465, 720, 1], [535, 720, 1]], "Muscle on a plain hinge gives it a muscle");
+await g.ev(tap(4, 535, 720));
+eq(await g.ev("hinges"), [[465, 720, 1]], "and on a muscle takes it out");
+await g.click("#undo");
+eq(await g.ev("hinges"), [[465, 720, 1], [535, 720, 1]], "Undo puts it back");
+await g.ev("document.querySelector('[data-tt=spring]').click()");
+await g.ev(drag(5, "pen", [[500, 250], [600, 200], [700, 180]]));
+eq(await g.ev("[strokes.length, strokes[strokes.length - 1].c === SPRING_INK, hinges.length]"), [7, true, 2], "Springy ink draws a springy line, and pins nothing");
+eq(await g.ev("[...document.querySelectorAll('#swatches .sw, #palGrid .sw')].some(b => +b.dataset.i === SPRING_INK)"), false, "springy ink is only in Tinker, never a plain pen");
+await g.click("#undo");
+await g.ev("document.querySelector('[data-tt=hinge]').click()");
+await g.ev("startWiggle()");
+const flexed = await g.ev(`(() => { const sp = []; for(let i = 0; i < 40; i++){ wiggleStep(STEP); if(i === 2) sp.push(...wiggle.c.muscles.map(m => m.joint.getMotorSpeed())); }
+  return sp; })()`);
+ok(flexed.length === 2 && flexed[0] * flexed[1] < 0, "in the wiggle, the two muscles flex, pulling opposite ways: " + J(flexed));
+await g.ev("stopWiggle(); document.getElementById('nameIn').value = 'Walker'");
+await g.click("#done");
+const walker = await g.ev(`(() => { const c = chars[chars.length - 1];
+  return {muscles: c.muscles.map(m => m.sign), speeds: c.muscles.map(m => m.joint.getMotorSpeed())}; })()`);
+eq(walker, {muscles: [1, -1], speeds: [0, 0]}, "in Romp, two muscles that take turns, resting until a hop");
+const hop = await g.ev(`(() => { const c = chars[chars.length - 1]; placeChar(c, 400, 760, 0);
+  for(let i = 0; i < 30; i++) tick(STEP);
+  jump(c, 3, 0); const a = c.muscles.map(m => m.joint.getMotorSpeed());
+  jump(c, 3, 0); const b = c.muscles.map(m => m.joint.getMotorSpeed());
+  for(let i = 0; i < 40; i++){ c.hopT = 9; tick(STEP); }
+  const rest = c.muscles.map(m => m.joint.getMotorSpeed());
+  return {a, b, rest}; })()`);
+ok(hop.a[0] * hop.a[1] < 0 && hop.a[0] === -hop.b[0] && hop.rest.every(v => v === 0),
+   "every hop flexes them, each the other way from last time, then they relax: " + J(hop));
+const strides = await g.ev(`(() => { const c = chars[chars.length - 1]; let lo = 9, hi = -9;
+  for(let i = 0; i < 60 * 6; i++){ c.mood = {kind: "wander", t: 9}; tick(STEP);
+    const r = normAngle(c.parts[1].getAngle() - c.body.getAngle()); lo = Math.min(lo, r); hi = Math.max(hi, r); }
+  return hi - lo; })()`);
+ok(strides > .8, "walking about, a leg swings through " + strides.toFixed(2) + " rad");
+await g.ev("save()");
+const walkBook = await g.ev("localStorage.getItem(BOOK_KEY)"), walkWorld = await g.ev("localStorage.getItem(KEY)");
+eq([JSON.parse(walkBook).v, JSON.parse(walkBook).doodles[0].hinges, JSON.parse(walkWorld).v], [4, [[465, 720, 1], [535, 720, 1]], 5],
+   "muscles are saved with their hinges: book v4, world v5");
+g.close();
+g = await boot(FILE, {storage: {[BOOK_KEY]: walkBook, [KEY]: walkWorld}});
+eq(quiet(g.errors), [], "boots with muscles and springs without error");
+eq(await g.ev("[book[0].hinges, chars.find(c => c.muscles && c.muscles.length).muscles.length]"), [[[465, 720, 1], [535, 720, 1]], 2], "and they come back after a restart");
+g.close();
+const v3book = JSON.stringify({v: 3, doodles: [{id: "dh", name: "Hinged", strokes: D.stick, hinges: [[500, 620]], stars: 0, made: 1}]});
+g = await boot(FILE, {storage: {[BOOK_KEY]: v3book}});
+eq(await g.ev("[bookReadOnly, book[0].hinges]"), [false, [[500, 620]]], "a book from before muscles loads, its hinges plain");
 /* ---- The drawing card fits a short screen, Tinker or not ---- */
 g = await boot(FILE);
 if(await g.ev("(paused = true, openCard(), document.querySelector('#card .sheet').offsetHeight > 0)")){

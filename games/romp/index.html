@@ -197,11 +197,15 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
 /* Tinker: the same card, with hinge tools in place of the pens */
 #card.sq #tinkerBtn{display:none}
 .tool.lock#tinkerBtn svg{width:18px;height:18px}
-#tinkerTools{display:none;align-items:center;gap:8px;flex:1 1 300px;min-width:0}
+#tinkerTools{display:none;align-items:center;gap:8px;flex:1 1 auto;min-width:0}
+#tinkerSay{display:none;flex:1 1 100%;order:9;font-size:15px;color:var(--soft);line-height:1.3;margin:0 2px}
+/* two lines kept for what Tinker says, so the card stays one height as the message changes */
+#card.tinker #tinkerSay{display:block;min-height:2.6em}
+.seg.tseg{align-self:auto;padding:3px}
+.seg.tseg button{padding:7px 12px;font-size:14px;white-space:nowrap}
 #card.tinker .tools .spacer{display:none}
 #card.tinker #tinkerTools{display:flex}
 #card.tinker .swatches, #card.tinker #moreBtn, #card.tinker #eraser, #card.tinker #fillBtn{display:none}
-.tinkerSay{flex:1;min-width:0;font-size:15px;color:var(--soft);line-height:1.3;min-height:2.6em}   /* two lines kept, so the card stays one height as the message changes */
 #card.tinker .padwrap{box-shadow:inset 0 0 0 3px var(--gold)}
 #sqNew.armed{background:#D7263D;color:#fff}
 .sqhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -292,7 +296,10 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
       <button class="sw more" id="moreBtn" aria-label="More colours" aria-pressed="false" aria-expanded="false"></button>
       <button class="tool" id="eraser" aria-pressed="false">Eraser</button>
       <button class="tool" id="fillBtn" aria-pressed="false">Fill</button>
-      <div id="tinkerTools"><span class="tinkerSay" id="tinkerSay"></span><button class="tool" id="wiggleBtn" disabled>Wiggle</button></div>
+      <div id="tinkerTools"><div class="seg tseg" role="group" aria-label="Tinker tools">
+          <button data-tt="hinge" aria-pressed="true">Hinge</button><button data-tt="muscle" aria-pressed="false">Muscle</button><button data-tt="spring" aria-pressed="false">Springy ink</button></div>
+        <button class="tool" id="wiggleBtn" disabled>Wiggle</button></div>
+      <p id="tinkerSay"></p>
       <div class="spacer"></div>
       <button class="tool" id="undo" disabled>Undo</button>
       <button class="tool" id="wipe" disabled>Start over</button>
@@ -393,9 +400,9 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
    =================================================================== */
 
 const KEY = "romp:world:v1";   // never changes; `v` inside the blob does
-const DATA_V = 4;              // v2: a character may point at its page in the book; v3: drawings may hold fills; v4: hinges
+const DATA_V = 5;              // v2: a character may point at its page in the book; v3: drawings may hold fills; v4: hinges; v5: muscles, springy ink
 const BOOK_KEY = "romp:book:v1";  // the doodles a family keeps, apart from any one world
-const BOOK_V = 3;              // v2: drawings may hold fills; v3: `hinges` beside the lines (Tinker)
+const BOOK_V = 4;              // v2: drawings may hold fills; v3: `hinges` beside the lines (Tinker); v4: muscle hinges, springy ink
 const MAX_BOOK = 60;
 const W = 1600, H = 1000;
 const PPM = 50;
@@ -423,6 +430,10 @@ const MORE = [
 ];
 const MORE_FROM = COLORS.length;
 COLORS.push(...MORE);
+/* Springy ink (Tinker only): lines that flex and bounce. Drawn with a dashed
+   white middle, so it reads as something other than a colour. */
+const SPRING_INK = COLORS.length;
+COLORS.push("#12B886");
 const colorOf = i => COLORS[i] || COLORS[0];
 const SQ_KEY = "romp:squiggle:v1";   // Squiggle's gallery; never changes, `v` inside does
 const SQ_V = 3;      // v2: `by`, who made the squiggle (null: the game); v3: drawings may hold fills
@@ -719,15 +730,28 @@ function analyse(strokes){
    revolute joint. A dot with nothing to swing does nothing. The biggest piece
    is the character's main part; it carries the brain. A doodle with no hinge
    that works stays one body, exactly as before.
-   `hinges`: [[x, y], ...] in pad units, saved beside the lines.
+   `hinges`: [[x, y], ...] in pad units, saved beside the lines; [x, y, 1] is
+   a muscle hinge, which flexes by itself on every hop.
+   Springy ink is lines that flex: each springy line becomes a chain of short
+   segments held to each other, and to whatever they touch, by soft welds.
    ================================================================= */
 const MAX_HINGES = 4;          // more than this and a doodle is too floppy to control
 const MIN_PART = 10;           // mask cells: anything smaller just stays with its neighbour
 const HINGE_SWING = 1.1;       // radians a part may swing either way from how it was drawn
+const SPRING_SEG = 72;         // pad units along a springy line per segment
+const SPRING_HZ = 6, SPRING_DAMP = .35;     // how soft a springy weld is
+/* A soft weld's stiffness comes from the turning inertia of what it joins, and
+   a springy segment is small and light, so on its own it would fold under a
+   head. Each segment is given turning inertia in proportion to the whole
+   character (mass x size^2 x this), which stiffens it without changing its
+   weight or balance. */
+const SPRING_STIFF = .012;
+const MUSCLE_SPEED = 7;        // rad/s a muscle hinge swings at when it flexes
 
 function cleanHinges(h){
   return Array.isArray(h) ? h.filter(q => Array.isArray(q) && q.length >= 2 && Number.isFinite(q[0]) && Number.isFinite(q[1]) &&
-    q[0] >= 0 && q[0] <= PAD && q[1] >= 0 && q[1] <= PAD).slice(0, MAX_HINGES).map(q => [Math.round(q[0]), Math.round(q[1])]) : [];
+    q[0] >= 0 && q[0] <= PAD && q[1] >= 0 && q[1] <= PAD).slice(0, MAX_HINGES)
+    .map(q => q[2] === 1 ? [Math.round(q[0]), Math.round(q[1]), 1] : [Math.round(q[0]), Math.round(q[1])]) : [];
 }
 
 /* The pieces of the mask once some discs are cut out of it (4-connected). */
@@ -754,11 +778,14 @@ const HINGE_CORE = 18;                 // the round middle of a joint, drawn by 
 
 /* → {ok: [does each hinge work?], parts: null | [{cx, cy, hull, cells}],
    joints: [{a, b, x, y}], owner: one part per mask cell (for weight)} */
-function rigParts(shape, hinges){
-  const ok = (hinges || []).map(() => false);
-  if(!hinges || !hinges.length) return {ok, parts: null};
+function rigParts(shape, hinges, strokes){
+  hinges = hinges || [];
+  const ok = hinges.map(() => false);
+  const springy = (strokes || []).filter(st => !isFill(st) && st.c === SPRING_INK);
+  if(!hinges.length && !springy.length) return {ok, parts: null};
   const {grid, gw, gh, gx, gy} = shape.mask, N = gw * gh;
   const cx = i => gx + (i + .5) * CELL, cy = j => gy + (j + .5) * CELL;
+  const nb = k => { const i = k % gw; return [i > 0 ? k - 1 : -1, i < gw - 1 ? k + 1 : -1, k - gw, k + gw]; };
   const disc = (cut, h, r) => {
     const [hx, hy] = hinges[h];
     const i0 = Math.max(0, Math.floor((hx - r - gx) / CELL)), i1 = Math.min(gw - 1, Math.floor((hx + r - gx) / CELL));
@@ -768,14 +795,59 @@ function rigParts(shape, hinges){
       if(grid[k] && cut[k] < 0 && Math.hypot(cx(i) - hx, cy(j) - hy) <= r) cut[k] = h;
     }
   };
-  const touching = (comp, sizes, h, r) => {
+  // springy cells: the springy lines and their sticker border
+  const spr = new Uint8Array(N);
+  if(springy.length){
+    // a little wider than the sticker border, so no sliver of rigid border runs
+    // alongside a springy line and holds its two ends together
+    rasterize(spr, gw, gh, gx, gy, springy, STICKER + CELL * .5);
+    for(let k = 0; k < N; k++) if(!grid[k]) spr[k] = 0;
+  }
+  // nodes: rigid pieces (the shape with discs and springy cells cut out), and
+  // the segments of each springy line
+  const buildNodes = cut => {
+    const node = new Int32Array(N).fill(-1), info = [];
+    const rigidGrid = new Uint8Array(N);
+    for(let k = 0; k < N; k++) rigidGrid[k] = grid[k] && !spr[k] ? 1 : 0;
+    const {comp, sizes} = piecesOf(rigidGrid, gw, gh, cut);
+    for(let k = 0; k < N; k++) if(comp[k] >= 0) node[k] = comp[k];
+    sizes.forEach(n => info.push({kind: "rigid", n}));
+    if(springy.length){
+      const sGrid = new Uint8Array(N);
+      for(let k = 0; k < N; k++) sGrid[k] = spr[k] && cut[k] < 0 ? 1 : 0;
+      const sp = piecesOf(sGrid, gw, gh, new Int8Array(N).fill(-1));
+      // along each springy line: distance from one end, in steps of SPRING_SEG
+      for(let id = 0; id < sp.sizes.length; id++){
+        let start = -1;
+        for(let k = 0; k < N; k++) if(sp.comp[k] === id){ start = k; break; }
+        const far = from => {
+          const d = new Int32Array(N).fill(-1); let q = [from], last = from; d[from] = 0;
+          while(q.length){ const nx = []; for(const k of q){ last = k; for(const m of nb(k)){ if(m < 0 || m >= N || sp.comp[m] !== id || d[m] >= 0) continue; d[m] = d[k] + 1; nx.push(m); } } q = nx; }
+          return {d, last};
+        };
+        const end = far(start).last, {d} = far(end);
+        // bins along the line, each bin split into its connected bits
+        const bin = new Int32Array(N).fill(-1);
+        for(let k = 0; k < N; k++) if(sp.comp[k] === id) bin[k] = Math.floor(d[k] * CELL / SPRING_SEG);
+        for(let k0 = 0; k0 < N; k0++){
+          if(bin[k0] < 0 || node[k0] >= 0) continue;
+          const nid = info.length, st = [k0]; node[k0] = nid; let n = 0;
+          while(st.length){ const k = st.pop(); n++; for(const m of nb(k)){ if(m < 0 || m >= N || bin[m] !== bin[k0] || node[m] >= 0) continue; node[m] = nid; st.push(m); } }
+          info.push({kind: "spring", n});
+        }
+      }
+    }
+    return {node, info};
+  };
+  const touching = (node, h, r) => {
     const [hx, hy] = hinges[h], set = new Set();
     for(let k = 0; k < N; k++){
-      if(comp[k] < 0) continue;
-      if(Math.hypot(cx(k % gw) - hx, cy((k / gw) | 0) - hy) <= r + CELL * 1.5) set.add(comp[k]);
+      if(node[k] < 0) continue;
+      if(Math.hypot(cx(k % gw) - hx, cy((k / gw) | 0) - hy) <= r + CELL * 1.5) set.add(node[k]);
     }
     return set;
   };
+  const isBig = (info, id) => info[id].kind === "spring" ? info[id].n >= 3 : info[id].n >= MIN_PART;
   // each hinge on its own: which disc parts the most pieces? (two legs drawn
   // from one hip stay touching for a while below it, so they need a bigger one)
   const radius = hinges.map((_, h) => {
@@ -783,84 +855,120 @@ function rigParts(shape, hinges){
     for(const r of HINGE_CUTS){
       const cut = new Int8Array(N).fill(-1);
       disc(cut, h, r);
-      const {comp, sizes} = piecesOf(grid, gw, gh, cut);
-      const n = [...touching(comp, sizes, h, r)].filter(id => sizes[id] >= MIN_PART).length;
+      const {node, info} = buildNodes(cut);
+      const n = [...touching(node, h, r)].filter(id => isBig(info, id)).length;
       if(n > most){ most = n; best = r; }
     }
     return best;
   });
   const cut = new Int8Array(N).fill(-1);
   hinges.forEach((_, h) => disc(cut, h, radius[h]));
-  const {comp, sizes} = piecesOf(grid, gw, gh, cut);
-  if(!sizes.length) return {ok, parts: null};
-  const touch = hinges.map((_, h) => touching(comp, sizes, h, radius[h]));
-  const big = id => sizes[id] >= MIN_PART;
+  const {node, info} = buildNodes(cut);
+  if(!info.length) return {ok, parts: null};
+  const big = id => isBig(info, id);
+  const touch = hinges.map((_, h) => touching(node, h, radius[h]));
   hinges.forEach((_, h) => { ok[h] = [...touch[h]].filter(big).length >= 2; });
-  if(!ok.some(Boolean)) return {ok, parts: null};
+  // springy welds: wherever a spring segment meets another node
+  const links = new Map();
+  for(let k = 0; k < N; k++){
+    const a = node[k];
+    if(a < 0) continue;
+    for(const m of [k % gw < gw - 1 ? k + 1 : -1, k + gw]){
+      if(m < 0 || m >= N) continue;
+      const b = node[m];
+      if(b < 0 || b === a || (info[a].kind !== "spring" && info[b].kind !== "spring")) continue;
+      if(!big(a) || !big(b)) continue;
+      const key = Math.min(a, b) + ":" + Math.max(a, b);
+      let L = links.get(key);
+      if(!L){ L = {a: Math.min(a, b), b: Math.max(a, b), x: 0, y: 0, n: 0}; links.set(key, L); }
+      L.x += (cx(k % gw) + cx(m % gw)) / 2; L.y += (cy((k / gw) | 0) + cy((m / gw) | 0)) / 2; L.n++;
+    }
+  }
+  const springs = [...links.values()].map(L => ({a: L.a, b: L.b, x: L.x / L.n, y: L.y / L.n, used: false}));
+  const springNodes = info.filter((q, id) => q.kind === "spring" && big(id)).length;
+  if(!ok.some(Boolean) && !springNodes) return {ok, parts: null};
 
-  // grow the parts out from the main piece, one working hinge at a time. The
-  // main piece is the one most hinges hold on to (a stick figure's middle,
-  // not its head), then the biggest: it carries the brain and stands up.
-  const holds = sizes.map((_, id) => hinges.filter((_, h) => ok[h] && touch[h].has(id)).length);
-  let main = 0;
-  sizes.forEach((n, id) => { if(holds[id] > holds[main] || (holds[id] === holds[main] && n > sizes[main])) main = id; });
-  const ownerOf = new Int32Array(sizes.length).fill(-1);
-  ownerOf[main] = 0;
-  let nParts = 1;
-  const joints = [], used = hinges.map(() => false), anchorOf = hinges.map(() => -1);
-  for(let guard = 0; guard < 20; guard++){
-    let progress = false;
-    hinges.forEach((hp, h) => {
-      if(!ok[h] || used[h]) return;
-      const adj = [...touch[h]].filter(big).sort((a, b) => sizes[b] - sizes[a]);
-      const placed = adj.filter(id => ownerOf[id] >= 0);
-      if(!placed.length) return;
-      const a = ownerOf[placed[0]];
-      for(const id of adj){
-        if(ownerOf[id] >= 0) continue;
-        ownerOf[id] = nParts;
-        joints.push({a, b: nParts, x: hp[0], y: hp[1]});
-        nParts++;
+  // grow the parts out from the main piece: through working hinges (a
+  // revolute joint each) and springy welds. The main piece is the one most
+  // hinges hold on to (a stick figure's middle, not its head), then a rigid
+  // piece over a springy one, then the biggest: it carries the brain.
+  const holds = info.map((_, id) => hinges.filter((_, h) => ok[h] && touch[h].has(id)).length);
+  let main = -1;
+  info.forEach((q, id) => {
+    if(!big(id)) return;
+    const better = main < 0 || holds[id] > holds[main] ||
+      (holds[id] === holds[main] && (q.kind === "rigid") > (info[main].kind === "rigid")) ||
+      (holds[id] === holds[main] && q.kind === info[main].kind && q.n > info[main].n);
+    if(better) main = id;
+  });
+  if(main < 0) return {ok, parts: null};
+  const ownerOf = new Int32Array(info.length).fill(-1);
+  const joints = [], usedH = hinges.map(() => false), anchorOf = hinges.map(() => -1);
+  let nParts = 0;
+  const grow = start => {
+    const queue = [start];
+    while(queue.length){
+      const n = queue.shift(), mine = ownerOf[n];
+      hinges.forEach((hp, h) => {
+        if(!ok[h] || usedH[h] || !touch[h].has(n)) return;
+        usedH[h] = true; anchorOf[h] = mine;
+        for(const m of [...touch[h]].filter(big).sort((a, b) => info[b].n - info[a].n)){
+          if(ownerOf[m] >= 0) continue;
+          ownerOf[m] = nParts++; kindOf.push(info[m].kind);
+          joints.push({kind: "hinge", a: mine, b: ownerOf[m], x: hp[0], y: hp[1], muscle: hp[2] === 1});
+          queue.push(m);
+        }
+      });
+      for(const S of springs){
+        if(S.used || (S.a !== n && S.b !== n)) continue;
+        const m = S.a === n ? S.b : S.a;
+        S.used = true;
+        if(ownerOf[m] < 0){
+          ownerOf[m] = nParts++; kindOf.push(info[m].kind);
+          joints.push({kind: "spring", a: mine, b: ownerOf[m], x: S.x, y: S.y});
+          queue.push(m);
+        } else if(ownerOf[m] !== mine) joints.push({kind: "spring", a: mine, b: ownerOf[m], x: S.x, y: S.y});   // a springy loop closes
       }
-      used[h] = true; anchorOf[h] = a; progress = true;
-    });
-    if(progress) continue;
-    // pieces hinged to each other but to nothing placed yet: the biggest joins the main part
+    }
+  };
+  const kindOf = [];
+  ownerOf[main] = nParts++; kindOf.push(info[main].kind);
+  grow(main);
+  // anything hinged or sprung to each other but not to the main piece: the
+  // biggest of it joins the main part, and grows from there
+  for(let guard = 0; guard < 40; guard++){
     let pick = -1;
-    hinges.forEach((_, h) => {
-      if(!ok[h] || used[h]) return;
-      for(const id of touch[h]) if(big(id) && ownerOf[id] < 0 && (pick < 0 || sizes[id] > sizes[pick])) pick = id;
-    });
+    const linked = id => hinges.some((_, h) => ok[h] && !usedH[h] && touch[h].has(id)) || springs.some(S => !S.used && (S.a === id || S.b === id));
+    info.forEach((q, id) => { if(big(id) && ownerOf[id] < 0 && linked(id) && (pick < 0 || q.n > info[pick].n)) pick = id; });
     if(pick < 0) break;
     ownerOf[pick] = 0;
+    grow(pick);
   }
-  // cells → parts. Pieces go to their part; the cut-out discs are shared out
-  // to the nearest piece; whatever's left over (crumbs, eyes inside a head)
-  // goes with the part it sits against.
+  // cells → parts. Pieces go to their part; the cut-out discs (and any
+  // crumbs, or eyes inside a head) go with the nearest part.
   const owner = new Int8Array(N).fill(-1);
   let queue = [];
   for(let k = 0; k < N; k++){
-    if(comp[k] >= 0 && ownerOf[comp[k]] >= 0){ owner[k] = ownerOf[comp[k]]; queue.push(k); }
+    const id = node[k];
+    if(id >= 0 && big(id)){ owner[k] = ownerOf[id] >= 0 ? ownerOf[id] : 0; queue.push(k); }
   }
   while(queue.length){
     const next = [];
-    for(const k of queue){
-      const i = k % gw;
-      for(const q of [i > 0 ? k - 1 : -1, i < gw - 1 ? k + 1 : -1, k - gw, k + gw]){
-        if(q < 0 || q >= N || !grid[q] || owner[q] >= 0) continue;
-        owner[q] = owner[k]; next.push(q);
-      }
+    for(const k of queue) for(const q of nb(k)){
+      if(q < 0 || q >= N || !grid[q] || owner[q] >= 0) continue;
+      owner[q] = owner[k]; next.push(q);
     }
     queue = next;
   }
   for(let k = 0; k < N; k++) if(grid[k] && owner[k] < 0) owner[k] = 0;
   const cells = Array.from({length: nParts}, () => []), core = Array.from({length: nParts}, () => []);
   for(let k = 0; k < N; k++) if(grid[k]) cells[owner[k]].push(k);
-  // the round middle of each working joint belongs to every part on it, so a
-  // swinging part turns about a whole, round joint
+  // the round middle of each joint belongs to every part on it, so a part
+  // turns about a whole, round joint (springy ones bend about a smaller one)
   for(const J of joints){
+    const r = J.kind === "hinge" ? HINGE_CORE : 12;
     for(let k = 0; k < N; k++){
-      if(!grid[k] || Math.hypot(cx(k % gw) - J.x, cy((k / gw) | 0) - J.y) > HINGE_CORE) continue;
+      if(!grid[k] || Math.hypot(cx(k % gw) - J.x, cy((k / gw) | 0) - J.y) > r) continue;
       for(const p of [J.a, J.b]) if(owner[k] !== p) core[p].push(k);
     }
   }
@@ -873,8 +981,9 @@ function rigParts(shape, hinges){
     let hull = simplify(convexHull(pts), MAX_HULL);
     const [pcx, pcy] = polyCentroid(hull);
     hull = hull.map(q => [q[0] - pcx, q[1] - pcy]);
-    return {cx: pcx, cy: pcy, hull, cells: all};
+    return {cx: pcx, cy: pcy, hull, cells: all, kind: kindOf[p]};
   });
+  if(parts.length < 2) return {ok, parts: null};
   return {ok, parts, joints, owner};
 }
 
@@ -910,7 +1019,7 @@ function makeChar(strokes, opts = {}){
     id: opts.id || nextId++,
     strokes,
     hinges,
-    rig: rigParts(shape, hinges),
+    rig: rigParts(shape, hinges, strokes),
     parts: null,
     shape,
     traits: shape.traits,
@@ -994,16 +1103,44 @@ function addParts(c, x, y, a){
     return b;
   });
   c.body = c.parts[0];
+  const total = c.parts.reduce((t, b) => t + b.getMass(), 0), size = toM(c.traits.size);
+  c.parts.forEach((b, i) => {
+    if(R.parts[i].kind !== "spring") return;
+    const md = {mass: 0, center: V(0, 0), I: 0};
+    b.getMassData(md);
+    b.setMassData({mass: md.mass, center: md.center, I: md.I + total * size * size * SPRING_STIFF});
+  });
+  c.muscles = [];
   for(const J of R.joints){
     const [jx, jy] = placeOf({cx: J.x, cy: J.y});
-    const A = c.parts[J.a], B = c.parts[J.b];
+    const A = c.parts[J.a], B = c.parts[J.b], at = V(toM(jx), toM(jy));
+    if(J.kind === "spring"){
+      world.createJoint(P.WeldJoint({frequencyHz: SPRING_HZ, dampingRatio: SPRING_DAMP}, A, B, at));
+      continue;
+    }
     // a little friction in every joint, so a limb swings and then comes to rest
-    const reach = Math.max(.1, Math.hypot(B.getWorldCenter().x - toM(jx), B.getWorldCenter().y - toM(jy)));
-    world.createJoint(P.RevoluteJoint({
+    const reach = Math.max(.1, Math.hypot(B.getWorldCenter().x - at.x, B.getWorldCenter().y - at.y));
+    const rest = B.getMass() * GRAVITY * reach * .25;
+    const joint = world.createJoint(P.RevoluteJoint({
       enableLimit: true, lowerAngle: -HINGE_SWING, upperAngle: HINGE_SWING,
-      enableMotor: true, motorSpeed: 0, maxMotorTorque: B.getMass() * GRAVITY * reach * .25
-    }, A, B, V(toM(jx), toM(jy))));
+      enableMotor: true, motorSpeed: 0, maxMotorTorque: rest
+    }, A, B, at));
+    // a muscle: strong enough to lift what hangs off it, and every other one
+    // pulls the other way, so two legs take turns
+    if(J.muscle) c.muscles.push({joint, rest, strong: B.getMass() * GRAVITY * reach * 3 + B.getInertia() * 40, sign: c.muscles.length % 2 ? -1 : 1});
   }
+  c.flex = 1; c.flexT = 0;
+}
+/* Muscles flex on every hop: each swings the other way from last time. */
+function flexMuscles(c){
+  if(!c.muscles || !c.muscles.length) return;
+  c.flex = -(c.flex || 1); c.flexT = .45;
+  for(const m of c.muscles){ m.joint.setMaxMotorTorque(m.strong); m.joint.setMotorSpeed(c.flex * m.sign * MUSCLE_SPEED); }
+}
+function relaxMuscles(c, dt){
+  if(!c.muscles || !c.muscles.length || c.flexT <= 0) return;
+  if((c.flexT -= dt) > 0) return;
+  for(const m of c.muscles){ m.joint.setMotorSpeed(0); m.joint.setMaxMotorTorque(m.rest); }
 }
 /* Every body of a character (one, or one per part). */
 const bodiesOf = c => c.parts || (c.body ? [c.body] : []);
@@ -1233,6 +1370,7 @@ function jump(c, vy, vx){
   const v = c.body.getLinearVelocity();
   const dv = inFrame(vx - along(v), -vy - Math.min(0, fall(v)));
   pushChar(c, dv.x, dv.y);
+  flexMuscles(c);
   c.sq = Math.max(-.22, c.sq - .14 - vy * .008);
 }
 
@@ -1246,6 +1384,7 @@ function think(c, dt){
   const I = b.getInertia() * (c.parts ? massOf(c) / b.getMass() : 1), mv = c.mv;
   c.grounded = charGrounded(c);
   c.hopT -= dt; c.cool -= dt; c.greetCool -= dt; c.mood.t -= dt;
+  relaxMuscles(c, dt);
   if(c.heart > 0) c.heart -= dt;
   if(c.mood.t <= 0) nextMood(c);
   if(c.mood.kind === "follow" && (!c.mood.other || !c.mood.other.body)) nextMood(c);
@@ -1694,7 +1833,23 @@ function partSprite(c, pt){
    top, so a fill never covers a line it was poured up against. */
 function drawFills(g, items){ for(const s of items) if(isFill(s)) fillPath(g, s, colorOf(s.c)); }
 function drawLines(g, items, extra = 0, color = null){
-  for(const s of items) if(!isFill(s)) strokePath(g, s, extra, color || colorOf(s.c));
+  for(const s of items) if(!isFill(s)){
+    strokePath(g, s, extra, color || colorOf(s.c));
+    if(s.c === SPRING_INK && !extra && !color) springMarks(g, s);
+  }
+}
+function springMarks(g, st){
+  const p = st.p;
+  if(p.length < 6) return;
+  let w = 0;
+  for(let i = 2; i < p.length; i += 3) w += p[i] / 10;
+  w /= p.length / 3;
+  g.save();
+  g.beginPath(); g.moveTo(p[0], p[1]);
+  for(let i = 3; i < p.length; i += 3) g.lineTo(p[i], p[i + 1]);
+  g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = Math.max(2, w * .3); g.lineCap = "round";
+  g.setLineDash([w * .5, w * .9]); g.stroke();
+  g.restore();
 }
 function drawDoodle(g, items){ drawFills(g, items); drawLines(g, items); }
 /* A fill's cells, each grown a little so neighbours overlap (no seams) and
@@ -2261,7 +2416,7 @@ function padDown(e){
   }
   if(e.preventDefault) e.preventDefault();
   try{ const a = document.activeElement; if(a && a.tagName === "INPUT") a.blur(); }catch(err){}
-  if(tinkering){
+  if(tinkering && tinkerTool !== "spring"){
     const [x, y] = toPad(e);
     tinkerTap(x, y);
     return;
@@ -2282,7 +2437,8 @@ function padDown(e){
     rub(e);
     redrawPad();
   } else {
-    cur = {c: colorIdx, p: []};
+    if(tinkering) stopWiggle();
+    cur = {c: tinkering ? SPRING_INK : colorIdx, p: []};
     strokes.push(cur);
     addPoint(e, true);
   }
@@ -2316,6 +2472,7 @@ function padUp(e){
   }
   curId = null; cur = null; curPen = false;
   if(sqMode) saveSq();
+  if(tinkering){ syncTinker(); redrawPad(); }
   syncCard();
 }
 // undo the line in progress as if it never happened
@@ -2619,12 +2776,19 @@ function showHint(text){
    there (a tap on a dot takes it out), and Wiggle shakes the doodle on the
    pad so the player can see what swings. Undo covers hinges too.
    ================================================================= */
-let tinkering = false, tinkerRig = null, tinkerShape = null;
+let tinkering = false, tinkerRig = null, tinkerShape = null, tinkerTool = "hinge";
+function setTinkerTool(t){
+  tinkerTool = t;
+  for(const b of document.querySelectorAll("[data-tt]")) b.setAttribute("aria-pressed", String(b.dataset.tt === t));
+  stopWiggle();
+  if(tinkering) syncTinker();
+}
+for(const b of document.querySelectorAll("[data-tt]")) b.addEventListener("click", () => setTinkerTool(b.dataset.tt));
 function setTinker(on){
   if(on && (!strokes.length || sqMode || sqMake)) on = false;
   if(!on) stopWiggle();
   tinkering = !!on;
-  if(tinkering){ setEraser(false); setFill(false); showMore(false); }
+  if(tinkering){ setEraser(false); setFill(false); showMore(false); setTinkerTool("hinge"); }
   $("card").classList.toggle("tinker", tinkering);
   $("tinkerBtn").setAttribute("aria-pressed", String(tinkering));
   $("wipe").textContent = tinkering ? "No hinges" : "Start over";
@@ -2636,10 +2800,13 @@ function setTinker(on){
 $("tinkerBtn").addEventListener("click", () => setTinker(!tinkering));
 function syncTinker(msg){
   tinkerShape = strokes.length ? analyse(strokes) : null;
-  tinkerRig = tinkerShape ? rigParts(tinkerShape, hinges) : {ok: [], parts: null};
+  tinkerRig = tinkerShape ? rigParts(tinkerShape, hinges, strokes) : {ok: [], parts: null};
   const works = tinkerRig.ok.filter(Boolean).length;
   $("wiggleBtn").disabled = !tinkerRig.parts;
-  $("tinkerSay").textContent = msg || (!hinges.length ? "Tap where a leg, a tail or a jaw joins on, to put a hinge there."
+  $("tinkerSay").textContent = msg || (tinkerTool === "spring" ? "Draw with springy ink: a spring leg, a wobbly neck, a bouncy tail."
+    : tinkerTool === "muscle" && !hinges.length ? "A muscle is a hinge that flexes by itself on every hop. Tap where a leg or a tail joins on."
+    : tinkerTool === "muscle" ? "Tap a hinge to give it a muscle, or a spot where a part joins on for a new one. Tap a muscle to take it out."
+    : !hinges.length ? "Tap where a leg, a tail or a jaw joins on, to put a hinge there."
     : works ? "Wiggle it to see what swings. Tap a dot to take it out."
     : "Nothing swings on that dot yet. Try right where a part joins on.");
 }
@@ -2647,8 +2814,12 @@ function tinkerTap(x, y){
   stopWiggle();
   const near = hinges.findIndex(h => Math.hypot(h[0] - x, h[1] - y) < 34);
   if(near >= 0){
-    remember(); hinges.splice(near, 1);
+    remember();
+    // with Muscle picked, a plain hinge gets a muscle; otherwise a tap takes the dot out
+    if(tinkerTool === "muscle" && hinges[near][2] !== 1) hinges[near] = [hinges[near][0], hinges[near][1], 1];
+    else hinges.splice(near, 1);
     syncTinker(); redrawPad(); syncCard();
+    if(tinkerRig.ok[near] && tinkerTool === "muscle" && hinges[near] && hinges[near][2] === 1) startWiggle();
     return;
   }
   const sh = tinkerShape || analyse(strokes), m = sh.mask;
@@ -2658,7 +2829,7 @@ function tinkerTap(x, y){
     return;
   }
   if(hinges.length >= MAX_HINGES){ syncTinker("Four hinges is the most, or it gets too floppy. Tap a dot to take it out."); return; }
-  remember(); hinges.push([Math.round(x), Math.round(y)]);
+  remember(); hinges.push(tinkerTool === "muscle" ? [Math.round(x), Math.round(y), 1] : [Math.round(x), Math.round(y)]);
   syncTinker(); redrawPad(); syncCard();
   if(tinkerRig.ok[hinges.length - 1]) startWiggle();     // a hinge that works: show it straight away
 }
@@ -2674,13 +2845,17 @@ function drawTinker(g){
       for(const k of pt.cells) g.fillRect(m.gx + (k % m.gw) * CELL, m.gy + ((k / m.gw) | 0) * CELL, CELL, CELL);
     });
   }
-  hinges.forEach(([x, y], h) => {
+  hinges.forEach(([x, y, mus], h) => {
     const works = R && R.ok[h];
     g.beginPath(); g.arc(x, y, 17, 0, Math.PI * 2);
-    g.fillStyle = works ? "#FFB612" : "rgba(255,255,255,.9)"; g.fill();
+    g.fillStyle = !works ? "rgba(255,255,255,.9)" : mus ? "#D7263D" : "#FFB612"; g.fill();
     g.lineWidth = 5; g.strokeStyle = works ? "#0B1E2D" : "rgba(11,30,45,.45)";
     g.setLineDash(works ? [] : [7, 6]); g.stroke(); g.setLineDash([]);
-    if(works){ g.beginPath(); g.arc(x, y, 5, 0, Math.PI * 2); g.fillStyle = "#0B1E2D"; g.fill(); }
+    if(works && mus){
+      // a muscle: a little flexed arc across the dot
+      g.beginPath(); g.arc(x, y + 9, 9, Math.PI * 1.15, Math.PI * 1.85); g.lineWidth = 4; g.strokeStyle = "#fff"; g.stroke();
+    }
+    else if(works){ g.beginPath(); g.arc(x, y, 5, 0, Math.PI * 2); g.fillStyle = "#0B1E2D"; g.fill(); }
   });
 }
 
@@ -2693,6 +2868,7 @@ function startWiggle(){
   if(!tinkering || !strokes.length) return;
   const c = makeChar(clone(strokes), {hinges});
   if(!c.rig.parts || !c.partSprites) return;
+  c.flexEvery = .45;
   const keepWorld = world, keepGround = ground, keepChars = chars;
   const w = P.World({gravity: V(0, GRAVITY)});
   world = w;
@@ -2721,6 +2897,9 @@ function wiggleStep(dt){
   const want = V(wg.home.x + sway, wg.home.y + bob);
   b.setLinearVelocity(V((want.x - b.getPosition().x) / dt, (want.y - b.getPosition().y) / dt));
   b.setAngularVelocity((ang - b.getAngle()) / dt);
+  // muscles flex every so often, as they will on every hop in Romp
+  if(wg.c.muscles.length && fade > 0 && (wg.nextFlex = (wg.nextFlex || 0) - dt) <= 0){ flexMuscles(wg.c); wg.nextFlex = wg.c.flexEvery; }
+  relaxMuscles(wg.c, dt);
   wg.w.step(dt, 8, 3);
 }
 function wiggleFrame(t){
