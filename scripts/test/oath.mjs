@@ -1,4 +1,5 @@
 import { boot, ok, eq, report } from "./harness.mjs";
+import { checkZoomLock } from "./zoomlock.mjs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import fs from "node:fs";
@@ -333,6 +334,13 @@ const force = (g, id, extra = "") => g.ev(`(function(){
   eq(junk.ev("[state.mode, state.bucket, state.rung]"), ["timeline","r:10",4], "unknown settings fall back rather than wedge");
   ok(junk.errors.length === 0, "and nothing throws: " + junk.errors.join(" | "));
   junk.close();
+}
+
+/* ---------- zoom lock and orientation (shared checks, see zoomlock.mjs) ---------- */
+{
+  const z = await boot(FILE);
+  await checkZoomLock(z, path.dirname(FILE), {ok, eq});
+  z.close();
 }
 
 process.exit(report("oath") ? 0 : 1);

@@ -3,7 +3,7 @@
    detection is inline JavaScript, so there are no runtime assets at all and no
    web fonts. Precache it and Lark works offline from the first launch onward. */
 
-const VERSION = "v5";
+const VERSION = "v6";
 const SHELL = `lark-shell-${VERSION}`;
 
 const SPLASH = [

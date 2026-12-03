@@ -1,4 +1,5 @@
 import { boot, ok, eq, report } from "./harness.mjs";
+import { checkZoomLock } from "./zoomlock.mjs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 const GAMES = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "games");
@@ -186,6 +187,13 @@ const FILE = process.argv[2] || path.join(GAMES, "agate", "index.html");
   g.doc.dispatchEvent(new g.win.KeyboardEvent("keydown", {key:"Escape", bubbles:true}));
   ok(g.$("#album").hidden, "escape closes it");
   g.close();
+}
+
+/* ---------- zoom lock and orientation (shared checks, see zoomlock.mjs) ---------- */
+{
+  const z = await boot(FILE);
+  await checkZoomLock(z, path.dirname(FILE), {ok, eq});
+  z.close();
 }
 
 process.exit(report("agate") ? 0 : 1);

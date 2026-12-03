@@ -50,6 +50,21 @@
 <link rel="apple-touch-startup-image" href="icons/splash/1376x1032@2x.png" media="screen and (device-width:1032px) and (device-height:1376px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape)">
 
 <style>
+/* ---- zoom lock: this block is identical in every game ----
+   iOS has ignored user-scalable=no and maximum-scale since iOS 10, so each game
+   stops accidental zoom itself and leaves scrolling, dragging and drawing alone.
+   touch-action:manipulation keeps one-finger panning but turns off
+   double-tap-to-zoom, and the tap delay that comes with it. It is not
+   inherited, and the browser only combines it up to the nearest scroller, so it
+   goes on every element; anything that sets its own (none, on a drawing or
+   dragging surface) is more specific and still wins. Pinch is the script's job.
+   Text fields get 16px: any smaller and iOS zooms in when one takes focus.
+   :where() keeps that at zero specificity, so a game's own size wins; keep any
+   size you set on a text field at 16px or more. */
+*{touch-action:manipulation}
+:where(input:not([type=range],[type=checkbox],[type=radio],[type=button],[type=submit],[type=reset],[type=color],[type=file]),textarea,select){font-size:16px}
+/* ---- end zoom lock ---- */
+
 :root{
   --milk:#FFF3F6;      /* ground: pinker since 24 Nov 2026 */
   --bow:#E98AA2; --bow-hi:#F4B6C6; --bow-lo:#D9718D; --knot:#C9587A;   /* her ribbon color, set from prefs */
@@ -339,6 +354,31 @@ ul.list li{margin-bottom:6px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);
   background:var(--ink);color:#fff;border-radius:999px;padding:10px 18px;font-size:.92rem;z-index:9}
 </style>
+<script>
+/* ---- zoom lock: this block is identical in every game ----
+   Pinch. Safari turns a two-finger pinch (and a trackpad pinch on an iPad
+   keyboard) into its own gesturestart/change/end events, and cancelling those
+   is what stops the page zooming. A two-finger touchmove that is scaling is
+   cancelled as well, as a second line, unless one of the touches is the
+   Pencil (a hand resting while it writes or draws). One finger is never
+   touched, so scrolling, dragging, drawing, the Pencil and Scribble behave as
+   before, and a game's own handlers still see every event. Guarded: where
+   these events don't exist, nothing ever fires them. Double-tap is handled in
+   CSS (touch-action). */
+(function zoomLock(){
+  try{
+    const stop = e => e.preventDefault();
+    ["gesturestart", "gesturechange", "gestureend"].forEach(t =>
+      document.addEventListener(t, stop, {passive:false}));
+    const pencil = t => Array.prototype.some.call(t, x => x.touchType === "stylus");
+    document.addEventListener("touchmove", e => {
+      const t = e.touches;
+      if(t && t.length > 1 && typeof e.scale === "number" && e.scale !== 1 && !pencil(t)) stop(e);
+    }, {passive:false});
+  }catch(e){}
+})();
+/* ---- end zoom lock ---- */
+</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">

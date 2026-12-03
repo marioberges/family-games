@@ -1,4 +1,5 @@
 import { boot, ok, eq, report } from "./harness.mjs";
+import { checkZoomLock, checkFieldSizes } from "./zoomlock.mjs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import fs from "node:fs";
@@ -274,6 +275,7 @@ await g.click(`[data-del="${d2}"]`);
 eq(await g.ev(`studio.beats.map(b => b.name).sort()`), ["Dembow", "My first beat"], "and then deletes");
 await g.click("#sheetClose");
 await g.ev(`(() => { const el = document.querySelector("#stName"); el.value = "Rainy Tuesday"; el.dispatchEvent(new Event("input", {bubbles:true})); sSave(true); return true; })()`);
+await checkFieldSizes(g, "lark: the beat's name", {eq});
 eq(JSON.parse(await g.ev(`localStorage.getItem("${SKEY}")`)).beats.find(b => b.id === firstId).name, "Rainy Tuesday", "renaming a beat keeps the new name");
 
 /* tabs */
@@ -602,6 +604,7 @@ await g.click('[data-act="together"]');
 eq(await g.ev(`[document.querySelectorAll("#learnBody .pname").length, document.querySelectorAll('#learnBody [data-act="tgwho"]').length]`), [2, 3], "Play together starts with two players; Lark or either of them can make it up");
 await g.click('[data-act="tgadd"]');
 await g.ev(`(() => { const ns = ["Ana", "Ben", "Cy"]; document.querySelectorAll("#learnBody .pname").forEach((el, i) => { el.value = ns[i]; el.dispatchEvent(new Event("input", {bubbles:true})); }); return true; })()`);
+await checkFieldSizes(g, "lark: the players' names", {eq});
 eq(await g.ev(`[learn.together.names, [...document.querySelectorAll('#learnBody [data-act="tgwho"]')].map(b => b.textContent)]`), [["Ana", "Ben", "Cy"], ["Lark", "Ana", "Ben", "Cy"]], "names typed in are kept, and offered as the one who makes it up");
 await g.click('[data-act="tgstart"]');
 eq(await g.ev(`[tg.phase, tg.order, tg.original.via, document.querySelector(".passname").textContent, !document.querySelector("#learnBody svg")]`), ["pass", [0, 1, 2], "lark", "Ana", true], "Lark makes one up; pass to Ana; the screen shows no notes to peek at");
@@ -720,5 +723,12 @@ ok(/play-and-record/.test(html) && /setSession\("playback"\)/.test(html), "the a
 ok(!/fonts\.googleapis|<script src=/.test(html), "no third-party fonts or scripts");
 ok(/navigator\.audioSession\.type = type/.test(html) && /setSession\("playback"\)/.test(html), "playback asks for the playback audio session, so the silent switch doesn't mute it");
 ok(/wakeLock/.test(html), "the screen stays on while a beat plays");
+
+/* ---------- zoom lock and orientation (shared checks, see zoomlock.mjs) ---------- */
+{
+  const z = await boot(FILE);
+  await checkZoomLock(z, path.dirname(FILE), {ok, eq});
+  z.close();
+}
 
 process.exit(report("lark") ? 0 : 1);

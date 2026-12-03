@@ -11,7 +11,7 @@
    will make an installed copy fetch it again.
    Fonts are cached at runtime and deliberately unversioned too. */
 
-const VERSION = "v1";
+const VERSION = "v2";
 const SHELL = `oath-shell-${VERSION}`;
 const FONTS = "oath-fonts-v1";       /* unversioned on purpose: an app update
                                         shouldn't re-download the typefaces */
