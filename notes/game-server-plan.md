@@ -37,6 +37,29 @@ anywhere.
   are tied to `marioberges.github.io`, so `games/` stays on Pages as it is.
 - **Same repository**, with a hard boundary (below).
 
+## How the server is written
+
+Borrowed from similar projects; sources and reasons are in
+`notes/game-server-prior-art.md`.
+
+- The server sends each page a complete, versioned **snapshot** of what it
+  should show. A late or reconnecting page needs no history.
+- A timer is sent once, as **the moment it ends**; nothing is sent per second.
+- Each game has one function that turns the full state into **what one seat
+  may see**. Private data never reaches another player's page.
+- Reconnects cover three cases from the start: a grace window that holds the
+  seat, a page that rejoins before the server noticed it left, and a phone
+  whose tab iOS threw away.
+- **Transport, room and game are separate layers.** A game that throws ends
+  its round and returns everyone to the lobby; it cannot corrupt the room.
+- **Secrets stay out of URLs**: the seat's reconnect secret and the Pi's
+  screen key go in the first message, not the address.
+- Room codes have **no vowels**, and creating and joining rooms is rate-limited.
+
+Cloudflare Durable Objects (what PartyKit became) was considered as the host
+and declined; the server stays a plain Node program on Fly.io so that it can
+run anywhere.
+
 ## Where it goes
 
 ```
