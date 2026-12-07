@@ -1,0 +1,11 @@
+{
+  "name": "family-game-server",
+  "private": true,
+  "description": "Rooms for the family's multi-device games. No dependencies beyond Node.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  }
+}

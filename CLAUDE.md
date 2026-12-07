@@ -35,7 +35,12 @@ in-development.html      games not ready yet — GENERATED, same template
 templates/catalog.html   the source of both pages; per-target blocks below
 scripts/publish.sh       renders both catalogs + the Sprite mirror
 artifacts/               Sprite preview mirror — GENERATED, gitignored
+server/                  the game server for multi-device games (its own README)
+pi/                      the Raspberry Pi kiosk that shows the server's table on the TV
 ```
+
+`server/` is the one place with server code. Its tests are separate:
+`cd server && npm test` (Node 22, no install).
 
 The repository root **is** the Pages site. `games/hoist/` is served at
 `/games/hoist/` straight out of its source directory: nothing is copied, so

@@ -1,6 +1,9 @@
 # Game server — planned change
 
-Status: **planned, nothing built.** Decided with Mario on 7 Dec 2026.
+Status: **skeleton built, not deployed** (7 Dec 2026). `server/` runs rooms
+over WebSockets with Dominican dominoes as the first game; `pi/` has the kiosk
+script. Neither has run on Fly.io or a real Pi yet. Decided with Mario on
+7 Dec 2026.
 Full setup and design: "Family game server — setup and design" (Claude doc),
 <https://claude.ai/artifact/2XNM3zdRExXnvvZ9NktmJK>. This note is the repo's
 copy of the plan: what will be added, where it goes, and in what order.
@@ -64,12 +67,13 @@ run anywhere.
 
 ```
 games/<name>/            offline PWAs — unchanged, every existing rule applies
-server/                  the game server; the ONLY place with dependencies
-  server.js              HTTP + WebSocket: rooms, seats, reconnects, host rules
+server/                  the game server (see server/README.md)
+  server.js              HTTP, pages, the socket, saving, timers
+  lib/                   ws.js (WebSocket protocol), rooms.js, auth.js, ratelimit.js
   games/<name>/          one module per server game: rules, state, what each seat may see
   public/                the screen page (/s/CODE) and the hand page (/j/CODE)
   test/                  node --test suites
-  package.json           plus package-lock.json
+  package.json           scripts only: the server has no dependencies
   Dockerfile, fly.toml   how Fly.io builds and runs it
 pi/                      kiosk.sh and the Pi setup steps
 .github/workflows/       deploy-server.yml: `fly deploy` on pushes that touch server/
@@ -83,8 +87,14 @@ and it stays inside `server/`:
 
 - Nothing under `games/` may depend on the server, load from it, or stop
   working without it.
-- `server/node_modules/` is gitignored. The repository root is the Pages site,
-  so anything committed is published; installed packages must never be.
+- **The server has no dependencies either.** Package installs were not
+  available where it was written, and a server built only on Node's standard
+  library matches the "still works in five years" rule: the WebSocket protocol
+  (`server/lib/ws.js`) and the QR code (`server/public/static/qr.js`) are
+  written in the repo and tested (against Node's own WebSocket client, Chrome,
+  and an independent QR decoder). If a dependency is ever added,
+  `server/node_modules/` must be gitignored: anything committed is published.
+- Saved rooms go to `server/data/` when run on a laptop; it is gitignored.
 - **No secret is ever committed.** The family passcode and the screen key live
   in Fly.io secrets; the deploy token lives in GitHub Actions secrets. The
   Pi's copy of the screen key is typed onto the Pi, not kept in `pi/`.
