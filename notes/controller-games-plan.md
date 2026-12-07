@@ -20,14 +20,17 @@ everything is on the one screen.
 | What players hold | the iPad, passed around | a phone each (or a second window) | a controller each |
 | Hidden information | pass-the-iPad screens | yes, per phone | no |
 | Needs the server to play | no | yes | no |
-| Lives in | `games/` | `server/` | `games/` |
+| Lives in | `games/` | a mode inside a game in `games/`, or a new game in `server/` | a mode inside a game in `games/` |
+
+Table and couch are **modes of existing games, not copies** (Mario,
+7 Dec 2026; see "Modes, not copies" in `notes/game-server-plan.md`). Romp
+gains a couch mode; it does not get a second, controller-only Romp.
 
 ## How it fits
 
-- **A couch game is a static page.** It reads controllers through the
-  browser's Gamepad API and keeps its state in the page. That is the same
-  shape as everything in `games/`, so it lives there, follows the same rules,
-  and is served from Pages. It also runs on a laptop with a controller or a
+- **Couch mode is part of a game in `games/`.** It reads controllers through
+  the browser's Gamepad API and keeps its state in the page, so the game
+  stays a static page under the usual rules, served from Pages. It also runs on a laptop with a controller or a
   keyboard, which is how it gets tested.
 - **The Pi's lobby launches it.** The screen page lists couch games beside the
   table games. Choosing one sends the Pi's browser to the game's Pages

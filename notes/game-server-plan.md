@@ -1,8 +1,9 @@
 # Game server — planned change
 
-Status: **skeleton built, not deployed** (7 Dec 2026). `server/` runs rooms
-over WebSockets with Dominican dominoes as the first game; `pi/` has the kiosk
-script. Neither has run on Fly.io or a real Pi yet. Decided with Mario on
+Status: **skeleton built, not yet proven** (7 Dec 2026). `server/` runs rooms
+over WebSockets with Dominican dominoes as the first game, and `pi/` has the
+kiosk script. It has only run on a laptop and in tests: not on Fly.io, a real
+Pi or a real phone, and nobody has played a game on it yet. Decided with Mario on
 7 Dec 2026.
 Full setup and design: "Family game server — setup and design" (Claude doc),
 <https://claude.ai/artifact/2XNM3zdRExXnvvZ9NktmJK>. This note is the repo's
@@ -40,6 +41,51 @@ anywhere.
   are tied to `marioberges.github.io`, so `games/` stays on Pages as it is.
 - **Same repository**, with a hard boundary (below).
 
+## Modes, not copies
+
+An existing game is never forked to reach the TV. Squiggle, Romp, Lark and the
+rest each **gain a table mode, a couch mode, or both, as an option inside the
+game they already are** (Mario, 7 Dec 2026). Same folder, same address, same
+install, same saved progress; the offline game stays the default and is
+untouched when no mode is chosen.
+
+| Mode | What changes | Needs the server |
+|---|---|---|
+| Offline (as today) | nothing | no |
+| Table | the game joins a room: the TV shows the shared view, each device keeps its private part | yes |
+| Couch | the game runs on the TV's browser and reads Bluetooth controllers | no |
+
+What that asks of the games and the server:
+
+- **One shared client block** in every game that offers table mode: joining a
+  room, keeping the seat's identity, reconnecting. Identical in every game,
+  with a test that fails if copies differ (the zoom-lock block is the
+  precedent). Couch mode has its own shared block, for controller input.
+- **The game's own page draws both sides.** In table mode the TV opens the
+  game's Pages address with the room code (screen side) and each player's
+  device opens the same game (hand side). Nothing about the game is rewritten
+  in `server/`.
+- **The server's part is generic for these games**, not one module per game.
+  The candidates so far all follow one pattern: each seat sends something
+  privately (a drawing, a hum, an answer, a secret rule), the server holds it
+  out of everyone else's sight, and the host reveals all of them together or
+  passes one on to the next seat. That one room type should cover Squiggle,
+  Lark's Telephone and Copy the leader, quiz-show Oath and Hoist, and Hopper's
+  "You be the machine". Games built new for the table, such as dominoes, can
+  still keep their rules on the server.
+- **Cross-site connections.** The games live on `marioberges.github.io`, the
+  server on `play.funfamily.games`. The server must accept WebSocket
+  connections from the Pages address (an allowlist; today it accepts only its
+  own), and a seat's identity is handed to the game page in the address's
+  `#fragment`, since the two sites cannot read each other's storage.
+- **Data that lives on one device travels through the room**, never through
+  shared storage: an iPad's doodles reach the TV's Romp by being sent, as
+  Squiggle already sends drawings to Romp within one device.
+- **Offline first still holds.** The mode's code ships inside the page like
+  everything else, precached as usual; a service worker does not touch
+  WebSocket traffic. If the server cannot be reached, table mode says so and
+  the rest of the game carries on.
+
 ## How the server is written
 
 Borrowed from similar projects; sources and reasons are in
@@ -66,11 +112,13 @@ run anywhere.
 ## Where it goes
 
 ```
-games/<name>/            offline PWAs — unchanged, every existing rule applies
+games/<name>/            the games — every existing rule applies; table and
+                         couch modes are options inside them
 server/                  the game server (see server/README.md)
   server.js              HTTP, pages, the socket, saving, timers
   lib/                   ws.js (WebSocket protocol), rooms.js, auth.js, ratelimit.js
-  games/<name>/          one module per server game: rules, state, what each seat may see
+  games/<name>/          rule modules for games built new for the table (dominoes),
+                         plus the generic room type that existing games' modes use
   public/                the screen page (/s/CODE) and the hand page (/j/CODE)
   test/                  node --test suites
   package.json           scripts only: the server has no dependencies
@@ -85,8 +133,9 @@ The promise in CLAUDE.md — no build step, no dependencies, no server code —
 keeps holding for everything under `games/`. The server is the one exception,
 and it stays inside `server/`:
 
-- Nothing under `games/` may depend on the server, load from it, or stop
-  working without it.
+- Every game under `games/` works fully without the server. Its table mode
+  is an option that needs a connection; choosing it never changes or risks
+  the offline game, and the game loads nothing from the server.
 - **The server has no dependencies either.** Package installs were not
   available where it was written, and a server built only on Node's standard
   library matches the "still works in five years" rule: the WebSocket protocol
@@ -109,20 +158,20 @@ and it stays inside `server/`:
 
 1. **Server skeleton.** `/health`, rooms, the lobby, the screen page, the phone
    page, seats that survive a reconnect, the host rules, and both links
-   working side by side in one browser. Proven with four-player Dominican
-   dominoes in place of a throwaway game (built 7 Dec 2026).
+   working side by side in one browser. Built with four-player Dominican
+   dominoes in place of a throwaway game (7 Dec 2026). **Proven only once the
+   family has played it**; Mario is trying it first.
 2. **Deploy to Fly.io** and attach the domain. Check from a phone on mobile data.
 3. **The Pi**: flash, kiosk script, read-only card. Check the power-cut path.
-4. **The next game: Squiggle at the table** (chosen by Mario, 7 Dec 2026; not
-   started). Romp's Squiggle already has a pass-it-on mode, so it moves over
-   most easily: everyone finishes the same squiggle on their own device at
-   once, and the TV reveals them all together. Other candidates, roughly in
-   order: Lark's Play together (Telephone and Copy the leader, with each
-   turn on its own phone and the reveal on the TV), quiz-show versions of
-   Oath and Hoist (clue on the TV, private answers, then the reveal), and
-   Hopper's "You be the machine". Romp is the one candidate for controller
-   play. The offline games stay as they are; a table version is a new game
-   in `server/games/`.
+4. **Next: a table mode for Squiggle, inside Romp** (chosen by Mario,
+   7 Dec 2026; not started). **Waits until #24 and #25 are merged** and
+   dominoes has been played on the server. Everyone finishes the same
+   squiggle on their own device at once, and the TV reveals them all
+   together. It is the first use of "Modes, not copies" above, so it also
+   brings the generic room type and the shared client block. Later
+   candidates, roughly in order: Lark's Play together (Telephone and Copy the
+   leader), quiz-show modes for Oath and Hoist, and Hopper's "You be the
+   machine". Romp is the one candidate for a couch mode.
 5. **Deploy on push** (the GitHub Action) and the catalog section.
 6. Later, only if wanted: an export/import step for saved progress, which is
    what would have to exist before the offline games could move to the
