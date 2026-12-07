@@ -23,6 +23,13 @@ anywhere.
 - **Rooms** with a short code in the QR code and join link. The home screen
   holds a key that opens a room; any other screen needs the family passcode;
   joining needs only the code.
+- **Two links per room, so one device is enough.** Every room has a screen
+  link (`/s/CODE`: the board, nothing private) and a hand link (`/j/CODE`: one
+  seat's private view). A group with a TV opens the screen there and hands on
+  phones. A player with a single device opens both links in two windows or
+  tabs and arranges them however they like. The phone page also carries a
+  Board view for devices that cannot show two windows. No setup is assumed
+  beyond a browser.
 - **Host and lobby**: the first phone to join a room is host (picks the game,
   starts, ends, can pass host). The lobby closes when the host taps Start, not
   on a timer. Host gone 60 s promotes the earliest player.
@@ -37,7 +44,7 @@ games/<name>/            offline PWAs — unchanged, every existing rule applies
 server/                  the game server; the ONLY place with dependencies
   server.js              HTTP + WebSocket: rooms, seats, reconnects, host rules
   games/<name>/          one module per server game: rules, state, what each seat may see
-  public/                the screen page and the phone page
+  public/                the screen page (/s/CODE) and the hand page (/j/CODE)
   test/                  node --test suites
   package.json           plus package-lock.json
   Dockerfile, fly.toml   how Fly.io builds and runs it
@@ -68,7 +75,8 @@ and it stays inside `server/`:
 ## Build order
 
 1. **Server skeleton.** `/health`, rooms, the lobby, the screen page, the phone
-   page, seats that survive a reconnect, the host rules. Proven with a
+   page, seats that survive a reconnect, the host rules, and both links
+   working side by side in one browser. Proven with a
    throwaway game (every player holds one hidden number; the screen shows who
    has played).
 2. **Deploy to Fly.io** and attach the domain. Check from a phone on mobile data.
