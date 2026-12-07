@@ -20,7 +20,9 @@ anywhere.
 
 ## Decisions
 
-- **Server in the cloud, on Fly.io**, at a domain of Mario's (not chosen yet).
+- **Server in the cloud, on Fly.io**, at `play.funfamily.games`, so the bare
+  domain stays free for a landing page or other things later. Join links read
+  `play.funfamily.games/j/CODE`.
   One machine, never stopped when idle, state saved to a volume.
 - **The Pi is only a screen**: Chromium in kiosk mode on the server's screen
   page. It runs no server.
@@ -44,10 +46,21 @@ anywhere.
 ## Modes, not copies
 
 An existing game is never forked to reach the TV. Squiggle, Romp, Lark and the
-rest each **gain a table mode, a couch mode, or both, as an option inside the
-game they already are** (Mario, 7 Dec 2026). Same folder, same address, same
-install, same saved progress; the offline game stays the default and is
-untouched when no mode is chosen.
+rest each **gain a table mode, a couch mode, or both** (Mario, 7 Dec 2026).
+The point is code reuse: a fix to a game must reach every mode of it, so the
+modes can never drift apart and need merging later.
+
+- **One copy of each game's code.** Rules, generators, drawing and saved-data
+  handling exist once, in the game's own folder, and every mode uses that
+  copy. Squiggle's squiggle-maker, for instance, is not rewritten for the TV.
+- **A mode may be its own file.** Table and couch modes can be separate pages
+  or scripts beside the offline game (say `games/romp/table.html`) when that
+  keeps the offline page simpler, as long as they load the shared code
+  instead of copying it. The shared code then moves from inline script into
+  a file in the game's folder, precached like Romp's `planck.min.js`. A
+  small mode can also stay inside the existing page behind a switch.
+- **The offline game stays the default** and keeps working exactly as now,
+  with no connection. Its address, install and saved progress don't change.
 
 | Mode | What changes | Needs the server |
 |---|---|---|
@@ -61,10 +74,10 @@ What that asks of the games and the server:
   room, keeping the seat's identity, reconnecting. Identical in every game,
   with a test that fails if copies differ (the zoom-lock block is the
   precedent). Couch mode has its own shared block, for controller input.
-- **The game's own page draws both sides.** In table mode the TV opens the
-  game's Pages address with the room code (screen side) and each player's
-  device opens the same game (hand side). Nothing about the game is rewritten
-  in `server/`.
+- **The game's own folder draws both sides.** In table mode the TV opens the
+  game's table page on Pages with the room code (screen side), and each
+  player's device opens its hand side. Nothing about the game is rewritten in
+  `server/`.
 - **The server's part is generic for these games**, not one module per game.
   The candidates so far all follow one pattern: each seat sends something
   privately (a drawing, a hum, an answer, a secret rule), the server holds it
@@ -81,9 +94,8 @@ What that asks of the games and the server:
 - **Data that lives on one device travels through the room**, never through
   shared storage: an iPad's doodles reach the TV's Romp by being sent, as
   Squiggle already sends drawings to Romp within one device.
-- **Offline first still holds.** The mode's code ships inside the page like
-  everything else, precached as usual; a service worker does not touch
-  WebSocket traffic. If the server cannot be reached, table mode says so and
+- **Offline first still holds.** A mode's files ship in the game's folder,
+  precached as usual; a service worker does not touch WebSocket traffic. If the server cannot be reached, table mode says so and
   the rest of the game carries on.
 
 ## How the server is written
@@ -161,14 +173,15 @@ and it stays inside `server/`:
    working side by side in one browser. Built with four-player Dominican
    dominoes in place of a throwaway game (7 Dec 2026). **Proven only once the
    family has played it**; Mario is trying it first.
-2. **Deploy to Fly.io** and attach the domain. Check from a phone on mobile data.
+2. **Deploy to Fly.io** and attach `play.funfamily.games`. Check from a phone on mobile data.
 3. **The Pi**: flash, kiosk script, read-only card. Check the power-cut path.
 4. **Next: a table mode for Squiggle, inside Romp** (chosen by Mario,
    7 Dec 2026; not started). **Waits until #24 and #25 are merged** and
    dominoes has been played on the server. Everyone finishes the same
    squiggle on their own device at once, and the TV reveals them all
    together. It is the first use of "Modes, not copies" above, so it also
-   brings the generic room type and the shared client block. Later
+   moves Squiggle's shared code out of Romp's page into a file both modes
+   load, and brings the generic room type and the shared client block. Later
    candidates, roughly in order: Lark's Play together (Telephone and Copy the
    leader), quiz-show modes for Oath and Hoist, and Hopper's "You be the
    machine". Romp is the one candidate for a couch mode.
@@ -179,8 +192,6 @@ and it stays inside `server/`:
 
 ## Open
 
-- Which domain.
-- The first game.
 - Whether a child who scans first can be bumped as host (a take-over the host
   approves, or the family passcode).
 - Whether the TV remote reaches the Pi over HDMI-CEC (a backup, not a dependency).
