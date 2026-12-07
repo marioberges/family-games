@@ -16,8 +16,9 @@ anywhere.
 
 ## Decisions
 
-- **Server in the cloud, on Fly.io**, at `funfamily.games` (the bare domain,
-  so links stay short enough to type: `funfamily.games/j/CODE`).
+- **Server in the cloud, on Fly.io**, at `play.funfamily.games`, so the bare
+  domain stays free for a landing page or other things later. Join links read
+  `play.funfamily.games/j/CODE`.
   One machine, never stopped when idle, state saved to a volume.
 - **The Pi is only a screen**: Chromium in kiosk mode on the server's screen
   page. It runs no server.
@@ -103,7 +104,7 @@ and it stays inside `server/`:
    working side by side in one browser. Proven with a
    throwaway game (every player holds one hidden number; the screen shows who
    has played).
-2. **Deploy to Fly.io** and attach `funfamily.games`. Check from a phone on mobile data.
+2. **Deploy to Fly.io** and attach `play.funfamily.games`. Check from a phone on mobile data.
 3. **The Pi**: flash, kiosk script, read-only card. Check the power-cut path.
 4. **The first real game** (tiles or cards — not chosen yet), built on the skeleton.
 5. **Deploy on push** (the GitHub Action) and the catalog section.

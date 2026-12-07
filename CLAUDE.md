@@ -12,7 +12,7 @@ screen as the shared table, phones as private hands. It will live in `server/`
 and `pi/`, and it is the one deliberate exception to "no dependencies, no
 server code". Everything below still applies to `games/` unchanged. Read
 `notes/game-server-plan.md` before adding anything outside `games/`. The server
-will be at `funfamily.games`. A third kind of game, played on the TV with
+will be at `play.funfamily.games`. A third kind of game, played on the TV with
 Bluetooth controllers, is sketched in `notes/controller-games-plan.md`.
 
 ## The loop
