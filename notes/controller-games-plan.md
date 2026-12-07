@@ -32,10 +32,11 @@ reaches both.
 
 - **Couch mode lives in the game's folder in `games/`.** It reads
   controllers through the browser's Gamepad API and keeps its state in the
-  page, so it stays static under the usual rules, served from Pages. It also runs on a laptop with a controller or a
+  page, so it stays static under the usual rules, served with the rest of the
+  games from `play.funfamily.games`. It also runs on a laptop with a controller or a
   keyboard, which is how it gets tested.
 - **The Pi's lobby launches it.** The screen page lists couch games beside the
-  table games. Choosing one sends the Pi's browser to the game's Pages
+  table games. Choosing one sends the Pi's browser to the game's
   address; holding one button for a few seconds returns to the lobby.
 - **The lobby itself must work from a controller** (d-pad and one button), so
   a couch game can be started with no phone in the room.
