@@ -1,0 +1,88 @@
+# Game server — planned change
+
+Status: **planned, nothing built.** Decided with Mario on 7 Dec 2026.
+Full setup and design: "Family game server — setup and design" (Claude doc),
+<https://claude.ai/artifact/2XNM3zdRExXnvvZ9NktmJK>. This note is the repo's
+copy of the plan: what will be added, where it goes, and in what order.
+
+## What it is
+
+A second kind of game, beside the offline iPad PWAs in `games/`. A screen is
+the shared table and each phone is a private hand (tiles, cards), so the game
+needs a live server. One small Node program in the cloud holds every room's
+state and talks to each page over a WebSocket. A Raspberry Pi behind the TV is
+an always-on screen for it; phones join by QR code or link, at home or from
+anywhere.
+
+## Decisions
+
+- **Server in the cloud, on Fly.io**, at a domain of Mario's (not chosen yet).
+  One machine, never stopped when idle, state saved to a volume.
+- **The Pi is only a screen**: Chromium in kiosk mode on the server's screen
+  page. It runs no server.
+- **Rooms** with a short code in the QR code and join link. The home screen
+  holds a key that opens a room; any other screen needs the family passcode;
+  joining needs only the code.
+- **Host and lobby**: the first phone to join a room is host (picks the game,
+  starts, ends, can pass host). The lobby closes when the host taps Start, not
+  on a timer. Host gone 60 s promotes the earliest player.
+- **The offline games do not move.** Saved progress and home-screen installs
+  are tied to `marioberges.github.io`, so `games/` stays on Pages as it is.
+- **Same repository**, with a hard boundary (below).
+
+## Where it goes
+
+```
+games/<name>/            offline PWAs — unchanged, every existing rule applies
+server/                  the game server; the ONLY place with dependencies
+  server.js              HTTP + WebSocket: rooms, seats, reconnects, host rules
+  games/<name>/          one module per server game: rules, state, what each seat may see
+  public/                the screen page and the phone page
+  test/                  node --test suites
+  package.json           plus package-lock.json
+  Dockerfile, fly.toml   how Fly.io builds and runs it
+pi/                      kiosk.sh and the Pi setup steps
+.github/workflows/       deploy-server.yml: `fly deploy` on pushes that touch server/
+```
+
+## The boundary
+
+The promise in CLAUDE.md — no build step, no dependencies, no server code —
+keeps holding for everything under `games/`. The server is the one exception,
+and it stays inside `server/`:
+
+- Nothing under `games/` may depend on the server, load from it, or stop
+  working without it.
+- `server/node_modules/` is gitignored. The repository root is the Pages site,
+  so anything committed is published; installed packages must never be.
+- **No secret is ever committed.** The family passcode and the screen key live
+  in Fly.io secrets; the deploy token lives in GitHub Actions secrets. The
+  Pi's copy of the screen key is typed onto the Pi, not kept in `pi/`.
+- Pages will serve the files in `server/` and `pi/` as plain text. That is
+  harmless (the repo is public) and nothing links to them.
+- A push that touches only `games/` deploys Pages as today and does not
+  redeploy the server; a push that touches `server/` does both.
+- The catalog links to the server's games from their own section, marked as
+  needing a connection, apart from the offline games.
+
+## Build order
+
+1. **Server skeleton.** `/health`, rooms, the lobby, the screen page, the phone
+   page, seats that survive a reconnect, the host rules. Proven with a
+   throwaway game (every player holds one hidden number; the screen shows who
+   has played).
+2. **Deploy to Fly.io** and attach the domain. Check from a phone on mobile data.
+3. **The Pi**: flash, kiosk script, read-only card. Check the power-cut path.
+4. **The first real game** (tiles or cards — not chosen yet), built on the skeleton.
+5. **Deploy on push** (the GitHub Action) and the catalog section.
+6. Later, only if wanted: an export/import step for saved progress, which is
+   what would have to exist before the offline games could move to the
+   server's address.
+
+## Open
+
+- Which domain.
+- The first game.
+- Whether a child who scans first can be bumped as host (a take-over the host
+  approves, or the family passcode).
+- Whether the TV remote reaches the Pi over HDMI-CEC (a backup, not a dependency).

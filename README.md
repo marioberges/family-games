@@ -6,6 +6,9 @@ server code.
 
 Live site: <https://marioberges.github.io/family-games/>
 
+Planned: a small game server for multi-device games (a TV as the table, phones
+as hands), kept apart in `server/` and `pi/`. See `notes/game-server-plan.md`.
+
 ## Layout
 
 ```
