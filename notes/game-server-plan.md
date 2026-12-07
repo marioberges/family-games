@@ -109,12 +109,20 @@ and it stays inside `server/`:
 
 1. **Server skeleton.** `/health`, rooms, the lobby, the screen page, the phone
    page, seats that survive a reconnect, the host rules, and both links
-   working side by side in one browser. Proven with a
-   throwaway game (every player holds one hidden number; the screen shows who
-   has played).
+   working side by side in one browser. Proven with four-player Dominican
+   dominoes in place of a throwaway game (built 7 Dec 2026).
 2. **Deploy to Fly.io** and attach the domain. Check from a phone on mobile data.
 3. **The Pi**: flash, kiosk script, read-only card. Check the power-cut path.
-4. **The first real game** (tiles or cards — not chosen yet), built on the skeleton.
+4. **The next game: Squiggle at the table** (chosen by Mario, 7 Dec 2026; not
+   started). Romp's Squiggle already has a pass-it-on mode, so it moves over
+   most easily: everyone finishes the same squiggle on their own device at
+   once, and the TV reveals them all together. Other candidates, roughly in
+   order: Lark's Play together (Telephone and Copy the leader, with each
+   turn on its own phone and the reveal on the TV), quiz-show versions of
+   Oath and Hoist (clue on the TV, private answers, then the reveal), and
+   Hopper's "You be the machine". Romp is the one candidate for controller
+   play. The offline games stay as they are; a table version is a new game
+   in `server/games/`.
 5. **Deploy on push** (the GitHub Action) and the catalog section.
 6. Later, only if wanted: an export/import step for saved progress, which is
    what would have to exist before the offline games could move to the
