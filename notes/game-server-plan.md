@@ -39,10 +39,10 @@ anywhere.
 - **Host and lobby**: the first phone to join a room is host (picks the game,
   starts, ends, can pass host). The lobby closes when the host taps Start, not
   on a timer. Host gone 60 s promotes the earliest player.
-- **Every game moves to `play.funfamily.games`** (Mario, 7 Dec 2026), served
-  by the same server, so the offline games, their table and couch modes, and
-  the server's pages all share one address. GitHub Pages stays as it is until
-  the move is done (see "Moving the games" below).
+- **Every game is also served from `play.funfamily.games`** (Mario,
+  7–8 Dec 2026), by the same server, so the games, their table and couch
+  modes, and the server's pages share one address. GitHub Pages keeps
+  serving the same games as before (see "Two addresses" below).
 - **Same repository**, with a hard boundary (below).
 
 ## Modes, not copies
@@ -99,34 +99,36 @@ What that asks of the games and the server:
   precached as usual; a service worker does not touch WebSocket traffic. If the server cannot be reached, table mode says so and
   the rest of the game carries on.
 
-## Moving the games
+## Two addresses
 
 Every game will be served from `play.funfamily.games/games/<name>/` by the
-same server, decided by Mario on 7 Dec 2026. The repo's "everything relative"
-rule means the games' files need no changes to live there. What the move
-costs, and what it needs:
+same server, and GitHub Pages keeps serving it at `marioberges.github.io`
+too (Mario, 7–8 Dec 2026). Both come from the same files in `games/` on
+`main`; the repo's "everything relative" rule means nothing in a game changes
+to live at either address.
 
-- **Saved progress and installs belong to an address.** An iPad's Oath wall,
-  Hopper gears, Romp doodle book, Lark songbook and beats (including recorded
-  sounds in IndexedDB) and Patch cards stay with `marioberges.github.io`, and
-  each home-screen app is installed from there. Moving without help would
-  start every game empty and leave the old icons behind.
-- **So the move needs a transfer step first.** A last build on Pages offers,
-  once, to move the game: it opens the new address and hands its saved data
-  over directly (window-to-window messaging, which has no size limit that
-  matters here and works between the two sites). The new page saves it under
-  the same keys and confirms, and the player adds the new icon to the home
-  screen. The old page then points to the new address.
-- **The deploy changes.** Today `git push` deploys Pages. After the move, a
-  GitHub Action deploys the server and the games to Fly.io on every push to
-  `main`; the image copies `games/` beside the server. `CLAUDE.md`'s "git
-  push is the deploy" section is rewritten then, not before.
-- **What Fly.io carries.** First loads and updates come from the Fly.io
-  machine; once a game is installed it still plays offline, as now. If the
-  machine is down, installed games keep working and only new installs and
-  updates wait.
-- **The catalog** becomes the server's front page (join a table, open a
-  table, and every game), still generated from `templates/catalog.html`.
+- **No transfer of saved progress.** Mario does not need what is saved at
+  the old address carried over. A browser keeps each address's saved data
+  and home-screen install separately, so progress made at one never shows at
+  the other; the family should pick one icon per game, the new address for
+  anyone playing at the table.
+- **Table and couch modes work only at `play.funfamily.games`.** A game
+  shows the mode buttons only when it is served from there, and hides them
+  on Pages, where they would need connections to another site. The game's
+  offline play is identical at both addresses. This keeps the server's
+  connections same-site only, with no allowlist.
+- **One push deploys both.** Pages rebuilds from `main` as today; a GitHub
+  Action runs `fly deploy` on the same push, and the image copies `games/`
+  beside the server. The two can be a minute or so apart; each game's
+  service worker already handles picking up a new build, at either address.
+  `CLAUDE.md`'s "Deploying" section gains the Fly.io half when this lands.
+- **What Fly.io carries.** First loads and updates at the new address come
+  from the Fly.io machine; once a game is installed it still plays offline,
+  as now. If the machine is down, installed games keep working, and Pages is
+  still there.
+- **The catalog** is rendered for both: at Pages as today, and as the
+  server's front page at the new address (join a table, open a table, and
+  every game), from the same `templates/catalog.html`.
 
 ## How the server is written
 
@@ -189,11 +191,10 @@ and it stays inside `server/`:
 - **No secret is ever committed.** The family passcode and the screen key live
   in Fly.io secrets; the deploy token lives in GitHub Actions secrets. The
   Pi's copy of the screen key is typed onto the Pi, not kept in `pi/`.
-- Until the move, Pages serves the files in `server/` and `pi/` as plain
-  text. That is harmless (the repo is public) and nothing links to them.
-- After the move, one deploy carries everything; the server serves only
-  `games/`, its own `public/` pages and the catalog, never the rest of the
-  repo.
+- Pages serves the files in `server/` and `pi/` as plain text. That is
+  harmless (the repo is public) and nothing links to them.
+- The server serves only `games/`, its own `public/` pages and the catalog,
+  never the rest of the repo.
 
 ## Build order
 
@@ -204,13 +205,13 @@ and it stays inside `server/`:
    family has played it**; Mario is trying it first.
 2. **Deploy to Fly.io** and attach `play.funfamily.games`. Check from a phone on mobile data.
 3. **The Pi**: flash, kiosk script, read-only card. Check the power-cut path.
-4. **Deploy on push and move the games** to `play.funfamily.games`, with the
-   transfer step above, tested on the iPad with real saved progress before
-   anyone is asked to move. Comes before Squiggle so that table modes are
-   built for one address from the start.
+4. **Deploy on push, and serve the games from `play.funfamily.games` too**
+   (see "Two addresses"). Check a few games install and play offline from the
+   new address on the iPad. Comes before Squiggle, so table modes are built
+   for the address they will run at.
 5. **Next game: a table mode for Squiggle, inside Romp** (chosen by Mario,
    7 Dec 2026; not started). **Waits until #24 and #25 are merged** and
-   dominoes has been played on the server. Everyone finishes the same
+   dominoes has been played on the server, and step 4 is done. Everyone finishes the same
    squiggle on their own device at once, and the TV reveals them all
    together. It is the first use of "Modes, not copies" above, so it also
    moves Squiggle's shared code out of Romp's page into a file both modes
