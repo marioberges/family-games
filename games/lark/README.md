@@ -113,8 +113,13 @@ One screen, top to bottom:
   (A B B C…); the same letter is the same part, so a change to it changes every
   bar it plays in, and the part bar says so. Tap a chip to edit that part.
   **+** adds a new part as a copy of the one picked (never a blank canvas);
-  **Same again** plays the picked part once more; **+ Empty part**; ◀ ▶ move a
-  bar; **Remove** takes a bar out (and its part, if nothing else plays it).
+  **Same again** plays the picked part once more; **+ Empty part**; **Remove**
+  takes a bar out (and its part, if nothing else plays it). To move a bar,
+  **hold its chip** for a moment until it lifts and drag it along the strip;
+  the others part to show where it will land, and the strip scrolls itself near
+  either end. Pulled up or down off the strip it shows ✕, and let go there the
+  bar is taken out. A quick tap still picks a bar and a quick swipe still
+  scrolls; a mouse just drags (dragging added 9 Dec 2026, replacing ◀ ▶).
   Parts can be named (Intro, Verse…). Tempo, swing, the lane, the synth, the
   pads and the mutes belong to the whole song. **Play song** plays the order
   once from the chip picked, and the screen follows it bar by bar; tapping a chip
