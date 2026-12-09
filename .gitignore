@@ -6,3 +6,4 @@ files.zip
 
 # Build cache for scripts/build-map.py — re-fetched on demand.
 scripts/.mapcache/
+server/data/
