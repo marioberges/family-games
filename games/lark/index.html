@@ -175,12 +175,27 @@ dl.diag dd{margin:0;font-family:var(--mono);font-size:13px}
 .stTop{position:sticky;top:0;z-index:5;padding:10px 14px;box-shadow:0 6px 14px -12px rgba(11,30,45,.5)}
 .transport{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .bigplay{min-width:120px;font-size:18px}
-.btn.bigplay[aria-pressed="true"]{background:var(--gold);color:var(--ink);border-color:var(--gold-deep)}
+.btn.bigplay[aria-pressed="true"],#stSong[aria-pressed="true"]{background:var(--gold);color:var(--ink);border-color:var(--gold-deep)}
 .slide{display:flex;align-items:center;gap:8px;font-size:13px;font-family:var(--mono);letter-spacing:.08em;
   text-transform:uppercase;color:rgba(11,30,45,.7)}
 .slide input{width:130px}
 .slide output{min-width:3.2ch;font-variant-numeric:tabular-nums;text-transform:none;letter-spacing:0;color:var(--ink)}
 .namerow{display:flex;align-items:center;gap:12px;margin-top:10px}
+.strip{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding:3px 2px 4px;scrollbar-width:thin}
+.pchip{appearance:none;flex:0 0 auto;min-width:54px;min-height:50px;padding:4px 10px;border-radius:12px;cursor:pointer;
+  border:1.5px solid var(--rule-2);background:var(--pc,var(--paper));color:var(--ink);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;line-height:1.1;touch-action:manipulation}
+.pchip b{font-size:19px}
+.pchip span{font-size:11px;font-weight:600;max-width:10ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pchip[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.pchip.now{outline:3px solid var(--gold);outline-offset:1px}
+.pchip.add{background:var(--paper);font-size:24px;font-weight:600;min-width:50px}
+.partbar .body{padding:10px 14px}
+.ptname{display:flex;align-items:center;gap:8px;flex:0 1 260px;min-width:0}
+.ptname b{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--pc,var(--paper));
+  border:1.5px solid var(--rule-2);font-size:18px;flex:0 0 auto}
+#ptName{font-size:17px;border:none;border-bottom:1.5px dashed var(--rule-2);background:transparent;padding:2px;min-width:0;width:100%}
+#ptName:focus{outline:none;border-bottom-color:var(--ink)}
 #stName{font-family:var(--serif);font-size:22px;border:none;border-bottom:1.5px dashed var(--rule-2);
   background:transparent;padding:2px 2px;min-width:0;flex:0 1 340px}
 #stName:focus{outline:none;border-bottom-color:var(--ink)}
@@ -253,6 +268,8 @@ dl.diag dd{margin:0;font-family:var(--mono);font-size:13px}
   .cell.g4{margin-left:3px}
   .pads{grid-template-columns:repeat(2,minmax(0,1fr))}
   .slide input{width:100px}
+  .pchip{min-width:46px;min-height:44px;padding:3px 8px}
+  .pchip b{font-size:17px}
 }
 
 /* ---------------- learn ---------------- */
@@ -351,6 +368,7 @@ dl.diag dd{margin:0;font-family:var(--mono);font-size:13px}
 <section class="plate stTop">
   <div class="transport">
     <button class="btn primary bigplay" id="stPlay" type="button" aria-pressed="false">▶ Play</button>
+    <button class="btn" id="stSong" type="button" aria-pressed="false" hidden>▶ Play song</button>
     <label class="slide"><span>Tempo</span><input type="range" id="stTempo" min="60" max="180" step="1"><output id="stTempoOut"></output></label>
     <label class="slide"><span>Swing</span><input type="range" id="stSwing" min="0" max="0.5" step="0.05"><output id="stSwingOut"></output></label>
     <button class="btn" id="stUndo" type="button">Undo</button>
@@ -359,6 +377,19 @@ dl.diag dd{margin:0;font-family:var(--mono);font-size:13px}
   <div class="namerow">
     <input id="stName" maxlength="28" autocomplete="off" spellcheck="false" aria-label="Name of this beat">
     <span class="hint" id="stSaved">kept on this iPad</span>
+  </div>
+  <div class="strip" id="partStrip" role="group" aria-label="The song, part by part"></div>
+</section>
+
+<section class="plate partbar">
+  <div class="body row">
+    <span class="ptname"><b id="ptLetter">A</b><input id="ptName" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Name this part" aria-label="Name of this part"></span>
+    <button class="btn small" id="ptAgain" type="button">Same again</button>
+    <button class="btn small" id="ptEmpty" type="button">+ Empty part</button>
+    <button class="btn small" id="ptLeft" type="button" aria-label="Move this earlier in the song">◀</button>
+    <button class="btn small" id="ptRight" type="button" aria-label="Move this later in the song">▶</button>
+    <button class="btn small" id="ptRemove" type="button">Remove</button>
+    <span class="hint" id="ptNote"></span>
   </div>
 </section>
 
@@ -1210,14 +1241,11 @@ function wire(){
    (database "lark-studio"), because sound is too big for localStorage.
    ====================================================================== */
 const SKEY = "lark:studio:v1";
-const SV = 2;
-/* v1 kept melody notes as rows of the pentatonic lane; v2 keeps the notes
-   themselves (midi numbers), so a beat can switch between 5, 7 and 12-note
-   lanes and keep every note that exists in both */
-const SMIGRATIONS = {
-  1: b => ({...b, v:2, beats:Array.isArray(b.beats) ? b.beats.map(x => (x && typeof x === "object") ? {...x, scale:5,
-    melody:Array.isArray(x.melody) ? x.melody.map(c => Array.isArray(c) ? c.filter(r => Number.isInteger(r) && r >= 0 && r < LANE.length).map(r => LANE[r]) : []) : []} : x) : []}),
-};
+const SV = 3;
+/* v3 (9 Dec 2026): a beat is a song made of parts. Studio data from before v3
+   is not carried over: Lark had hardly been played, and Mario chose a fresh
+   start over a migration. Newer data than this build understands is still read
+   only, never written over. */
 const STEPS = 16;
 const PADS = 4;
 const DRUMS = [
@@ -1245,18 +1273,39 @@ const PAD_COLORS = ["#FFD36E","#9FE0C8","#C7B8FF","#FFB0B9"];
 const SHAPES = [{id:"soft", name:"Soft"}, {id:"bright", name:"Bright"}, {id:"buzzy", name:"Buzzy"}];
 const PAD_MAX_S = 2.0;          /* a pad holds up to two seconds */
 const HUM_MAX_S = 12;           /* a hummed melody, up to twelve */
+/* Songs (9 Dec 2026): a beat is made of parts, each one bar of 16 steps, and
+   an order that plays them, repeats allowed (A A B A). Tempo, swing, the lane,
+   the synth, the pads and the mutes belong to the whole song. */
+const MAX_PARTS = 24;
+const MAX_SLOTS = 80;           /* bars in the order: about 2.7 minutes at 120 bpm */
+const PART_COLORS = ["#FFD36E","#9FE0C8","#C7B8FF","#FFB0B9","#A9D3F5","#F7C59F","#C9E4A4","#E5C1E8"];
 
 const zeros = () => new Array(STEPS).fill(0);
 const bits = s => s.split("").map(c => c === "1" ? 1 : 0);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const emptyGrid = () => ({drums:Object.fromEntries(DRUMS.map(d => [d.id, zeros()])),
+  pads:Array.from({length:PADS}, zeros), melody:Array.from({length:STEPS}, () => [])});
+/* a part: one bar. A new part copies the one given (never a blank canvas),
+   or starts empty when none is */
+function newPart(from){
+  const p = {id:uid(), name:"", ...emptyGrid()};
+  if(from){
+    for(const d of DRUMS) p.drums[d.id] = [...from.drums[d.id]];
+    p.pads = from.pads.map(r => [...r]);
+    p.melody = from.melody.map(c => [...c]);
+  }
+  return p;
+}
 function newBeat(name){
-  return {id:uid(), name:name || "My beat", tempo:100, swing:0,
-    drums:Object.fromEntries(DRUMS.map(d => [d.id, zeros()])),
-    pads:Array.from({length:PADS}, zeros),
-    melody:Array.from({length:STEPS}, () => []), scale:5,
+  const p = newPart();
+  return {id:uid(), name:name || "My beat", tempo:100, swing:0, scale:5,
+    parts:[p], order:[p.id], edit:p.id,
     synth:{shape:"soft", tone:0.55, ring:0.3, vol:0.75},
     mutes:{}, updated:Date.now()};
 }
+const partOf = (b, id) => b.parts.find(p => p.id === id) || b.parts[0];
+const letterOf = (b, id) => String.fromCharCode(65 + Math.max(0, b.parts.findIndex(p => p.id === id)));
+const colorOf = (b, id) => PART_COLORS[Math.max(0, b.parts.findIndex(p => p.id === id)) % PART_COLORS.length];
 /* Starter beats, so nobody faces an empty grid (the NYU MusEDLab's rule for
    the Groove Pizza). Common drum patterns; the melodies are original. */
 const mel = s => s.split(" ").map(x => x === "." ? [] : x.split("+").map(Number));
@@ -1276,12 +1325,29 @@ const STARTERS = [
   {id:"lullaby", name:"Slow and sleepy", tempo:72, swing:0.15,
    drums:{kick:"1000000000000000", hat:"0000100000001000", open:"0000000010000000"},
    melody:mel("0+4 . . . 3 . . . 2+5 . . . 1 . . .")},
+  /* a short song, to show what parts are for: intro, verse, chorus */
+  {id:"song", name:"A little song", tempo:100, swing:0.1, order:"ABBCBCA", parts:[
+    {name:"Intro", drums:{kick:"1000000010000000", hat:"1010101010101010"},
+     melody:mel("0 . . . 2 . . . 4 . . . 2 . . .")},
+    {name:"Verse", drums:{kick:"1000001000100000", snare:"0000100000001000", hat:"1010101010101010"},
+     melody:mel("4 . 4 . 5 . 4 . 3 . . . 2 . . .")},
+    {name:"Chorus", drums:{kick:"1000100010001000", clap:"0000100000001000", open:"0010001000100010", hat:"1101110111011101"},
+     melody:mel("5 . 6 . 7 . 6 . 5 . 4 . 3 . . .")},
+  ]},
 ];
 function starterBeat(st){
   const b = newBeat(st.name);
   b.tempo = st.tempo; b.swing = st.swing;
-  for(const [k, s] of Object.entries(st.drums)) b.drums[k] = bits(s);
-  b.melody = st.melody.map(x => x.map(r => LANE[r]));
+  const fill = (p, x) => {
+    for(const [k, s] of Object.entries(x.drums)) p.drums[k] = bits(s);
+    p.melody = x.melody.map(c => c.map(r => LANE[r]));
+    if(x.name) p.name = x.name;
+  };
+  if(st.parts){
+    b.parts = st.parts.map(x => { const p = newPart(); fill(p, x); return p; });
+    b.order = st.order.split("").map(ch => b.parts[ch.charCodeAt(0) - 65].id);
+    b.edit = b.order[0];
+  } else fill(b.parts[0], st);
   return b;
 }
 /* Anything read back from storage is checked and clamped: a bad blob makes a
@@ -1295,12 +1361,31 @@ function cleanBeat(x){
   b.tempo = Math.round(num(x.tempo, 60, 180, 100));
   b.swing = num(x.swing, 0, 0.5, 0);
   const row = r => Array.isArray(r) ? zeros().map((_, i) => r[i] ? 1 : 0) : zeros();
-  if(x.drums && typeof x.drums === "object") for(const d of DRUMS) b.drums[d.id] = row(x.drums[d.id]);
-  if(Array.isArray(x.pads)) for(let p = 0; p < PADS; p++) b.pads[p] = row(x.pads[p]);
   if([5, 7, 12].includes(x.scale)) b.scale = x.scale;
   const lane = laneNotes(b.scale);
-  if(Array.isArray(x.melody)) b.melody = zeros().map((_, i) =>
-    Array.isArray(x.melody[i]) ? [...new Set(x.melody[i].filter(m => Number.isInteger(m) && m >= 24 && m <= 108).map(m => snapTo(lane, m)))] : []);
+  const cleanPart = q => {
+    const p = newPart();
+    if(typeof q.id === "string" && q.id) p.id = q.id.slice(0, 40);
+    if(typeof q.name === "string") p.name = q.name.slice(0, 16);
+    if(q.drums && typeof q.drums === "object") for(const d of DRUMS) p.drums[d.id] = row(q.drums[d.id]);
+    if(Array.isArray(q.pads)) for(let k = 0; k < PADS; k++) p.pads[k] = row(q.pads[k]);
+    if(Array.isArray(q.melody)) p.melody = zeros().map((_, i) =>
+      Array.isArray(q.melody[i]) ? [...new Set(q.melody[i].filter(m => Number.isInteger(m) && m >= 24 && m <= 108).map(m => snapTo(lane, m)))] : []);
+    return p;
+  };
+  const parts = [];
+  if(Array.isArray(x.parts)) for(const q of x.parts.slice(0, MAX_PARTS)){
+    if(!q || typeof q !== "object") continue;
+    const p = cleanPart(q);
+    if(!parts.some(y => y.id === p.id)) parts.push(p);
+  }
+  if(parts.length){
+    let order = Array.isArray(x.order) ? x.order.filter(id => parts.some(p => p.id === id)).slice(0, MAX_SLOTS) : [];
+    if(!order.length) order = parts.map(p => p.id).slice(0, MAX_SLOTS);
+    b.parts = parts.filter(p => order.includes(p.id));    /* a part the song never plays is dropped */
+    b.order = order;
+    b.edit = order.includes(x.edit) ? x.edit : order[0];
+  }
   if(x.synth && typeof x.synth === "object"){
     if(SHAPES.some(s => s.id === x.synth.shape)) b.synth.shape = x.synth.shape;
     b.synth.tone = num(x.synth.tone, 0, 1, b.synth.tone);
@@ -1311,21 +1396,28 @@ function cleanBeat(x){
   b.updated = num(x.updated, 0, 9e15, Date.now());
   return b;
 }
-const isEmpty = b => DRUMS.every(d => b.drums[d.id].every(v => !v)) && b.pads.every(r => r.every(v => !v)) && b.melody.every(c => !c.length);
+const isEmpty = b => b.parts.every(p => DRUMS.every(d => p.drums[d.id].every(v => !v)) && p.pads.every(r => r.every(v => !v)) && p.melody.every(c => !c.length));
 
 /* ---- studio state ---- */
 const sDefaults = () => { const b = starterBeat(STARTERS[0]); b.name = "My first beat"; return {v:SV, cur:b.id, beats:[b], pads:Array(PADS).fill(null), kbd:"synth", tab:"studio"}; };
 let studio = sDefaults();
 let sReadOnly = false;
+let freshStart = false;     /* older data was set aside: its pad sounds get cleared away */
 const beat = () => studio.beats.find(b => b.id === studio.cur) || studio.beats[0];
+/* the part on screen, the one being edited */
+const part = () => partOf(beat(), beat().edit);
+/* which place in the song's order is picked on the strip (not saved: it
+   follows the part being edited) */
+let selSlot = 0;
+function syncSel(){ const b = beat(); if(b.order[selSlot] !== b.edit){ const i = b.order.indexOf(b.edit); selSlot = i >= 0 ? i : 0; b.edit = b.order[selSlot]; } }
 function sLoad(){
   let blob = null;
   try{ const s = store && store.getItem(SKEY); blob = s ? JSON.parse(s) : null; }catch(e){ blob = null; }
   if(!blob || typeof blob !== "object") return;
-  let v = blob.v || 1;
+  const v = blob.v || 1;
+  if(v < SV){ freshStart = true; return; }   /* older Studio data: start afresh (see SV) */
   if(v > SV){ sReadOnly = true; console.warn(`studio data is v${v}, this build speaks v${SV}: read-only`); }
-  let b = blob;
-  if(!sReadOnly){ while(v < SV && SMIGRATIONS[v]){ b = SMIGRATIONS[v](b); v++; } }
+  const b = blob;
   const d = {v:SV, cur:null, beats:[], pads:Array(PADS).fill(null), kbd:"synth", tab:"studio"};
   if(Array.isArray(b.beats)) for(const x of b.beats.slice(0, 200)){ const c = cleanBeat(x); if(!d.beats.some(y => y.id === c.id)) d.beats.push(c); }
   if(!d.beats.length) d.beats.push(newBeat("My beat"));
@@ -1359,6 +1451,7 @@ function undo(){
   const b = cleanBeat(JSON.parse(s));
   const i = studio.beats.findIndex(x => x.id === b.id);
   if(i >= 0) studio.beats[i] = b; else { studio.beats.unshift(b); studio.cur = b.id; }
+  if(tp.playing && tp.mode === "song" && !b.order.length) tpStop();
   touched(false);
   renderStudio();
 }
@@ -1480,14 +1573,20 @@ function sampleVoice(ac, dest, buf, t, rate, gain){
    audio clock, so the beat stays exact even when the page is busy. ---- */
 const stepDur = b => 60 / b.tempo / 4;
 const swingOf = (b, k) => (k % 2 ? b.swing * stepDur(b) : 0);
-function playStep(ac, dest, b, k, t, bufs, opts){
+function playStep(ac, dest, b, pt, k, t, bufs, opts){
   const s = ((k % STEPS) + STEPS) % STEPS;
-  for(const d of DRUMS) if(b.drums[d.id][s] && !b.mutes[d.id]) playDrum(ac, dest, d.id, t);
-  for(let p = 0; p < PADS; p++) if(b.pads[p][s] && bufs[p] && !b.mutes["pad" + p]) sampleVoice(ac, dest, bufs[p], t, 1, 0.9);
+  for(const d of DRUMS) if(pt.drums[d.id][s] && !b.mutes[d.id]) playDrum(ac, dest, d.id, t);
+  for(let p = 0; p < PADS; p++) if(pt.pads[p][s] && bufs[p] && !b.mutes["pad" + p]) sampleVoice(ac, dest, bufs[p], t, 1, 0.9);
   if(!b.mutes.melody && !(opts && opts.noMelody)){
     const len = stepDur(b) * 0.9;
-    for(const m of b.melody[s]) synthVoice(ac, dest, m, t, b.synth).stop(t + len);
+    for(const m of pt.melody[s]) synthVoice(ac, dest, m, t, b.synth).stop(t + len);
   }
+}
+/* step k of the song, counted from place `from` in the order: which place,
+   which part, which step of it; null once the song is over (pure, tested) */
+function songAt(b, from, k){
+  const slot = from + Math.floor(k / STEPS);
+  return k >= 0 && slot < b.order.length ? {slot, part:partOf(b, b.order[slot]), s:k % STEPS} : null;
 }
 /* the steps a loop plays between two audio times, as pure data (tested) */
 function planSteps(b, gridT, k, until){
@@ -1495,7 +1594,10 @@ function planSteps(b, gridT, k, until){
   while(gridT + swingOf(b, k) < until){ out.push({k, t:gridT + swingOf(b, k)}); gridT += stepDur(b); k++; }
   return {events:out, gridT, k};
 }
-const tp = {playing:false, gridT:0, k:0, timer:null, queue:[], now:-1, nowT:0, noMelody:false};
+/* mode "part" loops the part on screen; "song" plays the order once, from the
+   place picked on the strip, and the screen follows it part by part */
+const tp = {playing:false, mode:"part", from:0, done:false, endT:0, slot:-1, nowPid:null,
+  gridT:0, k:0, timer:null, queue:[], now:-1, nowT:0, noMelody:false};
 let padBufs = Array(PADS).fill(null);
 let wakeLock = null;
 async function wake(on){
@@ -1505,16 +1607,29 @@ async function wake(on){
   }catch(e){ wakeLock = null; }
 }
 function tpSchedule(){
-  if(!tp.playing || !ctx) return;
-  const r = planSteps(beat(), tp.gridT, tp.k, ctx.currentTime + 0.12);
-  for(const e of r.events){ playStep(ctx, outNode(ctx), beat(), e.k, e.t, padBufs, {noMelody:tp.noMelody}); tp.queue.push(e); }
+  if(!tp.playing || !ctx || tp.done) return;
+  const b = beat();
+  const r = planSteps(b, tp.gridT, tp.k, ctx.currentTime + 0.12);
+  for(const e of r.events){
+    let pt = part(), slot = -1;
+    if(tp.mode === "song"){
+      const at = songAt(b, tp.from, e.k);
+      if(!at){ tp.done = true; tp.endT = e.t; break; }
+      pt = at.part; slot = at.slot;
+    }
+    playStep(ctx, outNode(ctx), b, pt, e.k, e.t, padBufs, {noMelody:tp.noMelody});
+    tp.queue.push({k:e.k, t:e.t, slot, pid:pt.id});
+  }
   tp.gridT = r.gridT; tp.k = r.k;
 }
-function tpStart(){
+function tpStart(mode){
   if(tp.playing) return;
   try{ ensureCtx(); }catch(e){ return; }
   if(!mic.on) setSession("playback");   /* or the ring/silent switch mutes Web Audio */
   outNode(ctx);
+  tp.mode = mode === "song" ? "song" : "part";
+  tp.from = tp.mode === "song" ? selSlot : 0;
+  tp.done = false; tp.endT = 0; tp.slot = -1; tp.nowPid = null;
   tp.playing = true; tp.gridT = ctx.currentTime + 0.06; tp.k = 0; tp.queue = []; tp.now = -1;
   tpSchedule();
   tp.timer = setInterval(tpSchedule, 25);
@@ -1524,7 +1639,7 @@ function tpStart(){
 function tpStop(){
   if(!tp.playing) return;
   tp.playing = false;
-  clearInterval(tp.timer); tp.timer = null; tp.queue = []; tp.now = -1;
+  clearInterval(tp.timer); tp.timer = null; tp.queue = []; tp.now = -1; tp.slot = -1; tp.nowPid = null;
   wake(false);
   if(recInto){ recInto = false; }
   renderTransport(); paintNow();
@@ -1534,26 +1649,47 @@ function tpStop(){
 function tpFollow(){
   if(!tp.playing || !ctx) return;
   const now = ctx.currentTime;
-  let moved = false;
-  while(tp.queue.length && tp.queue[0].t <= now){ const e = tp.queue.shift(); tp.now = e.k % STEPS; tp.nowT = e.t; moved = true; }
+  let moved = false, newSlot = false;
+  while(tp.queue.length && tp.queue[0].t <= now){
+    const e = tp.queue.shift();
+    tp.now = e.k % STEPS; tp.nowT = e.t; tp.nowPid = e.pid; moved = true;
+    if(e.slot !== tp.slot){ tp.slot = e.slot; newSlot = true; }
+  }
+  /* playing the song: the screen follows it, part by part */
+  if(newSlot && tp.mode === "song" && tp.slot >= 0){
+    const b = beat();
+    selSlot = tp.slot;
+    if(b.edit !== tp.nowPid){ b.edit = tp.nowPid; renderPart(); } else renderStrip();
+  }
   if(moved) paintNow();
+  if(tp.done && !tp.queue.length && now >= tp.endT) tpStop();
 }
-function nearestStep(){
-  if(!tp.playing || tp.now < 0) return 0;
-  const late = ctx.currentTime - tp.nowT;
-  return late > stepDur(beat()) / 2 ? (tp.now + 1) % STEPS : tp.now;
+/* where a note played now belongs: the step sounding, or the next one if it's
+   nearer; in the song, that can be the first step of the next part */
+function nearestSpot(){
+  const b = beat();
+  if(!tp.playing || tp.now < 0) return {pt:part(), s:0};
+  let s = tp.now, pt = tp.mode === "song" ? partOf(b, tp.nowPid) : part();
+  if(ctx.currentTime - tp.nowT > stepDur(b) / 2){
+    s++;
+    if(s === STEPS){ s = 0; if(tp.mode === "song"){ const nx = b.order[tp.slot + 1]; if(nx) pt = partOf(b, nx); } }
+  }
+  return {pt, s};
 }
 
 /* ---- a sound file: the beat played four times through, rendered offline
    (OfflineAudioContext) with the same code that plays it live ---- */
-async function renderBeat(b, loops, sr){
+/* `bars`: how many times to play the part being edited, or "song" for the
+   whole order once */
+async function renderBeat(b, bars, sr){
   sr = sr || 44100;
+  const plan = bars === "song" ? b.order.map(id => partOf(b, id)) : Array(bars).fill(partOf(b, b.edit));
   const sd = stepDur(b), lead = 0.02, tail = 1.2;
-  const total = lead + loops * STEPS * sd + tail;
+  const total = lead + plan.length * STEPS * sd + tail;
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const oc = new OAC(1, Math.ceil(total * sr), sr);
   const dest = outNode(oc);
-  for(let k = 0; k < loops * STEPS; k++) playStep(oc, dest, b, k, lead + k * sd + swingOf(b, k), padBufs);
+  for(let k = 0; k < plan.length * STEPS; k++) playStep(oc, dest, b, plan[Math.floor(k / STEPS)], k, lead + k * sd + swingOf(b, k), padBufs);
   return await oc.startRendering();
 }
 function wavOf(buf){
@@ -1727,6 +1863,14 @@ function idbDo(mode, fn){
 const idbPut = rec => idbDo("readwrite", st => st.put(rec));
 const idbGet = id => idbDo("readonly", st => st.get(id));
 const idbDel = id => idbDo("readwrite", st => st.delete(id));
+const idbKeys = () => idbDo("readonly", st => st.getAllKeys());
+/* sounds no pad uses any more (after a fresh start) are cleared away */
+async function sweepSamples(){
+  try{
+    const keep = new Set(studio.pads.filter(Boolean).map(q => q.id));
+    for(const k of (await idbKeys()) || []) if(!keep.has(k)) await idbDel(k);
+  }catch(e){ /* no IndexedDB here: nothing to clear */ }
+}
 function makeBuffer(data, sr){
   try{ const b = new AudioBuffer({length:Math.max(1, data.length), numberOfChannels:1, sampleRate:sr}); b.copyToChannel(data, 0); return b; }
   catch(e){ ensureCtx(); const b = ctx.createBuffer(1, Math.max(1, data.length), sr); b.getChannelData(0).set(data); return b; }
@@ -1750,6 +1894,7 @@ async function startStudioRec(kind, pad){
   stopKeys();
   srec = {kind, pad, heard:0, firstLoud:0, lastLoud:0, t0:0, offset:null};
   renderPads(); renderHumBtn();
+  if(kind === "hum" && tp.playing && tp.mode === "song"){ tpStop(); tpStart("part"); }  /* hum into one part: loop it */
   if(kind === "hum" && tp.playing) tp.noMelody = true;  /* hum along with the drums, not over the old melody */
   const ok = await captureStart();
   if(!ok){ srec = null; tp.noMelody = false; renderPads(); renderHumBtn(); toast("The mic didn't turn on. If iPadOS asked and it was refused, allow the mic for this app in Settings."); return; }
@@ -1800,7 +1945,7 @@ async function finishStudioRec(){
     renderHumBtn();
     if(!notes.length){ toast("Lark didn't hear any notes. Hum a bit louder, with a new \"mm\" for each note."); return; }
     snapshot();
-    beat().melody = humToLane(notes, stepDur(beat()), r.offset, beat().scale);
+    part().melody = humToLane(notes, stepDur(beat()), r.offset, beat().scale);
     touched(true); renderLane();
     toast(`Heard ${notes.length} note${notes.length > 1 ? "s" : ""}. They're in the melody now.`, 2400);
   }
@@ -1835,8 +1980,8 @@ function noteOn(pid, midi){
   held.set(pid, {midi, voice:v});
   const el = document.querySelector(`.key[data-m="${midi}"]`); if(el) el.classList.add("down");
   if(recInto && tp.playing){
-    const b = beat(), s = nearestStep(), m = snapTo(laneNotes(b.scale), midi);
-    if(!b.melody[s].includes(m)){ snapshot(); b.melody[s].push(m); touched(true); renderLane(); }
+    const b = beat(), {pt, s} = nearestSpot(), m = snapTo(laneNotes(b.scale), midi);
+    if(!pt.melody[s].includes(m)){ snapshot(); pt.melody[s].push(m); touched(true); renderLane(); }
   }
 }
 function noteOff(pid){
@@ -1859,8 +2004,12 @@ function renderTabs(){
 }
 function renderTransport(){
   const b = beat();
-  $("#stPlay").textContent = tp.playing ? "■ Stop" : "▶ Play";
-  $("#stPlay").setAttribute("aria-pressed", String(tp.playing));
+  const loop = tp.playing && tp.mode === "part", song = tp.playing && tp.mode === "song";
+  $("#stPlay").textContent = loop ? "■ Stop" : "▶ Play";
+  $("#stPlay").setAttribute("aria-pressed", String(loop));
+  $("#stSong").hidden = b.order.length < 2;
+  $("#stSong").textContent = song ? "■ Stop" : (selSlot > 0 ? "▶ Song from here" : "▶ Play song");
+  $("#stSong").setAttribute("aria-pressed", String(song));
   $("#stTempo").value = b.tempo; $("#stTempoOut").textContent = b.tempo;
   $("#stSwing").value = b.swing; $("#stSwingOut").textContent = Math.round(b.swing * 200) + "%";
   if(document.activeElement !== $("#stName")) $("#stName").value = b.name;
@@ -1872,28 +2021,28 @@ function cellHtml(row, s, on, kind){
   return `<button class="cell${s % 4 === 0 ? " beat" : ""}${s && s % 4 === 0 ? " g4" : ""}${on ? " on" : ""}" type="button" data-${kind}="${row}" data-s="${s}" aria-label="${kind} ${row} step ${s + 1}" aria-pressed="${!!on}"></button>`;
 }
 function renderDrums(){
-  const b = beat();
+  const b = beat(), pt = part();
   let h = "";
   for(const d of DRUMS){
     h += `<div class="lab${b.mutes[d.id] ? " muted" : ""}" data-mute="${d.id}">${esc(d.name)}</div>`;
-    for(let s = 0; s < STEPS; s++) h += cellHtml(d.id, s, b.drums[d.id][s], "drum");
+    for(let s = 0; s < STEPS; s++) h += cellHtml(d.id, s, pt.drums[d.id][s], "drum");
   }
   for(let p = 0; p < PADS; p++){
     if(!studio.pads[p]) continue;
     h += `<div class="lab${b.mutes["pad" + p] ? " muted" : ""}" data-mute="pad${p}" style="background:${PAD_COLORS[p]}">${esc(studio.pads[p].name)}</div>`;
-    for(let s = 0; s < STEPS; s++) h += cellHtml("pad" + p, s, b.pads[p][s], "drum");
+    for(let s = 0; s < STEPS; s++) h += cellHtml("pad" + p, s, pt.pads[p][s], "drum");
   }
   $("#drumGrid").innerHTML = h;
   paintNow();
 }
 function renderLane(){
-  const b = beat(), lane = laneNotes(b.scale);
+  const b = beat(), pt = part(), lane = laneNotes(b.scale);
   let h = "";
   for(let r = lane.length - 1; r >= 0; r--){
     const m = lane[r], top = r === lane.length - 1;
     h += `<div class="lab${isBlack(m) ? " blk" : ""}"${top ? ` data-mute="melody"` : ""}><span class="swatch" style="background:${PC_COLORS[m % 12]}"></span>${top ? `<span class="small" style="margin-left:6px">${b.mutes.melody ? "muted" : ""}</span>` : ""}</div>`;
     for(let s = 0; s < STEPS; s++){
-      const on = b.melody[s].includes(m);
+      const on = pt.melody[s].includes(m);
       h += cellHtml(m, s, on, "row").replace('class="cell', `style="${on ? `background:${PC_COLORS[m % 12]}` : ""}" class="cell${isBlack(m) ? " blk" : ""}`);
     }
   }
@@ -1911,7 +2060,7 @@ function setScale(k){
   snapshot();
   const lane = laneNotes(k);
   let moved = 0;
-  b.melody = b.melody.map(c => [...new Set(c.map(m => { const x = snapTo(lane, m); if(x !== m) moved++; return x; }))]);
+  for(const pt of b.parts) pt.melody = pt.melody.map(c => [...new Set(c.map(m => { const x = snapTo(lane, m); if(x !== m) moved++; return x; }))]);
   b.scale = k;
   touched(true); renderLane(); renderKbd();
   if(moved) toast(`${moved} note${moved > 1 ? "s" : ""} moved to the nearest note of the new lane. Undo brings ${moved > 1 ? "them" : "it"} back.`);
@@ -1955,22 +2104,49 @@ function renderKbd(){
   }
   $("#kbd").innerHTML = h;
 }
+/* the song as a row of chips, one per bar, in order; a letter and colour per part */
+function renderStrip(){
+  const b = beat();
+  let h = b.order.map((id, i) => {
+    const pt = partOf(b, id);
+    return `<button class="pchip${tp.playing && tp.mode === "song" && tp.slot === i ? " now" : ""}" type="button" data-slot="${i}" aria-pressed="${i === selSlot}" style="--pc:${colorOf(b, id)}" aria-label="Bar ${i + 1}: part ${letterOf(b, id)}${pt.name ? ", " + esc(pt.name) : ""}"><b>${letterOf(b, id)}</b>${pt.name ? `<span>${esc(pt.name)}</span>` : ""}</button>`;
+  }).join("");
+  h += `<button class="pchip add" type="button" data-add="copy" aria-label="Add a part: a copy of this one">+</button>`;
+  const strip = $("#partStrip");
+  strip.innerHTML = h;
+  const on = strip.querySelector(`[data-slot="${tp.playing && tp.mode === "song" && tp.slot >= 0 ? tp.slot : selSlot}"]`);
+  if(on && on.scrollIntoView) on.scrollIntoView({block:"nearest", inline:"nearest"});
+}
+function renderPartBar(){
+  const b = beat(), pt = part(), uses = b.order.filter(id => id === pt.id).length;
+  $("#ptLetter").textContent = letterOf(b, pt.id);
+  $("#ptLetter").style.setProperty("--pc", colorOf(b, pt.id));
+  if(document.activeElement !== $("#ptName")) $("#ptName").value = pt.name;
+  $("#ptLeft").disabled = selSlot === 0;
+  $("#ptRight").disabled = selSlot >= b.order.length - 1;
+  $("#ptRemove").disabled = b.order.length < 2;
+  $("#ptAgain").disabled = $("#ptEmpty").disabled = b.order.length >= MAX_SLOTS;
+  $("#ptNote").textContent = uses > 1 ? `${letterOf(b, pt.id)} plays ${uses} times: a change here changes every ${letterOf(b, pt.id)}.` : "";
+}
+/* everything that shows one part */
+function renderPart(){ renderStrip(); renderPartBar(); renderDrums(); renderLane(); renderTransport(); }
 let nowCells = [];
 function paintNow(){
   for(const c of nowCells) c.classList.remove("now");
   nowCells = [];
-  if(!tp.playing || tp.now < 0) return;
+  if(!tp.playing || tp.now < 0 || (tp.nowPid && tp.nowPid !== beat().edit)) return;
   for(const c of document.querySelectorAll(`#viewStudio .cell[data-s="${tp.now}"]`)){ c.classList.add("now"); nowCells.push(c); }
 }
 function renderSheet(){
   $("#starterChips").innerHTML = STARTERS.map(s => `<button class="chip" type="button" data-starter="${s.id}">${esc(s.name)}</button>`).join("");
   const list = studio.beats.slice().sort((a, b) => b.updated - a.updated);
   $("#beatList").innerHTML = list.map(b => `<div class="beatrow${b.id === studio.cur ? " cur" : ""}">
-    <span class="nm">${esc(b.name)}</span><span class="meta">${b.tempo} bpm</span>
+    <span class="nm">${esc(b.name)}</span><span class="meta">${b.tempo} bpm${b.order.length > 1 ? ` · ${b.order.length} bars` : ""}</span>
     ${b.id === studio.cur ? "" : `<button class="btn small" type="button" data-open="${b.id}">Open</button>`}
     <button class="btn small" type="button" data-del="${b.id}">${pendingDel === b.id ? "Sure?" : "Delete"}</button></div>`).join("");
 }
 function renderStudio(){
+  syncSel(); renderStrip(); renderPartBar();
   renderTransport(); renderDrums(); renderLane(); renderSynth(); renderPads(); renderKbdChips(); renderHumBtn(); renderKbd();
   if(!$("#sheet").hidden) renderSheet();
 }
@@ -1989,13 +2165,15 @@ function openBeat(id){
   const old = beat();
   /* an untouched new beat isn't worth keeping */
   if(isEmpty(old) && studio.beats.length > 1) studio.beats = studio.beats.filter(b => b.id !== old.id);
-  studio.cur = id; undoStack = [];
+  if(tp.playing) tpStop();
+  studio.cur = id; undoStack = []; selSlot = 0;
   sSave(true); renderStudio();
 }
 function addBeat(b){
   const old = beat();
   if(old && isEmpty(old)) studio.beats = studio.beats.filter(x => x.id !== old.id);
-  studio.beats.unshift(b); studio.cur = b.id; undoStack = [];
+  if(tp.playing) tpStop();
+  studio.beats.unshift(b); studio.cur = b.id; undoStack = []; selSlot = 0;
   sSave(true); renderStudio();
 }
 function uniqueName(base){
@@ -2011,13 +2189,57 @@ function deleteBeat(id){
   if(!studio.beats.some(b => b.id === studio.cur)){ studio.cur = studio.beats[0].id; undoStack = []; }
   sSave(true); renderStudio(); renderSheet();
 }
+/* ---- the song's parts ---- */
+function pickSlot(i){
+  const b = beat();
+  selSlot = Math.max(0, Math.min(b.order.length - 1, i));
+  b.edit = b.order[selSlot];
+  sSave(); renderPart();
+}
+/* "copy": a new part, a copy of this one; "empty": a new empty part; "again":
+   this same part plays once more. Each goes in right after the bar picked. */
+function addPart(how){
+  const b = beat();
+  if(b.order.length >= MAX_SLOTS){ toast(`A song can be ${MAX_SLOTS} bars long. Remove one to add another.`); return; }
+  if(how !== "again" && b.parts.length >= MAX_PARTS){ toast(`A song can have ${MAX_PARTS} different parts. Use "Same again" to play one more time.`); return; }
+  snapshot();
+  const from = part();
+  let id = from.id;
+  if(how !== "again"){ const p = newPart(how === "copy" ? from : null); b.parts.push(p); id = p.id; }
+  b.order.splice(selSlot + 1, 0, id);
+  selSlot++; b.edit = id;
+  touched(true); renderPart();
+  const L = letterOf(b, id);
+  if(how === "copy") toast(`Part ${L} starts as a copy of ${letterOf(b, from.id)}. Change it however you like.`, 2600);
+  else if(how === "again") toast(`${L} plays again here.`, 2000);
+}
+function movePart(d){
+  const b = beat(), j = selSlot + d;
+  if(j < 0 || j >= b.order.length) return;
+  snapshot();
+  [b.order[selSlot], b.order[j]] = [b.order[j], b.order[selSlot]];
+  selSlot = j;
+  touched(true); renderPart();
+}
+function removeSlot(){
+  const b = beat();
+  if(b.order.length < 2) return;
+  snapshot();
+  const [id] = b.order.splice(selSlot, 1);
+  if(!b.order.includes(id)) b.parts = b.parts.filter(p => p.id !== id);   /* Undo brings it back */
+  selSlot = Math.min(selSlot, b.order.length - 1);
+  b.edit = b.order[selSlot];
+  if(tp.playing && tp.mode === "song") tpStop();
+  touched(true); renderPart();
+}
 let lastWav = null;
 async function makeSoundFile(){
   const btn = $("#stRender");
   btn.disabled = true; $("#stRenderNote").textContent = "Making it…";
   $("#stShare").hidden = true; $("#stDl").hidden = true;
   try{
-    const buf = await renderBeat(beat(), 4);
+    const song = beat().order.length > 1;
+    const buf = await renderBeat(beat(), song ? "song" : 4);
     const blob = wavOf(buf);
     const name = (beat().name.replace(/[^\w\- ]+/g, "").trim() || "beat") + ".wav";
     lastWav = {blob, name};
@@ -2026,7 +2248,7 @@ async function makeSoundFile(){
     let canShare = false;
     try{ canShare = !!(navigator.canShare && navigator.canShare({files:[new File([blob], name, {type:"audio/wav"})]})); }catch(e){}
     $("#stShare").hidden = !canShare;
-    $("#stRenderNote").textContent = `${buf.duration.toFixed(1)} s, four times through.`;
+    $("#stRenderNote").textContent = song ? `${buf.duration.toFixed(1)} s, the whole song.` : `${buf.duration.toFixed(1)} s, four times through.`;
   }catch(e){
     console.warn("render failed:", e);
     $("#stRenderNote").textContent = "Couldn't make the file on this device.";
@@ -2050,7 +2272,31 @@ function wireStudio(){
     studio.tab = b.dataset.tab; sSave(); renderTabs();
     if(studio.tab === "learn") renderLearn();
   });
-  $("#stPlay").addEventListener("click", () => { tp.playing ? tpStop() : tpStart(); });
+  $("#stPlay").addEventListener("click", () => {
+    if(tp.playing && tp.mode === "part") return tpStop();
+    if(tp.playing) tpStop();
+    tpStart("part");
+  });
+  $("#stSong").addEventListener("click", () => {
+    if(tp.playing && tp.mode === "song") return tpStop();
+    if(tp.playing) tpStop();
+    tpStart("song");
+  });
+  /* the part strip: pick a bar to edit it; while the song plays, the song
+     jumps to the bar picked */
+  $("#partStrip").addEventListener("click", e => {
+    if(e.target.closest("[data-add]")) return addPart("copy");
+    const c = e.target.closest("[data-slot]"); if(!c) return;
+    pickSlot(+c.dataset.slot);
+    if(tp.playing && tp.mode === "song"){ tpStop(); tpStart("song"); }
+  });
+  $("#ptAgain").addEventListener("click", () => addPart("again"));
+  $("#ptEmpty").addEventListener("click", () => addPart("empty"));
+  $("#ptLeft").addEventListener("click", () => movePart(-1));
+  $("#ptRight").addEventListener("click", () => movePart(1));
+  $("#ptRemove").addEventListener("click", removeSlot);
+  $("#ptName").addEventListener("input", e => { part().name = e.target.value.slice(0, 16); touched(); renderStrip(); });
+  $("#ptName").addEventListener("blur", () => renderPartBar());
   $("#stTempo").addEventListener("pointerdown", () => snapshot());
   $("#stTempo").addEventListener("input", e => { beat().tempo = +e.target.value; $("#stTempoOut").textContent = beat().tempo; touched(); });
   $("#stSwing").addEventListener("pointerdown", () => snapshot());
@@ -2062,7 +2308,7 @@ function wireStudio(){
     const lab = e.target.closest("[data-mute]");
     if(lab){ const b = beat(), k = lab.dataset.mute; snapshot(); if(b.mutes[k]) delete b.mutes[k]; else b.mutes[k] = true; touched(true); renderDrums(); return; }
     const c = e.target.closest(".cell"); if(!c) return;
-    const b = beat(), s = +c.dataset.s, row = c.dataset.drum;
+    const b = part(), s = +c.dataset.s, row = c.dataset.drum;
     snapshot();
     if(row.startsWith("pad")){ const p = +row.slice(3); b.pads[p][s] = b.pads[p][s] ? 0 : 1; if(b.pads[p][s] && padBufs[p] && !tp.playing){ ensureCtx(); sampleVoice(ctx, outNode(ctx), padBufs[p], ctx.currentTime + 0.01, 1, 0.9); } }
     else { b.drums[row][s] = b.drums[row][s] ? 0 : 1; if(b.drums[row][s] && !tp.playing){ ensureCtx(); if(!mic.on) setSession("playback"); playDrum(ctx, outNode(ctx), row, ctx.currentTime + 0.01); } }
@@ -2073,15 +2319,15 @@ function wireStudio(){
     const lab = e.target.closest("[data-mute]");
     if(lab){ const b = beat(); snapshot(); if(b.mutes.melody) delete b.mutes.melody; else b.mutes.melody = true; touched(true); renderLane(); return; }
     const c = e.target.closest(".cell"); if(!c) return;
-    const b = beat(), s = +c.dataset.s, m = +c.dataset.row;
+    const b = beat(), pt = part(), s = +c.dataset.s, m = +c.dataset.row;
     snapshot();
-    const i = b.melody[s].indexOf(m);
-    if(i >= 0) b.melody[s].splice(i, 1);
-    else { b.melody[s].push(m); if(!tp.playing){ ensureCtx(); if(!mic.on) setSession("playback"); synthVoice(ctx, outNode(ctx), m, ctx.currentTime + 0.01, b.synth).stop(ctx.currentTime + 0.25); } }
+    const i = pt.melody[s].indexOf(m);
+    if(i >= 0) pt.melody[s].splice(i, 1);
+    else { pt.melody[s].push(m); if(!tp.playing){ ensureCtx(); if(!mic.on) setSession("playback"); synthVoice(ctx, outNode(ctx), m, ctx.currentTime + 0.01, b.synth).stop(ctx.currentTime + 0.25); } }
     touched(true); renderLane();
   });
   $("#scaleChips").addEventListener("click", e => { const c = e.target.closest("[data-scale]"); if(c) setScale(+c.dataset.scale); });
-  $("#stClearMel").addEventListener("click", () => { snapshot(); beat().melody = Array.from({length:STEPS}, () => []); touched(true); renderLane(); });
+  $("#stClearMel").addEventListener("click", () => { snapshot(); part().melody = Array.from({length:STEPS}, () => []); touched(true); renderLane(); });
   $("#stHum").addEventListener("click", () => { if(srec && srec.kind === "hum") finishStudioRec(); else startStudioRec("hum"); });
   $("#shapeChips").addEventListener("click", e => {
     const c = e.target.closest("[data-shape]"); if(!c) return;
@@ -2105,7 +2351,7 @@ function wireStudio(){
     ensureCtx(); if(!mic.on) setSession("playback");
     sampleVoice(ctx, outNode(ctx), padBufs[p], ctx.currentTime + 0.003, 1, 0.9);
     hit.classList.add("hit"); setTimeout(() => hit.classList.remove("hit"), 120);
-    if(recInto && tp.playing){ const b = beat(), s = nearestStep(); if(!b.pads[p][s]){ snapshot(); b.pads[p][s] = 1; touched(true); renderDrums(); } }
+    if(recInto && tp.playing){ const {pt, s} = nearestSpot(); if(!pt.pads[p][s]){ snapshot(); pt.pads[p][s] = 1; touched(true); renderDrums(); } }
   });
   $("#kbdChips").addEventListener("click", e => {
     const c = e.target.closest("[data-kbd]"); if(!c) return;
@@ -2113,7 +2359,7 @@ function wireStudio(){
   });
   $("#stRec").addEventListener("click", () => {
     recInto = !(recInto && tp.playing);
-    if(recInto && !tp.playing) tpStart();
+    if(recInto && !tp.playing) tpStart("part");
     renderTransport();
     if(recInto) toast("Play along: what you play goes into the melody (pads go into the drums).", 2600);
   });
@@ -2570,15 +2816,22 @@ function tuneToBeat(tune){
   b.scale = [...pcs].every(pc => SCALES[5].includes(pc)) ? 5 : 7;
   b.tempo = spb === 2 ? 96 : 120;
   const lane = laneNotes(b.scale);
+  const parts = b.parts;
   let at = 0, prev = -1;
   for(const [m, beats] of tune.notes){
     const s = Math.max(Math.round(at * spb), prev + 1);   /* every note keeps its own step */
-    if(s < STEPS) b.melody[s] = [snapTo(lane, m)];
+    const i = Math.floor(s / STEPS);                       /* a long tune carries on into the next part */
+    if(i >= MAX_PARTS) break;
+    while(parts.length <= i) parts.push(newPart());
+    parts[i].melody[s % STEPS] = [snapTo(lane, m)];
     prev = s; at += beats;
   }
-  b.drums.kick = bits("1000000010000000");
-  b.drums.snare = bits("0000100000001000");
-  b.drums.hat = bits("1010101010101010");
+  for(const pt of parts){
+    pt.drums.kick = bits("1000000010000000");
+    pt.drums.snare = bits("0000100000001000");
+    pt.drums.hat = bits("1010101010101010");
+  }
+  b.order = parts.map(pt => pt.id); b.edit = b.order[0];
   return b;
 }
 function openInStudio(id){
@@ -3612,7 +3865,8 @@ load();
 renderTunes(); renderKnobs(); renderMic(); renderDiag();
 sizeCanvas(); drawTrace();
 wire();
-sLoad(); lLoad(); renderKbd(); renderStudio(); wireStudio(); wireLearn(); renderLearn(); renderTabs(); loadPads();
+sLoad(); lLoad(); syncSel(); renderKbd(); renderStudio(); wireStudio(); wireLearn(); renderLearn(); renderTabs(); loadPads();
+if(freshStart) sweepSamples();
 requestAnimationFrame(tick);
 
 /* ---- update delivery (as Hopper): check when the app comes back, switch at

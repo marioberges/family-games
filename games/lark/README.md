@@ -106,7 +106,22 @@ Play together keeps only the players' names and the last game set up; scores are
 Pure play: no lessons, no scores, no prompts. Teaching will live in Learn.
 One screen, top to bottom:
 
-- **Transport**: Play/Stop, tempo (60–180), swing, Undo, My beats, the beat's name.
+- **Transport**: Play/Stop (loops the part on screen), **Play song** (once there
+  are two bars or more), tempo (60–180), swing, Undo, My beats, the beat's name.
+- **Songs** (added 9 Dec 2026): a beat is made of **parts**, each one bar of 16
+  steps, played in an **order** shown as a strip of lettered, coloured chips
+  (A B B C…); the same letter is the same part, so a change to it changes every
+  bar it plays in, and the part bar says so. Tap a chip to edit that part.
+  **+** adds a new part as a copy of the one picked (never a blank canvas);
+  **Same again** plays the picked part once more; **+ Empty part**; ◀ ▶ move a
+  bar; **Remove** takes a bar out (and its part, if nothing else plays it).
+  Parts can be named (Intro, Verse…). Tempo, swing, the lane, the synth, the
+  pads and the mutes belong to the whole song. **Play song** plays the order
+  once from the chip picked, and the screen follows it bar by bar; tapping a chip
+  while it plays jumps there. Up to 24 parts and 80 bars (about 2.7 minutes at
+  120 bpm). Every change, including adding, moving and removing bars, can be
+  undone. This is also the format the planned table version of the Studio will
+  share between devices (`notes/lark-studio-together-plan.md`).
 - **Drums**: a 16-step grid, six synthesized sounds (kick, snare, clap, hat,
   open hat, tom), plus a row for each filled hum pad. Tap a row's name to mute it.
 - **Melody**: a 16-step lane over two octaves, played by the synth. Its size
@@ -127,14 +142,20 @@ One screen, top to bottom:
   from its own note.
 - **Keyboard**: C4–B5, multi-touch, slides between keys; the lane's notes are
   marked with their colours. **Play into the melody** writes what you play into
-  the lane (snapped to the nearest lane note) and pad taps into the drums.
+  the lane (snapped to the nearest lane note) and pad taps into the drums; while
+  the song plays, into whichever part is sounding (a note played late in a bar
+  lands on the next part's first step).
 - **My beats**: every beat is kept automatically; New beat; five starter beats
   (boom bap, four on the floor, rock, dembow, slow and sleepy: common drum
-  patterns, original melodies) so nobody starts from an empty grid; open;
-  delete (asks once more). An untouched new beat isn't kept.
-- **Share**: **Make a sound file** renders the beat four times through with an
-  OfflineAudioContext, using the same code that plays it live, into a 16-bit
-  WAV; **Share it** (Web Share with files) or **Download**.
+  patterns, original melodies) and a starter song (A little song: intro, verse,
+  chorus, played A B B C B C A) so nobody starts from an empty grid; open;
+  delete (asks once more). An untouched new beat isn't kept. **Open in Studio**
+  from Learn makes a beat from the tune; a tune longer than a bar carries on
+  into more parts.
+- **Share**: **Make a sound file** renders the beat four times through (one
+  part), or the whole song once, with an OfflineAudioContext, using the same
+  code that plays it live, into a 16-bit WAV; **Share it** (Web Share with
+  files) or **Download**.
 
 Timing is a lookahead scheduler (Chris Wilson, "A Tale of Two Clocks"): a 25 ms
 timer queues each step due in the next 120 ms on the audio clock. All sound goes
@@ -212,9 +233,12 @@ dropped.
 ## Saved data
 
 - `lark:prefs:v1`: the mic check, `{v:1, knobs, closeMic, tune}`.
-- `lark:studio:v1`: the Studio, `{v:2, cur, beats:[…], pads:[{id, name, root, len}|null ×4], kbd, tab}`.
-  A beat is `{id, name, tempo, swing, scale:5|7|12, drums:{kick:[16 × 0/1]…}, pads:[4 × 16], melody:[16 × [midi notes]], synth:{shape, tone, ring, vol}, mutes, updated}`.
-  Data v1 kept melody notes as rows of the pentatonic lane; v2 keeps the notes, and v1 is migrated on load.
+- `lark:studio:v1`: the Studio, `{v:3, cur, beats:[…], pads:[{id, name, root, len}|null ×4], kbd, tab}`.
+  A beat is `{id, name, tempo, swing, scale:5|7|12, parts:[part ≤24], order:[part ids ≤80], edit, synth:{shape, tone, ring, vol}, mutes, updated}`;
+  a part is `{id, name, drums:{kick:[16 × 0/1]…}, pads:[4 × 16], melody:[16 × [midi notes]]}`.
+  **v3 (9 Dec 2026) started afresh:** Studio data v1 and v2 (no songs) is not
+  migrated but set aside on load, and pad sounds no pad uses are cleared from
+  IndexedDB; Lark had hardly been played, and Mario chose a fresh start.
 - `lark:learn:v1`: Learn's progress (above).
   Everything read back is clamped into a playable beat.
 - IndexedDB `lark-studio`, store `samples`: each pad's sound as `{id, sr, data: Float32Array}`
@@ -225,6 +249,6 @@ Newer data than the build understands is read, never written over.
 
 ## What comes next
 
-Studio: two-bar or chained patterns, more drum kits, per-step volume, punch-in
+Studio: parts of other lengths, instruments that change between parts, more drum kits, per-step volume, punch-in
 effects. Learn: whatever the first weeks of play on the iPad show: claps in a
 real room, how hums are split for a child's voice, how fast the tracks move.
