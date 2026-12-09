@@ -181,15 +181,26 @@ dl.diag dd{margin:0;font-family:var(--mono);font-size:13px}
 .slide input{width:130px}
 .slide output{min-width:3.2ch;font-variant-numeric:tabular-nums;text-transform:none;letter-spacing:0;color:var(--ink)}
 .namerow{display:flex;align-items:center;gap:12px;margin-top:10px}
-.strip{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding:3px 2px 4px;scrollbar-width:thin}
+.strip{position:relative;display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding:3px 2px 4px;scrollbar-width:thin}
 .pchip{appearance:none;flex:0 0 auto;min-width:54px;min-height:50px;padding:4px 10px;border-radius:12px;cursor:pointer;
   border:1.5px solid var(--rule-2);background:var(--pc,var(--paper));color:var(--ink);display:flex;flex-direction:column;
-  align-items:center;justify-content:center;line-height:1.1;touch-action:manipulation}
+  align-items:center;justify-content:center;line-height:1.1;touch-action:manipulation;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .pchip b{font-size:19px}
 .pchip span{font-size:11px;font-weight:600;max-width:10ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pchip[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .pchip.now{outline:3px solid var(--gold);outline-offset:1px}
 .pchip.add{background:var(--paper);font-size:24px;font-weight:600;min-width:50px}
+/* dragging a bar: the chip lifts off (.ghost follows the finger), a dashed
+   gap (.hole) shows where it will land, and pulled off the strip it says ✕ */
+.strip.dragging .pchip{cursor:grabbing}
+.pchip.hole{opacity:.3;border-style:dashed;box-shadow:none;outline:none}
+.pchip.hole.gone{opacity:.08}
+.pchip.ghost{position:fixed;z-index:40;margin:0;pointer-events:none;cursor:grabbing;transform:scale(1.12);
+  box-shadow:0 12px 24px -8px rgba(11,30,45,.6);transition:transform .12s ease,opacity .12s ease}
+.pchip.ghost.out{opacity:.6;transform:scale(.92)}
+.pchip.ghost.out::after{content:"✕";position:absolute;top:-9px;right:-9px;width:22px;height:22px;border-radius:50%;
+  background:var(--ink);color:var(--glass-hi);font-size:13px;display:grid;place-items:center}
 .partbar .body{padding:10px 14px}
 .ptname{display:flex;align-items:center;gap:8px;flex:0 1 260px;min-width:0}
 .ptname b{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--pc,var(--paper));
@@ -386,8 +397,6 @@ dl.diag dd{margin:0;font-family:var(--mono);font-size:13px}
     <span class="ptname"><b id="ptLetter">A</b><input id="ptName" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Name this part" aria-label="Name of this part"></span>
     <button class="btn small" id="ptAgain" type="button">Same again</button>
     <button class="btn small" id="ptEmpty" type="button">+ Empty part</button>
-    <button class="btn small" id="ptLeft" type="button" aria-label="Move this earlier in the song">◀</button>
-    <button class="btn small" id="ptRight" type="button" aria-label="Move this later in the song">▶</button>
     <button class="btn small" id="ptRemove" type="button">Remove</button>
     <span class="hint" id="ptNote"></span>
   </div>
@@ -2106,6 +2115,7 @@ function renderKbd(){
 }
 /* the song as a row of chips, one per bar, in order; a letter and colour per part */
 function renderStrip(){
+  if(drag && drag.lifted){ drag.stale = true; return; }   /* redrawn when the bar is dropped */
   const b = beat();
   let h = b.order.map((id, i) => {
     const pt = partOf(b, id);
@@ -2122,11 +2132,10 @@ function renderPartBar(){
   $("#ptLetter").textContent = letterOf(b, pt.id);
   $("#ptLetter").style.setProperty("--pc", colorOf(b, pt.id));
   if(document.activeElement !== $("#ptName")) $("#ptName").value = pt.name;
-  $("#ptLeft").disabled = selSlot === 0;
-  $("#ptRight").disabled = selSlot >= b.order.length - 1;
   $("#ptRemove").disabled = b.order.length < 2;
   $("#ptAgain").disabled = $("#ptEmpty").disabled = b.order.length >= MAX_SLOTS;
-  $("#ptNote").textContent = uses > 1 ? `${letterOf(b, pt.id)} plays ${uses} times: a change here changes every ${letterOf(b, pt.id)}.` : "";
+  $("#ptNote").textContent = uses > 1 ? `${letterOf(b, pt.id)} plays ${uses} times: a change here changes every ${letterOf(b, pt.id)}.`
+    : b.order.length > 1 ? "Hold a bar to drag it somewhere else." : "";
 }
 /* everything that shows one part */
 function renderPart(){ renderStrip(); renderPartBar(); renderDrums(); renderLane(); renderTransport(); }
@@ -2213,24 +2222,139 @@ function addPart(how){
   if(how === "copy") toast(`Part ${L} starts as a copy of ${letterOf(b, from.id)}. Change it however you like.`, 2600);
   else if(how === "again") toast(`${L} plays again here.`, 2000);
 }
-function movePart(d){
-  const b = beat(), j = selSlot + d;
-  if(j < 0 || j >= b.order.length) return;
-  snapshot();
-  [b.order[selSlot], b.order[j]] = [b.order[j], b.order[selSlot]];
-  selSlot = j;
-  touched(true); renderPart();
+/* the bar at `from` goes to `to`, and becomes the one picked. A song that's
+   playing carries on from the same place in the order. */
+function moveSlot(from, to){
+  const b = beat(), n = b.order.length;
+  if(from < 0 || from >= n) return;
+  to = Math.max(0, Math.min(n - 1, to));
+  if(to !== from){
+    snapshot();
+    const [id] = b.order.splice(from, 1);
+    b.order.splice(to, 0, id);
+    touched(true);
+  }
+  selSlot = to; b.edit = b.order[to];
+  sSave(); renderPart();
 }
-function removeSlot(){
+function removeSlot(i = selSlot){
   const b = beat();
-  if(b.order.length < 2) return;
+  if(b.order.length < 2 || i < 0 || i >= b.order.length) return;
   snapshot();
-  const [id] = b.order.splice(selSlot, 1);
+  const [id] = b.order.splice(i, 1);
   if(!b.order.includes(id)) b.parts = b.parts.filter(p => p.id !== id);   /* Undo brings it back */
+  if(i < selSlot) selSlot--;
   selSlot = Math.min(selSlot, b.order.length - 1);
   b.edit = b.order[selSlot];
   if(tp.playing && tp.mode === "song") tpStop();
   touched(true); renderPart();
+}
+
+/* ---- dragging bars along the strip (Mario, 9 Dec 2026) ----
+   A finger holds a chip for HOLD_MS to lift it; a quick tap still picks it and
+   a quick swipe still scrolls the strip. A mouse lifts it by just dragging.
+   Lifted, it slides along the strip to move (the others part to show the gap,
+   and the strip scrolls itself near either end), or is pulled up or down off
+   the strip to remove it. Undo takes either back. */
+const HOLD_MS = 300, SLOP = 8, EDGE = 44, OFF = 36;
+let drag = null, dragEndedAt = 0;
+const stripChips = () => [...$("#partStrip").querySelectorAll(".pchip[data-slot]")];
+function dragDown(e){
+  const c = e.target.closest && e.target.closest("#partStrip .pchip[data-slot]");
+  if(!c || drag || (e.pointerType === "mouse" && e.button !== 0)) return;
+  const d = drag = {id:e.pointerId, from:+c.dataset.slot, x0:e.clientX, y0:e.clientY, x:e.clientX, y:e.clientY,
+    touch:e.pointerType !== "mouse", lifted:false, timer:0, raf:0, out:false};
+  if(d.touch) d.timer = setTimeout(() => { if(drag === d) liftChip(); }, HOLD_MS);
+}
+function liftChip(){
+  const d = drag, strip = $("#partStrip");
+  const c = strip.querySelector(`.pchip[data-slot="${d.from}"]`);
+  if(!c){ drag = null; return; }
+  const r = c.getBoundingClientRect();
+  const g = c.cloneNode(true);
+  g.classList.add("ghost"); g.removeAttribute("data-slot"); g.setAttribute("aria-hidden", "true");
+  g.style.width = r.width + "px"; g.style.height = r.height + "px";
+  document.body.appendChild(g);
+  Object.assign(d, {lifted:true, chip:c, ghost:g, dx:d.x0 - r.left, dy:d.y0 - r.top, to:d.from, canRemove:beat().order.length > 1});
+  c.classList.add("hole"); strip.classList.add("dragging");
+  try{ navigator.vibrate && navigator.vibrate(12); }catch(e){}
+  dragFollow();
+  const roll = () => {             /* near an end, the strip scrolls itself */
+    if(drag !== d) return;
+    const sr = strip.getBoundingClientRect();
+    let v = 0;
+    if(!d.out && d.x < sr.left + EDGE) v = -Math.min(14, Math.ceil((sr.left + EDGE - d.x) / 3));
+    else if(!d.out && d.x > sr.right - EDGE) v = Math.min(14, Math.ceil((d.x - sr.right + EDGE) / 3));
+    if(v){ const before = strip.scrollLeft; strip.scrollLeft += v; if(strip.scrollLeft !== before) dragFollow(); }
+    d.raf = requestAnimationFrame(roll);
+  };
+  d.raf = requestAnimationFrame(roll);
+}
+/* where the lifted bar would land: before the first chip whose middle is
+   right of the finger (offsets, so chips mid-slide don't jitter it) */
+function dragTarget(){
+  const d = drag, strip = $("#partStrip"), sr = strip.getBoundingClientRect();
+  const others = stripChips().filter(c => c !== d.chip);
+  let to = 0;
+  others.forEach((c, i) => { if(d.x > sr.left + c.offsetLeft - strip.scrollLeft + c.offsetWidth / 2) to = i + 1; });
+  return to;
+}
+function dragFollow(){
+  const d = drag, strip = $("#partStrip"), sr = strip.getBoundingClientRect();
+  d.ghost.style.left = (d.x - d.dx) + "px"; d.ghost.style.top = (d.y - d.dy) + "px";
+  d.out = d.canRemove && (d.y < sr.top - OFF || d.y > sr.bottom + OFF);
+  d.ghost.classList.toggle("out", d.out); d.chip.classList.toggle("gone", d.out);
+  if(d.out) return;
+  const to = dragTarget();
+  if(to === d.to) return;
+  d.to = to;
+  /* move the gap, and slide the chips it passes (FLIP) */
+  const others = stripChips().filter(c => c !== d.chip);
+  const was = new Map(others.map(c => [c, c.offsetLeft]));
+  strip.insertBefore(d.chip, others[to] || strip.querySelector("[data-add]"));
+  for(const c of others){
+    const dx = was.get(c) - c.offsetLeft;
+    if(!dx) continue;
+    c.style.transition = "none"; c.style.transform = `translateX(${dx}px)`;
+    void c.offsetWidth;
+    c.style.transition = "transform .16s ease"; c.style.transform = "";
+  }
+}
+function dragMove(e){
+  const d = drag;
+  if(!d || e.pointerId !== d.id) return;
+  d.x = e.clientX; d.y = e.clientY;
+  if(!d.lifted){
+    if(Math.hypot(d.x - d.x0, d.y - d.y0) <= (d.touch ? SLOP : 5)) return;
+    if(d.touch){ clearTimeout(d.timer); drag = null; return; }    /* a swipe: the strip scrolls */
+    liftChip();
+  }
+  e.preventDefault();
+  dragFollow();
+}
+function dragEnd(e, cancel){
+  const d = drag;
+  if(!d || (e && e.pointerId !== d.id)) return;
+  clearTimeout(d.timer); cancelAnimationFrame(d.raf);
+  drag = null;
+  if(!d.lifted) return;                       /* a tap: the click picks it */
+  dragEndedAt = Date.now();
+  d.ghost.remove();
+  $("#partStrip").classList.remove("dragging");
+  if(cancel){ renderStrip(); return; }
+  if(d.out){ removeSlot(d.from); toast("Bar taken out. Undo puts it back.", 2200); }
+  else moveSlot(d.from, d.to);
+}
+function wireStripDrag(){
+  const strip = $("#partStrip");
+  strip.addEventListener("pointerdown", dragDown);
+  document.addEventListener("pointermove", dragMove, {passive:false});
+  document.addEventListener("pointerup", e => dragEnd(e, false));
+  document.addEventListener("pointercancel", e => dragEnd(e, true));
+  /* once a bar is lifted the page mustn't scroll under it */
+  document.addEventListener("touchmove", e => { if(drag && drag.lifted) e.preventDefault(); }, {passive:false});
+  strip.addEventListener("contextmenu", e => { if(e.target.closest(".pchip")) e.preventDefault(); });
+  strip.addEventListener("dragstart", e => e.preventDefault());
 }
 let lastWav = null;
 async function makeSoundFile(){
@@ -2285,6 +2409,7 @@ function wireStudio(){
   /* the part strip: pick a bar to edit it; while the song plays, the song
      jumps to the bar picked */
   $("#partStrip").addEventListener("click", e => {
+    if(Date.now() - dragEndedAt < 400) return;    /* the end of a drag, not a tap */
     if(e.target.closest("[data-add]")) return addPart("copy");
     const c = e.target.closest("[data-slot]"); if(!c) return;
     pickSlot(+c.dataset.slot);
@@ -2292,9 +2417,8 @@ function wireStudio(){
   });
   $("#ptAgain").addEventListener("click", () => addPart("again"));
   $("#ptEmpty").addEventListener("click", () => addPart("empty"));
-  $("#ptLeft").addEventListener("click", () => movePart(-1));
-  $("#ptRight").addEventListener("click", () => movePart(1));
-  $("#ptRemove").addEventListener("click", removeSlot);
+  $("#ptRemove").addEventListener("click", () => removeSlot());
+  wireStripDrag();
   $("#ptName").addEventListener("input", e => { part().name = e.target.value.slice(0, 16); touched(); renderStrip(); });
   $("#ptName").addEventListener("blur", () => renderPartBar());
   $("#stTempo").addEventListener("pointerdown", () => snapshot());

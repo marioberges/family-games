@@ -391,8 +391,7 @@ eq(await g.ev(`[beat().order.map(id => letterOf(beat(), id)).join(""), selSlot, 
    ["ABB", 2, "B plays 2 times: a change here changes every B."], "Same again plays this part once more, and says a change changes both");
 await g.click("#ptEmpty");
 eq(await g.ev(`[beat().order.map(id => letterOf(beat(), id)).join(""), isEmpty({parts:[part()]}), selSlot]`), ["ABBC", true, 3], "+ Empty part adds an empty one");
-await g.click("#ptLeft");
-eq(await g.ev(`[beat().order.map(id => letterOf(beat(), id)).join(""), selSlot, document.querySelector("#ptRight").disabled]`), ["ABCB", 2, false], "◀ moves the bar earlier in the song");
+eq(await g.ev(`(moveSlot(3, 2), [beat().order.map(id => letterOf(beat(), id)).join(""), selSlot, letterOf(beat(), beat().edit)])`), ["ABCB", 2, "C"], "moving a bar puts it where it was dropped, and picks it");
 await g.click("#ptRemove");
 eq(await g.ev(`[beat().order.map(id => letterOf(beat(), id)).join(""), beat().parts.length, selSlot]`), ["ABB", 2, 2], "Remove takes the bar out, and a part no bar plays any more goes too");
 await g.click("#stUndo");
@@ -400,8 +399,8 @@ eq(await g.ev(`[beat().order.map(id => letterOf(beat(), id)).join(""), beat().pa
 await g.click("#stUndo"); await g.click("#stUndo"); await g.click("#stUndo");
 eq(await g.ev(`[beat().order.length, beat().parts[1] && beat().parts[1].drums.tom[3]]`), [2, 1], "Undo steps back through every change to the song");
 await g.click('#partStrip [data-slot="0"]');
-eq(await g.ev(`[selSlot, letterOf(beat(), beat().edit), document.querySelector('#partStrip [data-slot="0"]').getAttribute("aria-pressed"), document.querySelector("#stSong").textContent, document.querySelector("#ptLeft").disabled]`),
-   [0, "A", "true", "▶ Play song", true], "tapping a chip opens that part");
+eq(await g.ev(`[selSlot, letterOf(beat(), beat().edit), document.querySelector('#partStrip [data-slot="0"]').getAttribute("aria-pressed"), document.querySelector("#stSong").textContent]`),
+   [0, "A", "true", "▶ Play song"], "tapping a chip opens that part");
 await g.ev(`(() => { const i = document.querySelector("#ptName"); i.value = "Verse"; i.dispatchEvent(new Event("input", {bubbles:true})); return true; })()`);
 eq(await g.ev(`[part().name, document.querySelector('#partStrip [data-slot="0"] span').textContent]`), ["Verse", "Verse"], "a part can be named, and the strip shows it");
 await g.ev(`(sSave(true), true)`);
@@ -454,6 +453,96 @@ if(AUDIO){
   eq(run.started, [true, "song", "■ Stop"], "Play song plays the song");
   eq([run.seen, run.playing, run.at, run.edit], [[0, 1, 2], false, 2, true], "the screen follows it bar by bar, and it stops at the end");
 } else console.log("  (song audio checks skipped: no Web Audio here)");
+g.close();
+
+/* ====================================================================== Studio: dragging bars
+   Hold a bar to lift it, slide it along the strip, or pull it off to remove
+   it (Mario, 9 Dec 2026). Needs layout and pointer events: skipped where
+   nothing is laid out. */
+g = await boot(FILE);
+const LAYOUT = await g.ev(`typeof PointerEvent !== "undefined" && document.querySelector("#partStrip .pchip").offsetWidth > 0`);
+eq(await g.ev(`[!!document.querySelector("#ptLeft"), !!document.querySelector("#ptRight"), !!document.querySelector("#ptRemove")]`), [false, false, true], "no ◀ ▶ buttons any more; Remove stays");
+if(LAYOUT){
+  await g.ev(`(() => {
+    window.__c = i => { const r = document.querySelector('#partStrip [data-slot="' + i + '"]').getBoundingClientRect(); return {x:r.left + r.width / 2, y:r.top + r.height / 2, l:r.left, r:r.right, t:r.top, b:r.bottom}; };
+    window.__p = (type, x, y, kind) => { const el = (type === "pointerdown" && document.elementFromPoint(x, y)) || document;
+      const e = new PointerEvent(type, {bubbles:true, cancelable:true, pointerId:kind === "mouse" ? 1 : 9, pointerType:kind, clientX:x, clientY:y, button:0, isPrimary:true});
+      el.dispatchEvent(e); return e.defaultPrevented; };
+    window.__wait = ms => new Promise(r => setTimeout(r, ms));
+    window.__order = () => beat().order.map(id => letterOf(beat(), id)).join("");
+    window.__abcd = () => { const b = beat(); b.parts = b.parts.slice(0, 1); while(b.parts.length < 4) b.parts.push(newPart()); b.order = b.parts.map(p => p.id);
+      selSlot = 0; b.edit = b.order[0]; undoStack = []; renderStudio(); return __order(); };
+    return true; })()`);
+  eq(await g.ev(`__abcd()`), "ABCD", "a four-bar song to drag around");
+  /* a finger: hold, then slide */
+  eq(await g.ev(`(async () => { const a = __c(0), c = __c(2), d = __c(3), x = (c.r + d.l) / 2;
+    __p("pointerdown", a.x, a.y, "touch"); await __wait(120);
+    const early = !!document.querySelector(".pchip.ghost");
+    await __wait(HOLD_MS);
+    const lifted = !!document.querySelector(".pchip.ghost") && !!document.querySelector("#partStrip .pchip.hole");
+    const held = __p("pointermove", a.x + 20, a.y, "touch");
+    __p("pointermove", x, a.y + 4, "touch");
+    const gap = [...document.querySelectorAll("#partStrip .pchip[data-slot]")].map(c => c.classList.contains("hole") ? "_" : c.querySelector("b").textContent).join("");
+    __p("pointerup", x, a.y + 4, "touch");
+    return [early, lifted, held, gap, __order(), selSlot, letterOf(beat(), beat().edit), !!document.querySelector(".pchip.ghost, #partStrip .hole")]; })()`),
+     [false, true, true, "BC_D", "BCAD", 2, "A", false], "held for a moment a bar lifts; slid along, the others part to show the gap; let go, it lands there and is picked");
+  eq(await g.ev(`(async () => { const b = __c(1); __p("pointerdown", b.x, b.y, "touch"); await __wait(100); __p("pointerup", b.x, b.y, "touch");
+    await __wait(HOLD_MS); return [__order(), !!document.querySelector(".pchip.ghost")]; })()`), ["BCAD", false], "a quick tap doesn't lift anything (the click picks the bar, as before)");
+  eq(await g.ev(`(async () => { const b = __c(1); __p("pointerdown", b.x, b.y, "touch"); await __wait(60); const sw = __p("pointermove", b.x - 40, b.y, "touch");
+    await __wait(HOLD_MS + 60); const ghost = !!document.querySelector(".pchip.ghost"); __p("pointerup", b.x - 40, b.y, "touch");
+    return [sw, ghost, __order(), drag]; })()`), [false, false, "BCAD", null], "a quick swipe is left to scroll the strip: nothing lifts");
+  /* a mouse: just drag */
+  eq(await g.ev(`(() => { const a = __c(0), d = __c(3);
+    __p("pointerdown", d.x, d.y, "mouse"); __p("pointermove", d.x - 8, d.y, "mouse"); const lifted = !!document.querySelector(".pchip.ghost");
+    __p("pointermove", a.l - 4, d.y, "mouse"); __p("pointerup", a.l - 4, d.y, "mouse");
+    return [lifted, __order(), selSlot]; })()`), [true, "DBCA", 0], "a mouse lifts a bar by dragging it, no hold");
+  await g.ev(`(document.querySelector('#partStrip [data-add]').click(), true)`);
+  eq(await g.ev(`__order()`), "DBCA", "the click at the end of a drag doesn't count as a tap");
+  await g.ev(`__wait(450)`);
+  await g.click("#stUndo");
+  eq(await g.ev(`__order()`), "BCAD", "Undo puts a dragged bar back");
+  await g.click("#stUndo");
+  eq(await g.ev(`__order()`), "ABCD", "and the one before");
+  /* pulled off the strip, it goes */
+  eq(await g.ev(`(async () => { const b = __c(1), st = document.querySelector("#partStrip").getBoundingClientRect(), ids = beat().order.slice();
+    __p("pointerdown", b.x, b.y, "touch"); await __wait(HOLD_MS + 60);
+    __p("pointermove", b.x, st.bottom + 80, "touch");
+    const out = [document.querySelector(".pchip.ghost").classList.contains("out"), document.querySelector("#partStrip .hole").classList.contains("gone")];
+    __p("pointermove", b.x, st.bottom + 10, "touch");
+    const back = document.querySelector(".pchip.ghost").classList.contains("out");
+    __p("pointermove", b.x, st.top - 80, "touch");
+    __p("pointerup", b.x, st.top - 80, "touch");
+    return [out, back, JSON.stringify(beat().order) === JSON.stringify([ids[0], ids[2], ids[3]]), beat().parts.length, document.querySelector("#stToast").textContent]; })()`),
+     [[true, true], false, true, 3, "Bar taken out. Undo puts it back."], "pulled up or down off the strip it shows ✕, and let go there it's taken out with its part");
+  await g.ev(`__wait(450)`);
+  await g.click("#stUndo");
+  eq(await g.ev(`[__order(), beat().parts.length]`), ["ABCD", 4], "Undo brings it back");
+  /* the song redraws every bar while it plays: not the strip under a finger */
+  eq(await g.ev(`(async () => { const a = __c(0), b = __c(1); __p("pointerdown", a.x, a.y, "touch"); await __wait(HOLD_MS + 60);
+    __p("pointermove", b.r - 2, a.y, "touch"); renderPart();
+    const kept = !!document.querySelector("#partStrip .hole") && drag && drag.stale === true;
+    __p("pointercancel", b.r - 2, a.y, "touch");
+    return [kept, __order(), !!document.querySelector(".pchip.ghost, #partStrip .hole"), document.querySelectorAll("#partStrip .pchip[data-slot]").length]; })()`),
+     [true, "ABCD", false, 4], "a redraw mid-drag leaves the strip alone; a cancelled drag changes nothing");
+  /* a long song: near the end the strip scrolls itself */
+  eq(await g.ev(`(async () => { const b = beat(); while(b.order.length < 40) b.order.push(b.order[b.order.length % 4]); selSlot = 0; b.edit = b.order[0]; renderStudio();
+    const strip = document.querySelector("#partStrip"); strip.scrollLeft = 0; await __wait(30);
+    const first = b.order[0], st = strip.getBoundingClientRect(), a = __c(0);
+    __p("pointerdown", a.x, a.y, "touch"); await __wait(HOLD_MS + 60);
+    __p("pointermove", st.right - 6, a.y, "touch"); await __wait(700);
+    const rolled = strip.scrollLeft;
+    __p("pointerup", st.right - 6, a.y, "touch");
+    return [rolled > 100, selSlot > 12, b.order[selSlot] === first, b.order.length]; })()`),
+     [true, true, true, 40], "dragged to the end of the strip, it scrolls to the bars out of sight");
+  /* the last bar can't be pulled off */
+  eq(await g.ev(`(async () => { const b = beat(); b.order = b.order.slice(0, 1); b.parts = [partOf(b, b.order[0])]; selSlot = 0; renderStudio();
+    const a = __c(0), st = document.querySelector("#partStrip").getBoundingClientRect();
+    __p("pointerdown", a.x, a.y, "touch"); await __wait(HOLD_MS + 60);
+    __p("pointermove", a.x, st.bottom + 80, "touch"); const out = document.querySelector(".pchip.ghost").classList.contains("out");
+    __p("pointerup", a.x, st.bottom + 80, "touch");
+    return [out, b.order.length]; })()`), [false, 1], "a song's only bar can't be pulled off");
+  eq(g.errors, [], "no errors while dragging");
+} else console.log("  (dragging checks skipped: nothing is laid out here)");
 g.close();
 
 /* Studio data from before songs (v1, v2) is not carried over (Mario, 9 Dec 2026) */
