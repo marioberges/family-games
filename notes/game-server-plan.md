@@ -216,9 +216,16 @@ and it stays inside `server/`:
    together. It is the first use of "Modes, not copies" above, so it also
    moves Squiggle's shared code out of Romp's page into a file both modes
    load, and brings the generic room type and the shared client block. Later
-   candidates, roughly in order: Lark's Play together (Telephone and Copy the
-   leader), quiz-show modes for Oath and Hoist, and Hopper's "You be the
-   machine". Romp is the one candidate for a couch mode.
+   candidates follow.
+6. **Then: Lark's Studio at the table** (Mario, 9 Dec 2026; an idea, not
+   started). One beat built together: the TV plays it, the host sets tempo
+   and song sections, each player adds and edits their own instruments, and
+   players either play along live or record onto the song. It also tests
+   song sections in solo Studio and keeping time across devices; see
+   `notes/lark-studio-together-plan.md`. Other candidates, roughly in order:
+   Lark's Play together (Telephone and Copy the leader), quiz-show modes for
+   Oath and Hoist, and Hopper's "You be the machine". Romp is the one
+   candidate for a couch mode.
 
 ## Open
 
