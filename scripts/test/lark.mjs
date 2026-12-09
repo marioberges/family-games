@@ -201,28 +201,28 @@ g = await boot(FILE);
 await g.ev(SYNTH);
 const AUDIO = await g.ev(`typeof OfflineAudioContext !== "undefined" && typeof AudioContext !== "undefined" && typeof indexedDB !== "undefined"`);
 eq(await g.ev(`[document.querySelector("#viewStudio").hidden, document.querySelector("#viewMic").hidden, studio.tab]`), [false, true, "studio"], "Lark opens on the Studio; the mic check is a tab away");
-eq(await g.ev(`[beat().name, beat().tempo, beat().drums.kick.join("")]`), ["My first beat", 90, "1000001000100000"], "the first beat is a starter (boom bap), never an empty grid");
+eq(await g.ev(`[beat().name, beat().tempo, part().drums.kick.join("")]`), ["My first beat", 90, "1000001000100000"], "the first beat is a starter (boom bap), never an empty grid");
 eq(await g.ev(`[document.querySelectorAll("#drumGrid .cell").length, document.querySelectorAll("#laneGrid .cell").length]`), [96, 160], "six drum rows and ten melody rows, sixteen steps each");
 eq(await g.ev(`[document.querySelectorAll("#kbd .key.w").length, document.querySelectorAll("#kbd .key.b").length, document.querySelectorAll("#kbd .key .dot").length]`), [14, 10, 10], "a two-octave keyboard, its lane notes marked");
 eq(await g.ev(`LANE.map(m => NAMES[m % 12]).join(" ")`), "C D E G A C D E G A", "the melody lane is a pentatonic scale over two octaves");
-eq(await g.ev(`STARTERS.every(s => Object.keys(s.drums).every(k => DRUMS.some(d => d.id === k) && s.drums[k].length === 16) && s.melody.length === 16 && s.melody.every(c => c.every(r => r >= 0 && r < LANE.length)))`), true, "every starter is 16 steps with real drums and lane notes");
+eq(await g.ev(`STARTERS.flatMap(s => s.parts || [s]).every(s => Object.keys(s.drums).every(k => DRUMS.some(d => d.id === k) && s.drums[k].length === 16) && s.melody.length === 16 && s.melody.every(c => c.every(r => r >= 0 && r < LANE.length)))`), true, "every starter (and every part of the starter song) is 16 steps with real drums and lane notes");
 
 /* editing, muting, undo, saving */
 await g.click('#drumGrid .cell[data-drum="clap"][data-s="4"]');
-eq(await g.ev(`beat().drums.clap[4]`), 1, "tapping a cell turns it on");
+eq(await g.ev(`part().drums.clap[4]`), 1, "tapping a cell turns it on");
 eq(await g.ev(`document.querySelector('#drumGrid .cell[data-drum="clap"][data-s="4"]').classList.contains("on")`), true, "and shows it");
 await g.ev(`sSave(true), true`);
-eq(JSON.parse(await g.ev(`localStorage.getItem("${SKEY}")`)).beats[0].drums.clap[4], 1, "the beat is kept on the iPad");
+eq(JSON.parse(await g.ev(`localStorage.getItem("${SKEY}")`)).beats[0].parts[0].drums.clap[4], 1, "the beat is kept on the iPad");
 await g.click('#laneGrid .cell[data-row="81"][data-s="15"]');
-eq(await g.ev(`beat().melody[15]`), [81], "tapping a melody cell adds that note");
+eq(await g.ev(`part().melody[15]`), [81], "tapping a melody cell adds that note");
 await g.click('#drumGrid [data-mute="hat"]');
 eq(await g.ev(`[beat().mutes.hat, document.querySelector('#drumGrid [data-mute="hat"]').classList.contains("muted")]`), [true, true], "tapping a row's name mutes it");
 await g.click("#stUndo"); await g.click("#stUndo");
-eq(await g.ev(`[!!beat().mutes.hat, beat().melody[15].length, beat().drums.clap[4]]`), [false, 0, 1], "Undo takes changes back one at a time");
+eq(await g.ev(`[!!beat().mutes.hat, part().melody[15].length, part().drums.clap[4]]`), [false, 0, 1], "Undo takes changes back one at a time");
 await g.click("#stClearMel");
-eq(await g.ev(`beat().melody.every(c => !c.length)`), true, "Clear empties the melody");
+eq(await g.ev(`part().melody.every(c => !c.length)`), true, "Clear empties the melody");
 await g.click("#stUndo");
-eq(await g.ev(`beat().melody.some(c => c.length)`), true, "and Undo brings it back");
+eq(await g.ev(`part().melody.some(c => c.length)`), true, "and Undo brings it back");
 
 /* the clock */
 let plan = await g.ev(`planSteps({tempo:120, swing:0}, 10, 0, 10.5)`);
@@ -253,14 +253,14 @@ eq(await g.ev(`(() => { const a = new Float32Array(48000); for(let i = 0; i < 20
 eq(await g.ev(`trimSample(new Float32Array(48000), 48000)`), null, "silence makes no pad");
 
 /* cleaning what comes back from storage */
-eq(await g.ev(`(() => { const b = cleanBeat({tempo:999, swing:-1, name:"x".repeat(50), drums:{kick:[1,"a",0], fake:[1]}, melody:[[60, 61, 1.5, 999, 60]], synth:{shape:"weird", vol:7}, mutes:{hat:true, x:"yes"}}); return [b.tempo, b.swing, b.name.length, b.drums.kick.slice(0, 3), "fake" in b.drums, b.melody[0], b.synth.shape, b.synth.vol, b.mutes]; })()`),
-   [180, 0, 28, [1, 1, 0], false, [60], "soft", 1, {hat:true}], "a broken saved beat is clamped into a playable one");
+eq(await g.ev(`(() => { const b = cleanBeat({tempo:999, swing:-1, name:"x".repeat(50), parts:[{id:"p", drums:{kick:[1,"a",0], fake:[1]}, melody:[[60, 61, 1.5, 999, 60]]}], synth:{shape:"weird", vol:7}, mutes:{hat:true, x:"yes"}}); const p = b.parts[0]; return [b.tempo, b.swing, b.name.length, p.drums.kick.slice(0, 3), "fake" in p.drums, p.melody[0], b.synth.shape, b.synth.vol, b.mutes, b.order, b.edit]; })()`),
+   [180, 0, 28, [1, 1, 0], false, [60], "soft", 1, {hat:true}, ["p"], "p"], "a broken saved beat is clamped into a playable one");
 
 /* My beats */
 await g.click("#stBeatsBtn");
-eq(await g.ev(`[document.querySelector("#sheet").hidden, document.querySelectorAll("#starterChips .chip").length, document.querySelectorAll("#beatList .beatrow").length]`), [false, 5, 1], "My beats lists the starters and the kept beats");
+eq(await g.ev(`[document.querySelector("#sheet").hidden, document.querySelectorAll("#starterChips .chip").length, document.querySelectorAll("#beatList .beatrow").length]`), [false, 6, 1], "My beats lists the starters and the kept beats");
 await g.click('[data-starter="dembow"]');
-eq(await g.ev(`[beat().name, beat().tempo, beat().drums.snare.join(""), studio.beats.length]`), ["Dembow", 96, "0001001000010010", 2], "a starter opens as a new beat of its own");
+eq(await g.ev(`[beat().name, beat().tempo, part().drums.snare.join(""), studio.beats.length]`), ["Dembow", 96, "0001001000010010", 2], "a starter opens as a new beat of its own");
 await g.click("#stBeatsBtn"); await g.click('[data-starter="dembow"]');
 eq(await g.ev(`beat().name`), "Dembow 2", "a second copy gets its own name");
 await g.click("#stBeatsBtn"); await g.click("#stNew");
@@ -286,7 +286,7 @@ await g.click('.tabs [data-tab="studio"]');
 if(AUDIO){
   /* a sound file: rendered with the same code that plays live */
   const wav = await g.ev(`(async () => {
-    const b = newBeat(); b.tempo = 120; b.drums.kick = [1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0];
+    const b = newBeat(); b.tempo = 120; b.parts[0].drums.kick = [1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0];
     const buf = await renderBeat(b, 4, 22050);
     const d = buf.getChannelData(0), sr = buf.sampleRate, win = t => { let e = 0; for(let i = Math.round(t * sr); i < Math.round((t + 0.05) * sr); i++) e += d[i] * d[i]; return Math.sqrt(e / (0.05 * sr)); };
     let pk = 0; for(const x of d) pk = Math.max(pk, Math.abs(x));
@@ -317,15 +317,15 @@ if(AUDIO){
   ok(await g.ev(`(async () => { const r = await idbGet(studio.pads[1].id); return !!(r && r.data && r.data.length > 1000); })()`), "the pad's sound is kept in IndexedDB");
   eq(await g.ev(`(async () => { padBufs = Array(PADS).fill(null); await loadPads(); return !!padBufs[1]; })()`), true, "and loads back from it");
   await g.click('#drumGrid .cell[data-drum="pad1"][data-s="2"]');
-  eq(await g.ev(`beat().pads[1][2]`), 1, "a pad row takes steps like any drum");
+  eq(await g.ev(`part().pads[1][2]`), 1, "a pad row takes steps like any drum");
   await g.ev(`(async () => { const id = studio.pads[1].id; await clearPad(1); return id; })()`);
   eq(await g.ev(`[studio.pads[1], document.querySelectorAll("#drumGrid .lab").length]`), [null, 6], "clearing a pad takes its row away");
 
   /* playing in: keys pressed while the beat plays land in the melody */
-  await g.ev(`(() => { snapshot(); beat().melody = Array.from({length:16}, () => []); tpStart(); recInto = true; return true; })()`);
+  await g.ev(`(() => { snapshot(); part().melody = Array.from({length:16}, () => []); tpStart(); recInto = true; return true; })()`);
   await new Promise(r => setTimeout(r, 400));
   await g.ev(`(noteOn(7, 64), noteOff(7), noteOn(8, 66), noteOff(8), true)`);
-  const played = await g.ev(`beat().melody.flat()`);
+  const played = await g.ev(`part().melody.flat()`);
   ok(played.includes(64) && played.every(m => [64, 67].includes(m)), "notes played on the keyboard while the beat plays land in the melody (E, and F♯ snapped to a lane note): " + JSON.stringify(played));
   eq(await g.ev(`(tpStop(), [tp.playing, recInto])`), [false, false], "Stop stops, and playing-in with it");
 
@@ -337,7 +337,7 @@ if(AUDIO){
     cap.chunks = [sig];
     await finishStudioRec();
     return true; })()`);
-  const lane2 = laneOf(await g.ev(`beat().melody`));
+  const lane2 = laneOf(await g.ev(`part().melody`));
   const v2 = lane2.map(x => x[1]);
   eq(v2.map(v => v - v2[0]), [0, 0, -3, 2, 0, -3], "Hum a melody: Rain, rain hummed in C♯ minor-ish lands in the lane with its shape");
 } else console.log("  (Studio audio checks skipped: no Web Audio or IndexedDB in this rig)");
@@ -350,17 +350,17 @@ await g.ev(SYNTH);
 eq(await g.ev(`[laneNotes(5).join(), laneNotes(7).map(m => NAMES[m % 12]).join(" "), laneNotes(12).length]`),
    [LANE_STR, "C D E F G A B C D E F G A B", 24], "the lane holds 5, 7 or 12 notes over two octaves");
 eq(await g.ev(`document.querySelectorAll("#scaleChips .chip").length`), 3, "three lane sizes to pick from");
-const before = await g.ev(`JSON.stringify(beat().melody)`);
+const before = await g.ev(`JSON.stringify(part().melody)`);
 await g.click('#scaleChips [data-scale="7"]');
-eq(await g.ev(`[beat().scale, document.querySelectorAll("#laneGrid .cell").length, JSON.stringify(beat().melody) === ${JSON.stringify(before)}]`), [7, 224, true], "7 notes: a taller lane, and every pentatonic note stays where it was");
+eq(await g.ev(`[beat().scale, document.querySelectorAll("#laneGrid .cell").length, JSON.stringify(part().melody) === ${JSON.stringify(before)}]`), [7, 224, true], "7 notes: a taller lane, and every pentatonic note stays where it was");
 await g.click('#scaleChips [data-scale="12"]');
 eq(await g.ev(`[beat().scale, document.querySelectorAll("#laneGrid .cell").length, document.querySelectorAll("#laneGrid .cell.blk").length, document.querySelectorAll("#kbd .key .dot").length]`), [12, 384, 160, 24], "12 notes: the black-key rows are shaded, and every key is marked");
-await g.ev(`(beat().melody[1] = [61], true)`);
+await g.ev(`(part().melody[1] = [61], true)`);
 await g.click('#scaleChips [data-scale="5"]');
-eq(await g.ev(`[beat().scale, beat().melody[1]]`), [5, [60]], "back to 5 notes, a note not in the lane moves to its nearest neighbour");
+eq(await g.ev(`[beat().scale, part().melody[1]]`), [5, [60]], "back to 5 notes, a note not in the lane moves to its nearest neighbour");
 ok(/moved/.test(await g.ev(`document.querySelector("#stToast").textContent`)), "and says so");
 await g.click("#stUndo");
-eq(await g.ev(`[beat().scale, beat().melody[1]]`), [12, [61]], "Undo brings back the lane and the note");
+eq(await g.ev(`[beat().scale, part().melody[1]]`), [12, [61]], "Undo brings back the lane and the note");
 cells = await g.ev(`humToLane([[60,0],[61,.3],[63,.6],[66,.9]].map(([m,t]) => ({midi:m + 5, t0:t, t1:t+.2})), 0.15, null, 12)`);
 let v12 = laneOf(cells).map(x => x[1]);
 eq(v12.map(v => v - v12[0]), [0, 1, 3, 6], "with 12 notes, a hummed melody keeps every note exactly");
@@ -368,11 +368,100 @@ cells = await g.ev(`humToLane([[62,0],[64,.3],[66,.6],[62,.9],[66,1.2],[67,1.5],
 v12 = laneOf(cells).map(x => x[1]);
 eq(v12.map(v => v - v12[0]), [0, 2, 4, 0, 4, 5, 7], "with 7 notes, Frère Jacques hummed in D keeps its fa");
 g.close();
-g = await boot(FILE, {storage: {[SKEY]: JSON.stringify({v:1, cur:"a", beats:[{id:"a", name:"Old one", melody:[[0, 4], [], [9, 99]]}]})}});
-eq(await g.ev(`[beat().scale, beat().melody[0], beat().melody[2], studio.v]`), [5, [60, 69], [81], 2], "a beat saved by the first Studio opens with its notes (rows became notes)");
+/* ====================================================================== Studio: songs
+   A beat is a song of parts, one bar each, played in an order with repeats
+   (Mario, 9 Dec 2026). */
+g = await boot(FILE);
+const songs = [];
+eq(await g.ev(`[document.querySelectorAll("#partStrip .pchip[data-slot]").length, !!document.querySelector("#partStrip [data-add]"), document.querySelector("#stSong").hidden, document.querySelector("#ptRemove").disabled, document.querySelector("#ptLetter").textContent]`),
+   [1, true, true, true, "A"], "a one-part beat: one chip and a +, no Play song, nothing to remove");
+eq(await g.ev(`(() => { const b = newBeat(); const A = b.parts[0], B = newPart(); b.parts.push(B); b.order = [A.id, A.id, B.id];
+  const at = (f, k) => { const r = songAt(b, f, k); return r && [r.slot, r.part.id === A.id ? "A" : "B", r.s]; };
+  return [at(0, 0), at(0, 15), at(0, 16), at(0, 33), at(0, 48), at(1, 16), at(2, 16), at(0, -1)]; })()`),
+   [[0, "A", 0], [0, "A", 15], [1, "A", 0], [2, "B", 1], null, [2, "B", 0], null, null], "songAt: step k of the song names the place in the order, the part and its step; null after the end");
+/* + : a new part, a copy of this one */
+await g.click('#partStrip [data-add]');
+eq(await g.ev(`(() => { const b = beat(); return [b.parts.length, b.order.length, selSlot, b.edit === b.order[1], b.order[0] !== b.order[1], JSON.stringify(b.parts[1].drums) === JSON.stringify(b.parts[0].drums), document.querySelector("#ptLetter").textContent, document.querySelector("#stToast").textContent]; })()`),
+   [2, 2, 1, true, true, true, "B", "Part B starts as a copy of A. Change it however you like."], "+ adds part B as a copy of A, right after it, and opens it");
+eq(await g.ev(`[document.querySelector("#stSong").hidden, document.querySelector("#stSong").textContent]`), [false, "▶ Song from here"], "with two bars there's a Play song, from the bar picked");
+await g.click('#drumGrid .cell[data-drum="tom"][data-s="3"]');
+eq(await g.ev(`[beat().parts[1].drums.tom[3], beat().parts[0].drums.tom[3]]`), [1, 0], "changing B leaves A alone");
+await g.click("#ptAgain");
+eq(await g.ev(`[beat().order.map(id => letterOf(beat(), id)).join(""), selSlot, document.querySelector("#ptNote").textContent]`),
+   ["ABB", 2, "B plays 2 times: a change here changes every B."], "Same again plays this part once more, and says a change changes both");
+await g.click("#ptEmpty");
+eq(await g.ev(`[beat().order.map(id => letterOf(beat(), id)).join(""), isEmpty({parts:[part()]}), selSlot]`), ["ABBC", true, 3], "+ Empty part adds an empty one");
+await g.click("#ptLeft");
+eq(await g.ev(`[beat().order.map(id => letterOf(beat(), id)).join(""), selSlot, document.querySelector("#ptRight").disabled]`), ["ABCB", 2, false], "◀ moves the bar earlier in the song");
+await g.click("#ptRemove");
+eq(await g.ev(`[beat().order.map(id => letterOf(beat(), id)).join(""), beat().parts.length, selSlot]`), ["ABB", 2, 2], "Remove takes the bar out, and a part no bar plays any more goes too");
+await g.click("#stUndo");
+eq(await g.ev(`[beat().order.map(id => letterOf(beat(), id)).join(""), beat().parts.length, letterOf(beat(), beat().edit)]`), ["ABCB", 3, "C"], "Undo brings the bar and its part back");
+await g.click("#stUndo"); await g.click("#stUndo"); await g.click("#stUndo");
+eq(await g.ev(`[beat().order.length, beat().parts[1] && beat().parts[1].drums.tom[3]]`), [2, 1], "Undo steps back through every change to the song");
+await g.click('#partStrip [data-slot="0"]');
+eq(await g.ev(`[selSlot, letterOf(beat(), beat().edit), document.querySelector('#partStrip [data-slot="0"]').getAttribute("aria-pressed"), document.querySelector("#stSong").textContent, document.querySelector("#ptLeft").disabled]`),
+   [0, "A", "true", "▶ Play song", true], "tapping a chip opens that part");
+await g.ev(`(() => { const i = document.querySelector("#ptName"); i.value = "Verse"; i.dispatchEvent(new Event("input", {bubbles:true})); return true; })()`);
+eq(await g.ev(`[part().name, document.querySelector('#partStrip [data-slot="0"] span').textContent]`), ["Verse", "Verse"], "a part can be named, and the strip shows it");
 await g.ev(`(sSave(true), true)`);
-eq(JSON.parse(await g.ev(`localStorage.getItem("${SKEY}")`)).v, 2, "and is saved in the new shape");
+const saved = await g.ev(`localStorage.getItem("${SKEY}")`);
+const sb = JSON.parse(saved).beats.find(b => b.id === JSON.parse(saved).cur);
+eq([JSON.parse(saved).v, sb.parts.length, sb.order.length, sb.parts[0].name], [3, 2, 2, "Verse"], "the song is kept: v3, its parts and its order");
+/* where a played note lands, at the end of a bar of the song */
+eq(await g.ev(`(() => { ensureCtx(); const b = beat(); b.tempo = 120;
+  Object.assign(tp, {playing:true, mode:"song", slot:0, now:15, nowT:ctx.currentTime - 0.1, nowPid:b.order[0]});
+  const r = nearestSpot(); const late = [r.pt.id === b.order[1], r.s];
+  tp.nowT = ctx.currentTime - 0.02; const r2 = nearestSpot(); const early = [r2.pt.id === b.order[0], r2.s];
+  Object.assign(tp, {playing:false, slot:-1, now:-1, nowPid:null, mode:"part"});
+  return [late, early]; })()`),
+   [[true, 0], [true, 15]], "playing in at the end of a bar: late lands on the next part's first step, on time stays put");
+/* limits */
+eq(await g.ev(`(() => { const b = beat(); while(b.order.length < MAX_SLOTS) b.order.push(b.order[0]); selSlot = 0; addPart("again"); return [b.order.length, document.querySelector("#stToast").textContent]; })()`),
+   [80, "A song can be 80 bars long. Remove one to add another."], "a song stops at 80 bars (about 2.7 minutes at 120 bpm)");
+eq(await g.ev(`(() => { const b = beat(); b.order = b.order.slice(0, 2); while(b.parts.length < MAX_PARTS){ const p = newPart(); b.parts.push(p); b.order.push(p.id); } addPart("copy"); return [b.parts.length, document.querySelector("#stToast").textContent.startsWith("A song can have 24 different parts")]; })()`),
+   [24, true], "and at 24 different parts");
 g.close();
+/* the saved song comes back as it was, the part being edited included */
+g = await boot(FILE, {storage: {[SKEY]: saved}});
+eq(await g.ev(`[beat().order.length, part().name, selSlot, document.querySelectorAll("#partStrip .pchip[data-slot]").length]`), [2, "Verse", 0, 2], "reopened, the song and its strip are back");
+eq(await g.ev(`(() => { const b = starterBeat(STARTERS.find(s => s.id === "song")); return [b.order.map(id => letterOf(b, id)).join(""), b.parts.map(p => p.name).join(" ")]; })()`),
+   ["ABBCBCA", "Intro Verse Chorus"], "the starter song has an intro, a verse and a chorus");
+await g.click("#stBeatsBtn");
+eq(await g.ev(`document.querySelectorAll("#starterChips .chip").length`), 6, "and is one of the starters");
+await g.click('[data-starter="song"]');
+eq(await g.ev(`[beat().name, beat().order.length, document.querySelector("#beatList") && true]`), ["A little song", 7, true], "opening it makes a seven-bar song");
+if(AUDIO){
+  /* a sound file of the whole song, once through */
+  const r = await g.ev(`(async () => {
+    const b = newBeat(); b.tempo = 120; const A = b.parts[0], B = newPart(); b.parts.push(B); b.order = [A.id, B.id, A.id];
+    B.drums.kick[0] = 1;
+    const buf = await renderBeat(b, "song", 22050);
+    const d = buf.getChannelData(0), sr = buf.sampleRate, win = t => { let e = 0; for(let i = Math.round(t * sr); i < Math.round((t + 0.05) * sr); i++) e += d[i] * d[i]; return Math.sqrt(e / (0.05 * sr)); };
+    return {dur:buf.duration, a:win(0.02), b:win(2.02), c:win(4.02)};
+  })()`);
+  ok(Math.abs(r.dur - (0.02 + 6 + 1.2)) < 0.01, `three bars at 120 bpm make a 6 s song plus a tail (${r.dur.toFixed(2)} s)`);
+  ok(r.b > 0.05 && r.a < 0.01 && r.c < 0.01, "the kick in part B sounds in bar 2 only");
+  /* playing the song: it runs through once, the screen following it, then stops */
+  const run = await g.ev(`(async () => {
+    const b = beat(); b.tempo = 180; b.order = b.order.slice(0, 3); selSlot = 0; b.edit = b.order[0]; renderStudio();
+    document.querySelector("#stSong").click();
+    const started = [tp.playing, tp.mode, document.querySelector("#stSong").textContent];
+    const seen = new Set();
+    for(let i = 0; i < 160 && tp.playing; i++){ await new Promise(r => setTimeout(r, 50)); seen.add(selSlot); }
+    return {started, seen:[...seen].sort(), playing:tp.playing, at:selSlot, edit:b.edit === b.order[2]};
+  })()`);
+  eq(run.started, [true, "song", "■ Stop"], "Play song plays the song");
+  eq([run.seen, run.playing, run.at, run.edit], [[0, 1, 2], false, 2, true], "the screen follows it bar by bar, and it stops at the end");
+} else console.log("  (song audio checks skipped: no Web Audio here)");
+g.close();
+
+/* Studio data from before songs (v1, v2) is not carried over (Mario, 9 Dec 2026) */
+for(const v of [1, 2]){
+  g = await boot(FILE, {storage: {[SKEY]: JSON.stringify({v, cur:"a", beats:[{id:"a", name:"Old one", melody:[[60], [], [81]]}]})}});
+  eq(await g.ev(`[beat().name, studio.beats.length, studio.v, freshStart, sReadOnly]`), ["My first beat", 1, 3, true, false], `Studio data v${v} is set aside: a fresh start with the starter`);
+  g.close();
+}
 
 /* ====================================================================== Learn: melody track */
 const LKEY = "lark:learn:v1";
@@ -440,10 +529,12 @@ eq(await g.ev(`document.querySelectorAll("#learnBody .page").length`), 3, "the s
 eq(await g.ev(`document.querySelectorAll("#learnBody .page.gold").length`), 1, "gold ones look gold");
 await g.ev(`(learn.tunes.rain = {won:true, gold:false, wins:1, tries:1, box:1, due:0}, renderLearn(), true)`);
 await g.click('[data-act="studio"][data-id="rain"]');
-eq(await g.ev(`[studio.tab, beat().name, beat().scale, beat().melody.map((c, s) => c.length ? s + ":" + c[0] : null).filter(Boolean).join(" ")]`),
+eq(await g.ev(`[studio.tab, beat().name, beat().scale, part().melody.map((c, s) => c.length ? s + ":" + c[0] : null).filter(Boolean).join(" ")]`),
    ["studio", "Rain, rain", 5, "0:67 2:67 4:64 8:69 10:67 12:64"], "Open in Studio makes a beat from the tune, two steps to a beat");
 eq(await g.ev(`tuneToBeat(tuneById("jacques")).scale`), 7, "a tune with fa or ti opens in a 7-note lane");
-eq(await g.ev(`tuneToBeat(tuneById("joy")).melody.filter(c => c.length).length`), 15, "a long tune gets one step a beat and still fits");
+eq(await g.ev(`(() => { const b = tuneToBeat(tuneById("joy")); return [b.parts.length, b.parts[0].melody.filter(c => c.length).length]; })()`), [1, 15], "a long tune gets one step a beat and still fits one part");
+eq(await g.ev(`(() => { const t = {id:"long", name:"Long", notes:Array.from({length:40}, (_, i) => [60 + (i % 5) * 2, 1])}; const b = tuneToBeat(t); return [b.parts.length, b.order.length, b.parts.map(p => p.melody.filter(c => c.length).length), b.parts.every(p => p.drums.kick[0] === 1)]; })()`),
+   [3, 3, [16, 16, 8], true], "a tune longer than a bar carries on into more parts, in order, each with the drums");
 if(AUDIO){
   /* a hummed answer through the real recorder path */
   await g.click('.tabs [data-tab="learn"]');
@@ -676,10 +767,10 @@ g.close();
 ok(/!tg && !tgrec/.test(html0), "a new build never reloads in the middle of a game of Play together");
 
 /* studio saved data */
-g = await boot(FILE, {storage: {[SKEY]: JSON.stringify({v:1, cur:"b2", tab:"studio", kbd:3,
-  beats:[{id:"b1", name:"One", tempo:80}, {id:"b2", name:"Two", tempo:140, drums:{kick:[1,0,1]}}],
+g = await boot(FILE, {storage: {[SKEY]: JSON.stringify({v:3, cur:"b2", tab:"studio", kbd:3,
+  beats:[{id:"b1", name:"One", tempo:80}, {id:"b2", name:"Two", tempo:140, parts:[{id:"q", drums:{kick:[1,0,1]}}], order:["q"], edit:"q"}],
   pads:[null, {id:"gone", name:"Hum C4", root:60}, "junk", null]})}});
-eq(await g.ev(`[beat().name, beat().tempo, beat().drums.kick.slice(0, 3), studio.beats.length, !!studio.pads[1], studio.pads[2], studio.kbd]`),
+eq(await g.ev(`[beat().name, beat().tempo, part().drums.kick.slice(0, 3), studio.beats.length, !!studio.pads[1], studio.pads[2], studio.kbd]`),
    ["Two", 140, [1, 0, 1], 2, true, null, "synth"], "saved beats load, the open one reopens, junk pads are dropped");
 eq(await g.ev(`document.querySelector("#stName").value`), "Two", "the open beat's name shows");
 g.close();
