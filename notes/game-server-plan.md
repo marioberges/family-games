@@ -221,8 +221,9 @@ and it stays inside `server/`:
    started). One beat built together: the TV plays it, the host sets tempo
    and song sections, each player adds and edits their own instruments, and
    players either play along live or record onto the song. It also tests
-   song sections in solo Studio and keeping time across devices; see
-   `notes/lark-studio-together-plan.md`. Other candidates, roughly in order:
+   song sections and keeping time across devices; see
+   `notes/lark-studio-together-plan.md`. Song mode in solo Studio comes
+   first, as its own PR that needs no server (Mario, 9 Dec 2026). Other candidates, roughly in order:
    Lark's Play together (Telephone and Copy the leader), quiz-show modes for
    Oath and Hoist, and Hopper's "You be the machine". Romp is the one
    candidate for a couch mode.

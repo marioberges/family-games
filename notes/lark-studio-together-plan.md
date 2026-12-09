@@ -102,9 +102,11 @@ of the song.
 - **The server's part.** This needs more than Squiggle's "submit privately,
   reveal together": a shared document that several seats edit live. It is a
   second generic room type, still not a server module per game.
-- **Order:** after Squiggle's table mode. Sections in solo Studio can come
-  first, on their own, since they help the solo game and de-risk the table
-  version.
+- **Order** (Mario, 9 Dec 2026): **song mode in solo Studio comes first, as
+  its own PR**, with no server involved: sections and a song built from them
+  in Lark's Studio on the iPad. It helps the solo game now and settles the
+  song format before anyone shares it. The table version comes after
+  Squiggle's table mode.
 
 ## To measure before designing further
 
