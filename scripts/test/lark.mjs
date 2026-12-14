@@ -888,6 +888,95 @@ g = await boot(FILE, {storage: {[KEY]: "{not json"}});
 ok(quiet(g.errors).length === 0 && await g.ev(`state.knobs.clarity === 0.82`), "a broken blob falls back to the defaults");
 g.close();
 
+/* ================================================================ Gear
+   The Gear tab coaches the real PO-12, FM-1 and MiniLab 3 (plan:
+   notes/lark-gear-plan.md). Nothing here can play a real instrument, so these
+   checks cover what the screen says and that every mission can be finished
+   with Done alone. */
+const GKEY = "lark:gear:v1";
+const clock = d => `Date.now = () => ${new Date(d).getTime()};`;
+g = await boot(FILE, {init: clock("2026-12-14T09:00:00")});
+eq(await g.ev(`[gearVisible(), document.querySelector('.tabs button[data-tab="gear"]').hidden]`), [false, true],
+   "before Christmas Day the Gear tab is hidden");
+eq(await g.ev(`GEAR_DAY === new Date(2026, 11, 25).getTime()`), true, "it shows itself on 25 December, by the iPad's clock");
+await g.ev(`(() => { const c = document.querySelector("#gShowMic"); c.checked = true; c.dispatchEvent(new Event("change", {bubbles:true})); })()`);
+eq(await g.ev(`[gear.show, document.querySelector('.tabs button[data-tab="gear"]').hidden, JSON.parse(localStorage.getItem("${GKEY}")).show]`), [true, false, true],
+   "the grown-up switch in Mic check shows it sooner, and is saved");
+g.close();
+g = await boot(FILE, {init: clock("2026-12-25T07:00:00")});
+eq(await g.ev(`document.querySelector('.tabs button[data-tab="gear"]').hidden`), false, "on Christmas morning the tab is there by itself");
+await g.click('.tabs button[data-tab="gear"]');
+eq(await g.ev(`[studio.tab, document.querySelector("#viewGear").hidden, document.querySelector("#viewStudio").hidden, document.querySelectorAll(".advcard").length]`),
+   ["gear", false, true, 8], "the Gear tab opens on a map of eight adventures");
+eq(quiet(g.errors), [], "no errors opening Gear");
+g.close();
+g = await boot(FILE, {storage: {[SKEY]: JSON.stringify({v:3, tab:"gear"})}, init: clock("2026-12-14T09:00:00")});
+eq(await g.ev(`[studio.tab, document.querySelector("#viewGear").hidden]`), ["studio", true], "a saved Gear tab before the day opens the Studio instead");
+g.close();
+
+/* ---- content ---- */
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true})}});
+eq(await g.ev(`[PO.kick.n, PO.snare.n, PO.hat.n, PO.open.n, PO.clap.n, PO.tom.n]`), [1, 2, 3, 4, 9, 11],
+   "Lark's drums go to the PO-12 sounds its guide names (1 bass drum, 2 snare, 3 closed hat, 4 open hat, 9 clap, 11 low tom)");
+eq(await g.ev(`GBEATS.every(b => Object.entries(b.drums).every(([id, p]) => PO[id] && /^[01]{16}$/.test(p)) && b.slot >= 1 && b.slot <= 12)`), true,
+   "every robot beat is 16 steps of PO-12 sounds in its own pattern slot (1-12; 13-16 are for teaching)");
+eq(await g.ev(`new Set(GBEATS.map(b => b.slot)).size === GBEATS.length && TEACH.every(t => t.slot >= 13)`), true, "no two beats share a slot, and teaching uses 13-16");
+eq(await g.ev(`GTUNES.every(id => tuneById(id)) && allMissions().filter(m => m.kind === "tune").every(m => tuneById(m.tune))`), true, "every tune comes from Learn's tunes");
+eq(await g.ev(`new Set(allMissions().map(m => m.id)).size === allMissions().length`), true, "mission ids are unique");
+eq(await g.ev(`allMissions().filter(m => m.kind === "steps").every(m => m.kid.length || m.grown.length)`), true, "every steps mission has steps");
+ok(await g.ev(`!/firmware [0-9]|V1[0-9]|v1[0-9]/.test(JSON.stringify(MISSIONS))`), "no mission depends on an FM-1 firmware version");
+/* every mission's screen draws without errors, at every adventure */
+await g.ev(`(studio.tab = "gear", renderTabs())`);
+const bad = await g.ev(`(() => { const out = []; for(const a of ADV) MISSIONS[a.id].forEach((m, i) => { try{ openMission(a.id, i); if(!document.querySelector('#viewGear [data-g="done"]')) out.push(m.id + ": no Done"); }catch(e){ out.push(m.id + ": " + e.message); } }); return out; })()`);
+eq(bad, [], "every mission draws, and every one has a Done button");
+eq(quiet(g.errors), [], "no errors drawing the missions");
+/* the PO-12 card lights exactly the beat's keys */
+await g.ev(`openMission("robot", 2)`);
+eq(await g.ev(`[...document.querySelectorAll("#viewGear .pocard")].map(c => c.querySelector("svg").getAttribute("aria-label"))`),
+   ["PO-12 kick: sound 1, keys 1 9", "PO-12 snare: sound 2, keys 5 13", "PO-12 hi-hat: sound 3, keys 1 3 5 7 9 11 13 15"], "Robot struts: one PO-12 card per sound, its keys lit");
+eq(await g.ev(`document.querySelector("#viewGear .gsteps").textContent.includes("Hold PATTERN and press 3")`), true, "and it says which pattern to use");
+g.close();
+
+/* ---- the whole journey with Done alone ---- */
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true})}});
+await g.click('.tabs button[data-tab="gear"]');
+const total = await g.ev(`allMissions().length`);
+for(const a of await g.ev(`ADV.map(a => a.id)`)){
+  await g.click(`.advcard[data-adv="${a}"]`);
+  const n = await g.ev(`MISSIONS["${a}"].length`);
+  for(let k = 0; k < n; k++){
+    if(await g.ev(`!!document.querySelector("#gShip")`)) await g.ev(`document.querySelector("#gShip").value = "Star Hopper"`);
+    await g.click('#viewGear [data-g="done"]');
+  }
+}
+eq(await g.ev(`[allMissions().filter(m => mDone(m.id)).length, ADV.every(a => advProgress(a).sticker), ADV.some(a => advProgress(a).gold), gscreen]`),
+   [total, true, false, "map"], "every mission can be finished with Done: eight stickers, none gold (Lark heard nothing)");
+eq(await g.ev(`gear.ship`), "Star Hopper", "the spaceship's name is kept");
+const gsaved = JSON.parse(await g.ev(`localStorage.getItem("${GKEY}")`));
+eq([gsaved.v, Object.keys(gsaved.m).length, gsaved.ship], [1, total, "Star Hopper"], "progress is saved under lark:gear:v1");
+eq(quiet(g.errors), [], "no errors on the way");
+g.close();
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify(gsaved)}});
+eq(await g.ev(`[ADV.every(a => advProgress(a).sticker), document.querySelectorAll(".wall .stk").length]`), [true, 8], "stickers survive a reload");
+g.close();
+
+/* ---- saved data ---- */
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true, m:{"rb-walk":{done:true, heard:"yes", tries:-4}, nope:{done:true}},
+  kit:{kick:[1,2,3,4,5,6,7,8], snare:[1,2], hat:"x"}, ship:"S".repeat(99), songs:[{id:"a", name:"Moon", cover:44}, {name:"no id"}], future:{keep:1}})}});
+eq(await g.ev(`[gear.m["rb-walk"], "nope" in gear.m, Object.keys(gear.kit), gear.ship.length, gear.songs.map(s => [s.id, s.cover]), gear.future]`),
+   [{done:true, heard:false, gold:false, tries:0}, false, ["kick"], 24, [["a", 7]], {keep:1}],
+   "saved gear data is cleaned on load: unknown missions dropped, bad fingerprints dropped, names cut, unknown fields kept");
+g.close();
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:5, show:true, future:1})}});
+eq(await g.ev(`gReadOnly`), true, "gear data from a newer build: read-only");
+await g.ev(`(studio.tab = "gear", renderTabs(), openMission("po", 0))`);
+await g.click('#viewGear [data-g="done"]');
+eq(JSON.parse(await g.ev(`localStorage.getItem("${GKEY}")`)).v, 5, "and never written over");
+g.close();
+g = await boot(FILE, {storage: {[GKEY]: "{oops"}});
+ok(quiet(g.errors).length === 0 && await g.ev(`gear.show === false && Object.keys(gear.m).length === 0`), "a broken gear blob falls back to a fresh start");
+g.close();
+
 /* ---- no double-tap zoom where Lark plays (Fixes to try, 9 Dec 2026) ----
    Safari zoomed on a quick double tap on the keys despite touch-action, so the
    surfaces that play on pointerdown cancel the end of the touch; buttons beside
