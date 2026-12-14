@@ -13,6 +13,10 @@ and `pi/`, and it is the one deliberate exception to "no dependencies, no
 server code". Everything below still applies to `games/` unchanged. Read
 `notes/game-server-plan.md` before adding anything outside `games/`.
 
+**Planned, being built (14 Dec 2026):** Lark's Gear tab, which coaches the child
+through real instruments (PO-12, FM-1, MiniLab 3) with Lark listening through the
+mic. It is due on main by 23 Dec 2026. Read `notes/lark-gear-plan.md` before changing Lark.
+
 ## The loop
 
 ```bash

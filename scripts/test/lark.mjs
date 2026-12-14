@@ -888,6 +888,23 @@ g = await boot(FILE, {storage: {[KEY]: "{not json"}});
 ok(quiet(g.errors).length === 0 && await g.ev(`state.knobs.clarity === 0.82`), "a broken blob falls back to the defaults");
 g.close();
 
+/* ---- no double-tap zoom where Lark plays (Fixes to try, 9 Dec 2026) ----
+   Safari zoomed on a quick double tap on the keys despite touch-action, so the
+   surfaces that play on pointerdown cancel the end of the touch; buttons beside
+   them must still get their clicks. */
+g = await boot(FILE);
+{
+  const tz = sel => g.ev(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); if(!el) return "missing"; const e = new Event("touchend", {bubbles:true, cancelable:true}); el.dispatchEvent(e); return e.defaultPrevented; })()`);
+  eq(await tz("#kbd .key"), true, "a touch ending on a Studio key can't start a double-tap zoom");
+  eq(await tz("#lnKbd .key"), true, "nor on a Learn key");
+  eq(await tz("#pads .padhit"), true, "nor on a hum pad");
+  eq(await tz("#pads [data-padrec]"), false, "a pad's Record button still gets its click");
+  await g.ev(`(() => { const v = document.querySelector("#viewLearn"); for(const a of ["rtap", "zz"]){ const b = document.createElement("button"); b.dataset.act = a; b.id = "tz-" + a; v.appendChild(b); } })()`);
+  eq(await tz("#tz-rtap"), true, "nor on the TAP pad");
+  eq(await tz("#tz-zz"), false, "other Learn buttons still get their clicks");
+}
+g.close();
+
 /* ---- the shell ---- */
 const sw = fs.readFileSync(path.join(DIR, "sw.js"), "utf8");
 const pre = [...sw.matchAll(/"\.?\/?(icons\/[^"]+\.png)"/g)].map(x => x[1]);

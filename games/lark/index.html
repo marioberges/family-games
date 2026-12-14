@@ -2500,6 +2500,8 @@ function wireStudio(){
     if(m != null && m !== h.midi){ noteOff(e.pointerId); noteOn(e.pointerId, m); }
   });
   for(const ev of ["pointerup", "pointercancel", "lostpointercapture"]) kbd.addEventListener(ev, e => noteOff(e.pointerId));
+  noTapZoom(kbd);
+  noTapZoom($("#pads"), ".padhit");
   $("#stBeatsBtn").addEventListener("click", () => { pendingDel = null; $("#sheet").hidden = false; renderSheet(); });
   $("#sheetClose").addEventListener("click", () => { $("#sheet").hidden = true; });
   $("#sheet").addEventListener("click", e => {
@@ -2915,7 +2917,23 @@ function keysHtml(marks){
   return h;
 }
 /* any keyboard: press, slide between keys, release */
+/* Safari can still zoom on a quick double tap inside a sideways-scrolling area
+   (both keyboards sit in one), whatever touch-action says: seen on the iPad on
+   9 Dec 2026. These surfaces play on pointerdown and never wait for a click, so
+   cancelling the end of the touch costs nothing there and stops the zoom. With
+   `sel`, only the parts of `el` that play are covered, so buttons beside them
+   still get their clicks. */
+function noTapZoom(el, sel){
+  if(!el) return;
+  try{
+    el.addEventListener("touchend", e => {
+      if(sel && !(e.target && e.target.closest && e.target.closest(sel))) return;
+      if(e.cancelable) e.preventDefault();
+    }, {passive:false});
+  }catch(x){}
+}
 function wireKeys(el, on, off, held){
+  noTapZoom(el);
   const at = (x, y) => { const k = document.elementFromPoint(x, y); const key = k && k.closest && k.closest(".key"); return key && el.contains(key) ? +key.dataset.m : null; };
   el.addEventListener("pointerdown", e => {
     const m = at(e.clientX, e.clientY); if(m == null) return;
@@ -3167,6 +3185,7 @@ function wireLearn(){
   });
   /* the tap pad answers on touch-down, not on release: timing matters */
   $("#viewLearn").addEventListener("pointerdown", e => { if(e.target.closest('[data-act="rtap"]')){ e.preventDefault(); if(lscreen === "together") tgTap(); else rTap(); } });
+  noTapZoom($("#viewLearn"), '[data-act="rtap"]');   /* the TAP pad: ti-ti is two quick taps */
 }
 
 /* ======================================================================
