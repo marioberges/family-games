@@ -234,6 +234,11 @@ dropped.
 - The mic is let go when the app goes to the background (iPadOS mutes it
   anyway) and turned back on with a tap.
 - A new build switches in only when nothing is playing or listening.
+- No double-tap zoom where Lark plays (14 Dec 2026): Safari zoomed on a quick
+  double tap on the keys despite `touch-action`, because the keyboards sit in a
+  sideways-scrolling area. The two keyboards, the hum pads and the TAP pad play on
+  `pointerdown` and never wait for a click, so `noTapZoom()` cancels the end of
+  the touch there; buttons beside them still get their clicks.
 
 ## Saved data
 
@@ -253,6 +258,11 @@ dropped.
 Newer data than the build understands is read, never written over.
 
 ## What comes next
+
+**Gear** (planned 14 Dec 2026, for Christmas Day): a third tab that coaches the
+child through the real PO-12, FM-1 and MiniLab 3, with Lark listening through the
+mic to check what was played. Decisions and build order in
+[`notes/lark-gear-plan.md`](../../notes/lark-gear-plan.md).
 
 Studio: parts of other lengths, instruments that change between parts, more drum kits, per-step volume, punch-in
 effects. Learn: whatever the first weeks of play on the iPad show: claps in a
