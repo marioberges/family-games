@@ -960,6 +960,7 @@ function tick(){
   f.t = ctx.currentTime;
   studioRecTick(f);
   learnRecTick(f);
+  gearRecTick(f);
   live.push(f);
   while(live.length && f.t - live[0].t > LIVE_S) live.shift();
   if(mode === "listening" && take && f.t >= take.ignoreUntil){
@@ -1275,7 +1276,7 @@ async function copyTake(){
 /* ================================================================ wiring */
 function atBoundary(){
   /* a new build switches in only when nothing is happening */
-  if(updateReady && mode === "idle" && !tp.playing && !srec && !lrec && !lPlay.on && !(rr && rr.recording) && !tg && !tgrec){ try{ location.reload(); }catch(e){} }
+  if(updateReady && mode === "idle" && !tp.playing && !srec && !lrec && !lPlay.on && !(rr && rr.recording) && !tg && !tgrec && !grec){ try{ location.reload(); }catch(e){} }
 }
 function wire(){
   $("#micBtn").addEventListener("click", () => { mic.on ? micOff() : micOn(); });
@@ -1315,6 +1316,7 @@ function wire(){
     if(document.visibilityState === "hidden"){
       /* iPadOS mutes the mic in the background anyway; let go of it cleanly */
       stopAll();
+      if(grec) gearHalt();
       if(mic.on){ micOff(); $("#micHint").textContent = "The mic turned off while Lark was in the background. Tap to turn it back on."; }
     } else atBoundary();
   });
@@ -4438,7 +4440,10 @@ let gscreen = "map";        /* map | adv | grown */
 let gcur = null;            /* {adv, mi} */
 let gview = {active:-1, note:-1, result:null};
 const advById = id => ADV.find(a => a.id === id);
-function gearHalt(){ stopTune(); gview.active = -1; gview.note = -1; }
+function gearHalt(){
+  stopTune(); gview.active = -1; gview.note = -1;
+  if(grec){ grec = null; captureStop(); if(mic.on) micOff(); }
+}
 function renderGear(){
   const el = $("#gearBody");
   if(!el) return;
@@ -4481,7 +4486,7 @@ function advHtml(){
 }
 const kidList = lines => lines.length ? `<ol class="gsteps">${lines.map(l => `<li>${esc(l)}</li>`).join("")}</ol>` : "";
 const grownBox = lines => lines.length ? `<div class="grown"><b>Grown-up</b><ul>${lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul></div>` : "";
-const doneRow = (m, extra) => `<div class="row gact">${extra || ""}<button class="btn primary" type="button" data-g="done">Done ✓</button></div>`;
+const doneRow = (m, extra) => `<div class="row gact">${extra || ""}<button class="btn primary" type="button" data-g="done">${mDone(m.id) ? "Next ▶" : "Done ✓"}</button></div>`;
 function missionBody(m){
   switch(m.kind){
     case "steps":  return stepsBody(m);
@@ -4565,8 +4570,6 @@ function shipBody(m){
 }
 /* filled in by the listening code (Phase 2) and the band, recording and
    writing-down code (Phase 3) */
-function earArea(m){ return `<div id="gEar"></div>`; }
-function teachButton(t){ return ""; }
 function bandBody(m){ return kidList(["Drums play first, then the melody joins."]) + doneRow(m); }
 function recordBody(m){ return kidList(["Play your song while Lark records it."]) + doneRow(m); }
 function bringBeatBody(m){ return kidList(["Lark listens to your PO-12 beat and writes it down in the Studio."]) + doneRow(m); }
@@ -4684,8 +4687,6 @@ function wireGear(){
   const ms = $("#gShowMic");
   if(ms) ms.addEventListener("change", e => { gear.show = e.target.checked; gSave(true); renderTabs(); });
 }
-/* more actions arrive with the listening code */
-function gearAction(g, b){}
 function renderPoCards(){
   if(gscreen !== "adv" || !gcur) return;
   const m = MISSIONS[gcur.adv][gcur.mi]; if(m.kind !== "beat") return;
@@ -4698,6 +4699,354 @@ function renderGearTune(){
   const t = tuneById(m.tune);
   d.innerHTML = tuneSvg(t.notes.map(n => n[0]), levelOf(Math.max(learn.maxStop, 2)), {active:gview.note, label:t.name});
 }
+
+/* ================================================================ Gear: Lark's ear
+   PO-12 beats: drum hits are sharp rises in loudness. The PO-12 plays at its
+   own tempo, and the child can press PLAY at any moment, so Lark tries every
+   tempo from 72 to 150 and every starting point, and keeps the reading that
+   fits the beat best. Whole loops are judged: every step of the beat heard,
+   nothing extra. The right rhythm wins; the right drums as well (once Lark
+   has been taught them) is gold.
+   Which drum is which: a fingerprint of each hit, the loudness in 8 bands
+   over its first ~43 ms, shape only (the overall level is taken out), compared
+   with the fingerprints taught on the day through this iPad's mic. Untaught,
+   Lark only guesses low / middle / high.
+   FM-1 tunes use Learn's ear unchanged: the note splitter, then the matcher,
+   by shape in any key; the very keys Lark played (any octave) are gold. */
+const FP_EDGES = [30, 120, 250, 500, 1000, 2000, 4000, 8000, 16000];
+const BEAT_LISTEN_S = 10, TEACH_LISTEN_S = 5, CHECK_LISTEN_S = 3.5;
+function fftPower(x){
+  const N = x.length, re = Float64Array.from(x), im = new Float64Array(N);
+  for(let i = 1, j = 0; i < N; i++){
+    let bit = N >> 1;
+    for(; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if(i < j){ const t = re[i]; re[i] = re[j]; re[j] = t; }
+  }
+  for(let len = 2; len <= N; len <<= 1){
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang), h = len >> 1;
+    for(let i = 0; i < N; i += len){
+      let cr = 1, ci = 0;
+      for(let k = 0; k < h; k++){
+        const a = i + k, b = a + h;
+        const tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+        const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+      }
+    }
+  }
+  const out = new Float64Array(N >> 1);
+  for(let i = 0; i < out.length; i++) out[i] = re[i] * re[i] + im[i] * im[i];
+  return out;
+}
+/* a hit's fingerprint: band loudness in dB, less its mean */
+function fingerprint(pcm, i0, sr){
+  const N = 2048, x = new Float32Array(N);
+  for(let i = 0; i < N; i++){ const s = pcm[i0 + i] || 0; x[i] = s * (0.5 + 0.5 * Math.cos(Math.PI * i / N)); }
+  const p = fftPower(x), hz = sr / N, v = [];
+  for(let b = 0; b + 1 < FP_EDGES.length; b++){
+    let e = 0;
+    for(let k = Math.max(1, Math.floor(FP_EDGES[b] / hz)); k < Math.min(p.length, Math.ceil(FP_EDGES[b + 1] / hz)); k++) e += p[k];
+    v.push(10 * Math.log10(e + 1e-12));
+  }
+  const m = v.reduce((a, c) => a + c, 0) / v.length;
+  return v.map(c => Math.round((c - m) * 10) / 10);
+}
+/* how bright a fingerprint is: its energy-weighted band, 0 (deep) to 7 (fizzy) */
+function brightness(fp){ let s = 0, w = 0; fp.forEach((d, k) => { const e = Math.pow(10, d / 10); s += k * e; w += e; }); return s / w; }
+function classify(fp, kit){
+  const taught = Object.keys(kit || {}).filter(id => kit[id]);
+  if(taught.length >= 2){
+    let best = null, bd = Infinity;
+    for(const id of taught){ let d = 0; for(let k = 0; k < 8; k++) d += (fp[k] - kit[id][k]) ** 2; if(d < bd){ bd = d; best = id; } }
+    return best;
+  }
+  const b = brightness(fp);
+  return b < 2.6 ? "kick" : b > 5.4 ? "hat" : "snare";
+}
+/* drum hits: a rise of 9 dB over the last 50 ms, above a gate 36 dB under
+   the loudest moment (so it works near or far), at least 75 ms apart */
+function gearOnsets(pcm, sr){
+  const hop = Math.round(sr * 0.005), env = [];
+  for(let s = 0; s + hop <= pcm.length; s += hop){ let e = 0; for(let i = s; i < s + hop; i++) e += pcm[i] * pcm[i]; env.push(10 * Math.log10(e / hop + 1e-12)); }
+  let peak = -200; for(const e of env) if(e > peak) peak = e;
+  const gate = Math.max(-62, peak - 36), out = [];
+  let last = -1e9;
+  for(let i = 2; i < env.length; i++){
+    let floor = Infinity;
+    for(let j = Math.max(0, i - 10); j < i - 1; j++) floor = Math.min(floor, env[j]);
+    const t = (i - 1) * hop / sr;
+    if(env[i] > gate && env[i] - floor > 9 && env[i] >= env[i - 1] && t - last > 0.075){ out.push({t, i:(i - 1) * hop}); last = t; }
+  }
+  return out;
+}
+function gearHits(pcm, sr, kit){
+  return gearOnsets(pcm, sr).map(o => { const fp = fingerprint(pcm, o.i, sr); return {t:o.t, fp, lab:classify(fp, kit)}; });
+}
+/* one reading of the hits: step 0 of a loop at `off`, `sd` seconds a step */
+function readLoops(ts, off, sd, U, dur, labs, want){
+  const L = 16 * sd, nU = U.reduce((a, c) => a + c, 0);
+  const loops = new Map();
+  let err = 0, nm = 0;
+  for(let i = 0; i < ts.length; i++){
+    const q = (ts[i] - off) / sd, s = Math.round(q), dev = Math.abs(q - s), k = ((s % 16) + 16) % 16, l = Math.floor(s / 16);
+    if(!loops.has(l)) loops.set(l, {got:new Set(), extras:0, hits:[]});
+    const lp = loops.get(l);
+    if(dev <= 0.3 && U[k] && !lp.got.has(k)){ lp.got.add(k); lp.hits.push({i, k}); err += dev; nm++; }
+    else { lp.extras++; lp.hits.push({i, k, extra:true}); }
+  }
+  let got = 0, extras = 0, missing = 0, full = 0, perfect = 0, agree = 0;
+  const lMin = Math.ceil((-0.25 * sd - off) / L), lMax = Math.floor((dur - 0.15 - off) / L) - 1, fullLoops = [];
+  for(let l = lMin; l <= lMax; l++){
+    const lp = loops.get(l) || {got:new Set(), extras:0, hits:[]};
+    full++; got += lp.got.size; extras += lp.extras; missing += nU - lp.got.size;
+    if(lp.got.size === nU && lp.extras === 0) perfect++;
+    if(labs) for(const h of lp.hits) if(!h.extra && want[h.k].includes(labs[h.i])) agree++;
+    fullLoops.push({l, ...lp});
+  }
+  return {score:got - 2 * extras - missing, agree, err:nm ? err / nm : 1, full, perfect, got, extras, missing, fullLoops};
+}
+/* the best reading over every tempo and starting point; `target` is
+   {sound: "16 steps"} */
+function judgeBeat(target, hits, dur, kit){
+  const ids = Object.keys(target), U = new Array(16).fill(0);
+  for(const id of ids) for(let k = 0; k < 16; k++) if(target[id][k] === "1") U[k] = 1;
+  const ks = U.map((v, k) => v ? k : -1).filter(k => k >= 0), nU = ks.length;
+  const ts = hits.map(h => h.t), labs = hits.map(h => h.lab);
+  const want = [...Array(16).keys()].map(k => ids.filter(id => target[id][k] === "1"));
+  const out = {won:false, gold:false, canGold:ids.every(id => kit && kit[id]), n:nU, hits:hits.length, bpm:null, full:0, perfect:0, rows:null, miss:null, extra:null};
+  if(ts.length < 3) return out;
+  let best = null;
+  /* 72 to 150 holds the PO-12's 80, 120 and 140 with room to spare, and
+     keeps out the same hits read at double or half speed */
+  for(let bpm = 72; bpm <= 150.001; bpm += 0.25){
+    const sd = 15 / bpm;
+    for(let a = 0; a < Math.min(3, ts.length); a++) for(const k of ks){
+      const r = readLoops(ts, ts[a] - k * sd, sd, U, dur, labs, want);
+      /* ties go to the reading where the drums land where the beat wants
+         them (with a hi-hat on every step, the rhythm alone can't say where
+         the bar starts), then the tightest fit, then the tempo nearest the
+         PO-12's own settings */
+      const near = Math.min(...[80, 120, 140].map(p => Math.abs(bpm - p)));
+      if(!best || r.score > best.score || (r.score === best.score && (r.agree > best.agree || (r.agree === best.agree &&
+         (r.err < best.err - 0.01 || (Math.abs(r.err - best.err) <= 0.01 && near < best.near)))))) best = {...r, bpm, sd, off:ts[a] - k * sd, near};
+    }
+  }
+  out.bpm = Math.round(best.bpm); out.full = best.full; out.perfect = best.perfect;
+  out.won = best.full >= 1 && best.perfect >= Math.min(2, best.full);
+  /* what Lark heard, folded into one bar: a step counts when it was heard in
+     at least half the whole loops; a hit keeps the name Lark gave it */
+  const rows = {}, cnt = {};
+  for(const lp of best.fullLoops) for(const h of lp.hits){ const lab = hits[h.i].lab, key = lab + ":" + h.k; cnt[key] = (cnt[key] || 0) + 1; }
+  for(const [key, c] of Object.entries(cnt)) if(c * 2 >= best.full){ const [lab, k] = key.split(":"); (rows[lab] = rows[lab] || new Array(16).fill(0))[+k] = 1; }
+  out.rows = rows;
+  if(!out.won && best.full){
+    const worst = best.fullLoops.slice().sort((p, q) => (q.extras + nU - q.got.size) - (p.extras + nU - p.got.size))[0];
+    const k = ks.find(k => !worst.got.has(k));
+    if(k != null) out.miss = {k, ids:ids.filter(id => target[id][k] === "1")};
+    const ex = worst.hits.find(h => h.extra); if(ex) out.extra = {k:ex.k};
+  }
+  if(out.won && out.canGold){
+    let right = 0, n = 0;
+    const rowsRight = new Set();
+    for(const lp of best.fullLoops) if(lp.got.size === nU && lp.extras === 0) for(const h of lp.hits){
+      const want = ids.filter(id => target[id][h.k] === "1"), lab = hits[h.i].lab;
+      n++; if(want.includes(lab)){ right++; rowsRight.add(lab); }
+    }
+    /* a drum that never plays alone (Robot runs: a hi-hat on every step)
+       can't be told apart in the mix, so only the ones that do must be heard */
+    const alone = ids.filter(id => [...target[id]].some((c, k) => c === "1" && ids.every(o => o === id || target[o][k] !== "1")));
+    out.gold = n > 0 && right / n >= 0.85 && alone.every(id => rowsRight.has(id));
+  }
+  return out;
+}
+function beatVerdict(j){
+  if(!j.hits) return "Lark didn't hear the PO-12. Is it playing? Hold it closer to the iPad and try again.";
+  if(j.hits < 3 || !j.full) return "Lark needs to hear the beat go round. Let it keep playing, then tap Lark, listen again.";
+  if(j.gold) return "Gold! The right beat, and the right drums too.";
+  if(j.won) return "Yes! That's the beat." + (j.canGold ? " Some drums sounded different from what Lark expected." : " Teach Lark your drums (Meet the PO-12, mission 4) and it can check them for gold.");
+  if(j.miss) return `Close! Check key ${j.miss.k + 1}: it should be lit for the ${j.miss.ids.map(id => PO[id].name).join(" and ")}.`;
+  if(j.extra) return `Lark heard an extra sound near key ${j.extra.k + 1}. Is a key lit that shouldn't be?`;
+  return "That's not quite the beat yet. Check the lit keys on each card.";
+}
+/* what Lark heard, as rows of 16: a ring where the beat wants a sound, filled
+   where Lark heard one (in the colour of the drum it thinks it was) */
+function heardSvg(target, rows, taught){
+  /* untaught, Lark's names for the drums are guesses: one row, the rhythm */
+  if(!taught){
+    const any = k => Object.values(target).some(p => p[k] === "1") ? "1" : "0";
+    const got = rows ? [...Array(16).keys()].map(k => Object.values(rows).some(r => r[k]) ? 1 : 0) : null;
+    target = {all:[...Array(16).keys()].map(any).join("")}; rows = got ? {all:got} : null;
+  }
+  const P = id => PO[id] || {name:"all drums", color:"#0B1E2D"};
+  const ids = taught ? PO_ORDER.filter(id => target[id] || (rows && rows[id])) : ["all"];
+  const W = 16 * 34 + 110, H = ids.length * 40 + 18;
+  let s = svgOpen(W, H, "What Lark heard, step by step");
+  ids.forEach((id, r) => {
+    const y = 12 + r * 40;
+    s += `<text x="4" y="${y + 21}" font-size="14" font-weight="700" fill="${P(id).color}">${esc(P(id).name)}</text>`;
+    for(let k = 0; k < 16; k++){
+      const want = target[id] && target[id][k] === "1", got = rows && rows[id] && rows[id][k];
+      const x = 104 + k * 34 + (k >> 2) * 2;
+      s += `<rect x="${x}" y="${y}" width="28" height="28" rx="7" fill="${got ? P(id).color : "#FFFFFF"}" stroke="${want ? P(id).color : "#C9D1CE"}" stroke-width="${want ? 3 : 1.2}"/>`;
+    }
+  });
+  return s + `</svg>`;
+}
+
+/* ---- FM-1: a held note, and tunes ---- */
+function judgeHeld(frames){
+  const k = state.knobs;
+  const loud = frames.filter(f => f.db >= k.gateDb);
+  const voiced = loud.filter(f => f.hz > 0 && f.c >= k.clarity);
+  if(loud.length < 5) return {heard:false, clear:false};
+  const ms = voiced.map(f => midiOf(f.hz)), m = ms.length ? median(ms) : NaN;
+  const frac = voiced.length / loud.length;
+  const spread = ms.length ? median(ms.map(x => Math.abs(x - m))) * 100 : 999;
+  return {heard:true, clear:frac >= 0.5 && spread < 60, frac, midi:m, pc:Number.isFinite(m) ? ((Math.round(m) % 12) + 12) % 12 : null};
+}
+function heldVerdict(j){
+  if(!j.heard) return "Lark didn't hear anything. Turn the FM-1 up a little, hold the key down, and try again.";
+  if(!j.clear) return "Lark hears a sound, but can't find its note. Try a plainer sound, then listen again.";
+  if(j.pc === 0) return "Lark hears C, nice and clear. This sound works!";
+  return `Lark hears a clear note, but it's ${LETTERS[j.pc]}, not C. Press OCT− and OCT+ together, find C, and try again. This sound works for Lark, though!`;
+}
+function judgeGearTune(tune, sung){
+  const target = tune.notes.map(n => n[0]);
+  const r = match(target, sung, state.knobs.tolCents);
+  const n = target.length, won = r.right === n && r.extras <= 1;
+  const gold = won && r.extras === 0 && Math.abs(r.offset - 12 * Math.round(r.offset / 12)) < 0.5;
+  return {r, n, won, gold};
+}
+
+/* ---- listening ---- */
+let grec = null;   /* {kind, mid, sub, t0, heard, lastLoud, lastPeek} */
+function renderEar(){ renderGear(); }
+async function startGearRec(kind, sub){
+  if(grec) return;
+  stopTune();
+  const m = MISSIONS[gcur.adv][gcur.mi];
+  grec = {kind, mid:m.id, sub:sub || null, t0:0, heard:0, lastLoud:0, lastPeek:0};
+  gview.result = null;
+  renderEar();
+  const ok = await captureStart();
+  if(!ok){ grec = null; renderEar(); toast("The mic didn't turn on. Press Done instead, or allow the mic for this app in Settings."); return; }
+  grec.t0 = ctx.currentTime;
+}
+function gearRecTick(f){
+  if(!grec || !grec.t0 || !f) return;
+  const now = ctx.currentTime, el = now - grec.t0;
+  if(f.db > -50){ grec.lastLoud = now; grec.heard++; }
+  const l = $("#gLvl"); if(l) l.style.width = Math.max(0, Math.min(100, (f.db + 70) * 1.6)) + "%";
+  const k = grec.kind;
+  const limit = k === "teach" ? TEACH_LISTEN_S : k === "check" ? CHECK_LISTEN_S : (k === "beat" || k === "bringbeat") ? BEAT_LISTEN_S : 25;
+  const c = $("#gSecs"); if(c && k !== "tune" && k !== "bringtune") c.textContent = Math.max(0, Math.ceil(limit - el)) + "";
+  if(k === "tune" || k === "bringtune"){
+    if((grec.heard > 10 && now - grec.lastLoud > 2.2) || el > limit || (!grec.heard && el > 8)) finishGearRec();
+  } else if(el > limit) finishGearRec();
+  else if(k === "beat" && el > 5 && el - grec.lastPeek > 1.5){
+    /* stop early once the beat has been heard right, twice round */
+    grec.lastPeek = el;
+    const pcm = capPeek(), m = missionById(grec.mid), b = gbeatById(m.beat);
+    const j = judgeBeat(b.drums, gearHits(pcm, ctx.sampleRate, gear.kit), pcm.length / ctx.sampleRate, gear.kit);
+    if(j.won && j.perfect >= 2) finishGearRec();
+  }
+}
+function capPeek(){ let len = 0; for(const c of cap.chunks) len += c.length; const out = new Float32Array(len); let o = 0; for(const c of cap.chunks){ out.set(c, o); o += c.length; } return out; }
+function finishGearRec(){
+  if(!grec) return;
+  const r = grec; grec = null;
+  const pcm = captureStop(), sr = ctx.sampleRate;
+  if(studio.tab === "gear") micOff();
+  gearHeard(r, pcm, sr);
+}
+/* what Lark makes of a recording, by kind (separate from the mic, so tests
+   can hand it a made-up recording) */
+function gearHeard(r, pcm, sr){
+  const m = missionById(r.mid), dur = pcm.length / sr;
+  let res = null;
+  if(r.kind === "beat"){
+    const b = gbeatById(m.beat), j = judgeBeat(b.drums, gearHits(pcm, sr, gear.kit), dur, gear.kit);
+    res = {kind:"beat", j, verdict:beatVerdict(j), won:j.won, gold:j.gold};
+  } else if(r.kind === "teach"){
+    const hits = gearOnsets(pcm, sr).map(o => fingerprint(pcm, o.i, sr));
+    const p = PO[r.sub];
+    if(hits.length < 3) res = {kind:"teach", sub:r.sub, verdict:`Lark heard only ${hits.length} hit${hits.length === 1 ? "" : "s"}. Is the ${p.name} pattern playing? Hold the PO-12 closer and try again.`};
+    else {
+      const tpl = [0, 1, 2, 3, 4, 5, 6, 7].map(b => Math.round(median(hits.map(h => h[b])) * 10) / 10);
+      const twin = Object.keys(gear.kit).find(id => id !== r.sub && gear.kit[id].reduce((a, x, b) => a + (x - tpl[b]) ** 2, 0) < 6);
+      gear.kit[r.sub] = tpl; gSave(true);
+      res = {kind:"teach", sub:r.sub, ok:true, verdict:`Lark learned your ${p.name} from ${hits.length} hits ✓` + (twin ? ` It sounds a lot like the ${PO[twin].name}, though. Is SOUND + ${p.n} picked?` : "")};
+    }
+    const all = TEACH.filter(t => !t.optional).every(t => gear.kit[t.id]);
+    if(all) res.won = true;
+  } else if(r.kind === "check"){
+    const j = judgeHeld(framesOf(pcm, sr, 800));
+    res = {kind:"check", j, verdict:heldVerdict(j), won:j.heard && j.clear, gold:j.heard && j.clear && j.pc === 0};
+  } else if(r.kind === "tune"){
+    const t = tuneById(m.tune), notes = splitNotes(framesOf(pcm, sr, 800), state.knobs), sung = notes.map(n => n.midi);
+    const j = judgeGearTune(t, sung);
+    const verdict = sung.length ? tuneVerdict(t, sung, j, "fm") : "Lark didn't hear any notes. Play a little louder, and lift your finger between notes.";
+    res = {kind:"tune", j, sung, verdict, won:j.won, gold:j.gold};
+  } else if(gearHeardMore(r, pcm, sr, m)) return;
+  const rc = mrec(r.mid);
+  rc.tries++;
+  gview.result = {mid:r.mid, ...res};
+  if(res && res.won){
+    const before = advProgress(advById(gcur.adv));
+    rc.done = true; rc.heard = true; if(res.gold) rc.gold = true;
+    const after = advProgress(advById(gcur.adv));
+    cheer(res.gold || (!before.sticker && after.sticker));
+  }
+  gSave(true);
+  renderGear();
+}
+/* the band, recording and writing-down kinds arrive with part 3 */
+function gearHeardMore(r, pcm, sr, m){ return false; }
+
+/* ---- the ear on screen ---- */
+const EAR_PROMPT = {
+  beat:"Press PLAY on the PO-12 first. Then tap Lark, listen, and let the beat go round.",
+  tune:"Tap Lark, listen, then play the tune on the keys.",
+  check:"Pick a sound, tap Lark, listen, then play C and hold it down.",
+};
+const listeningHtml = (what, secs) => `<div class="gheard"><p class="kid">Listening… ${esc(what)}${secs ? ` <b id="gSecs"></b>` : ""}</p>
+  <div class="lvlbar"><i id="gLvl"></i></div><button class="btn" type="button" data-g="stoplisten">That's it</button></div>`;
+function earArea(m){
+  if(m.kind === "teach" || !EAR_PROMPT[m.kind]) return "";
+  const res = gview.result && gview.result.mid === m.id ? gview.result : null;
+  let h = res ? resultHtml(m, res) : "";
+  if(grec && grec.mid === m.id) h += listeningHtml(m.kind === "beat" ? "let the beat play" : m.kind === "check" ? "hold the note" : "play the tune", m.kind !== "tune");
+  else h += `<p class="hint">${esc(EAR_PROMPT[m.kind])}</p><div class="row" style="margin-bottom:12px"><button class="btn gold" type="button" data-g="listen">${res ? "Lark, listen again" : "Lark, listen"}</button></div>`;
+  return `<div id="gEar">${h}</div>`;
+}
+function resultHtml(m, res){
+  const cls = res.gold ? " yes gold" : res.won ? " yes" : "";
+  let h = `<div class="gheard${cls}"><p class="kid verdict${res.won ? " yes" : ""}">${esc(res.verdict)}</p>`;
+  if(res.kind === "beat"){
+    const b = gbeatById(m.beat);
+    h += `<div class="drawing">${heardSvg(b.drums, res.j.rows, res.j.canGold)}</div>`;
+    if(res.j.bpm && res.j.full) h += `<p class="small">Rings are what the beat needs; filled in is what Lark heard. About ${res.j.bpm} beats a minute.</p>`;
+  } else if(res.kind === "tune"){
+    const t = tuneById(m.tune), ms = t.notes.map(n => n[0]), r = res.j.r, sung = res.sung;
+    if(sung.length) h += `<div class="drawing">${tuneSvg(ms, levelOf(Math.max(learn.maxStop, 2)), {label:t.name, answer:{midis:r.notes.map(x => x.j >= 0 ? sung[x.j] - r.offset : null), status:r.notes.map(x => x.status)}})}</div>`;
+  }
+  return h + `</div>`;
+}
+function teachButton(t){
+  const res = gview.result && gview.result.kind === "teach" && gview.result.sub === t.id ? gview.result : null;
+  let h = res ? `<p class="small" style="color:${res.ok ? "var(--green)" : "var(--red)"};font-weight:600">${esc(res.verdict)}</p>` : "";
+  if(grec && grec.kind === "teach" && grec.sub === t.id) return h + listeningHtml(`the ${PO[t.id].name}`, true);
+  return h + `<button class="btn small${gear.kit[t.id] ? "" : " gold"}" type="button" data-g="teach" data-sub="${t.id}"${grec ? " disabled" : ""}>${gear.kit[t.id] ? "Teach it again" : "Lark, listen"}</button>`;
+}
+function gearAction(g, b){
+  const m = gcur && MISSIONS[gcur.adv][gcur.mi];
+  if(g === "listen" && m){ startGearRec(m.kind); }
+  else if(g === "teach"){ startGearRec("teach", b.dataset.sub); }
+  else if(g === "stoplisten"){ finishGearRec(); }
+  else gearActionMore(g, b, m);
+}
+function gearActionMore(g, b, m){}
 
 load();
 renderTunes(); renderKnobs(); renderMic(); renderDiag();
