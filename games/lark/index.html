@@ -400,6 +400,9 @@ dl.diag dd{margin:0;font-family:var(--mono);font-size:13px}
 .secrow div{border:1.5px solid var(--rule-2);border-radius:12px;padding:8px;text-align:center;background:var(--paper);font-size:14px}
 .secrow div b{display:block;font-size:16px}
 .secrow div.now{border-color:var(--gold-deep);background:var(--gold)}
+.beatdots{display:flex;gap:14px;justify-content:center;margin:8px 0}
+.beatdots i{width:22px;height:22px;border-radius:50%;background:var(--paper);border:2px solid var(--ink)}
+.beatdots i.on{background:var(--gold);border-color:var(--gold-deep);transform:scale(1.2)}
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin:0 0 14px}
 .song{border:1.5px solid var(--rule-2);border-radius:14px;background:var(--paper);padding:10px;display:grid;grid-template-columns:72px 1fr;gap:10px;align-items:center}
 .song svg{width:72px;height:72px;display:block}
@@ -1276,7 +1279,7 @@ async function copyTake(){
 /* ================================================================ wiring */
 function atBoundary(){
   /* a new build switches in only when nothing is happening */
-  if(updateReady && mode === "idle" && !tp.playing && !srec && !lrec && !lPlay.on && !(rr && rr.recording) && !tg && !tgrec && !grec){ try{ location.reload(); }catch(e){} }
+  if(updateReady && mode === "idle" && !tp.playing && !srec && !lrec && !lPlay.on && !(rr && rr.recording) && !tg && !tgrec && !grec && !(gband && gband.phase !== "done") && !gPending && !gSongPlay){ try{ location.reload(); }catch(e){} }
 }
 function wire(){
   $("#micBtn").addEventListener("click", () => { mic.on ? micOff() : micOn(); });
@@ -4240,7 +4243,7 @@ const missionById = id => allMissions().find(m => m.id === id);
 const EAR = new Set(["beat", "tune", "check", "teach", "bringbeat", "bringtune"]);
 
 /* ---- gear state ---- */
-const gDefaults = () => ({v:GV, show:false, m:{}, kit:{}, ship:"", fw:"", songs:[], last:null});
+const gDefaults = () => ({v:GV, show:false, m:{}, kit:{}, ship:"", fw:"", songs:[], last:null, bring:null, bandBpm:120});
 let gear = gDefaults();
 let gReadOnly = false;
 function gLoad(){
@@ -4265,6 +4268,8 @@ function gLoad(){
     id:s.id, name:String(s.name || "My song").slice(0, 30), cover:Number.isInteger(s.cover) ? Math.max(0, Math.min(7, s.cover)) : 0,
     secs:Number(s.secs) || 0, at:Number(s.at) || 0}));
   if(b.last && typeof b.last === "object" && ADV.some(a => a.id === b.last.adv)) d.last = {adv:b.last.adv, mi:Math.max(0, b.last.mi | 0)};
+  if(b.bring && typeof b.bring === "object" && typeof b.bring.beat === "string") d.bring = {beat:b.bring.beat.slice(0, 40)};
+  if([80, 120, 140].includes(b.bandBpm)) d.bandBpm = b.bandBpm;
   for(const k of Object.keys(b)) if(!(k in d)) d[k] = b[k];   /* keep what a newer build wrote */
   gear = d;
 }
@@ -4442,6 +4447,7 @@ let gview = {active:-1, note:-1, result:null};
 const advById = id => ADV.find(a => a.id === id);
 function gearHalt(){
   stopTune(); gview.active = -1; gview.note = -1;
+  bandHalt(); stopSong(); gSongDel = null;
   if(grec){ grec = null; captureStop(); if(mic.on) micOff(); }
 }
 function renderGear(){
@@ -4568,13 +4574,6 @@ function shipBody(m){
   return kidList(["Make up your own four-note tune on the FM-1.", "Play it three times so you remember it.", "What is your spaceship called?"]) +
     `<div class="prow"><input class="pname" id="gShip" type="text" maxlength="24" placeholder="The spaceship's name" value="${esc(gear.ship)}" aria-label="The spaceship's name"></div>` + doneRow(m);
 }
-/* filled in by the listening code (Phase 2) and the band, recording and
-   writing-down code (Phase 3) */
-function bandBody(m){ return kidList(["Drums play first, then the melody joins."]) + doneRow(m); }
-function recordBody(m){ return kidList(["Play your song while Lark records it."]) + doneRow(m); }
-function bringBeatBody(m){ return kidList(["Lark listens to your PO-12 beat and writes it down in the Studio."]) + doneRow(m); }
-function bringTuneBody(m){ return kidList(["Lark listens to your FM-1 tune and writes it down in the Studio."]) + doneRow(m); }
-function shelfHtml(){ return ""; }
 
 function grownHtml(){
   const on = gearVisible();
@@ -4606,7 +4605,8 @@ function grownHtml(){
   <section class="plate"><div class="plate-head"><span>Helping Lark hear</span></div><div class="body">
     <ul class="gsteps plain">
       <li>Put the instrument 30 to 60 cm from the iPad, in a quiet room. Lark makes no sound while it listens.</li>
-      <li>PO-12 beats: Lark finds the tempo itself, but 120 (Disco) is what the robot beats are written for.</li>
+      <li>PO-12 beats: Lark finds the tempo itself, anywhere from 72 to 150 beats a minute (the PO-12's 80, 120 and 140 are all inside), but 120 (Disco) is what the robot beats are written for. It has to hear the beat go round twice.</li>
+      <li>After Lark listens, "Grown-up: send this take" shares the raw recording as a sound file. Send a few to the Lark chat after Christmas morning, and Lark's ear can be tuned to your real PO-12 and FM-1.</li>
       <li>Done is always there. A mission done by hand counts; one Lark heard can also be gold.</li>
     </ul></div></section>
   <section class="plate"><div class="plate-head"><span>FM-1 firmware</span></div><div class="body">
@@ -4687,6 +4687,339 @@ function wireGear(){
   const ms = $("#gShowMic");
   if(ms) ms.addEventListener("change", e => { gear.show = e.target.checked; gSave(true); renderTabs(); });
 }
+/* ================================================================ Gear: the band
+   Lark is the conductor. It listens for the first drum, then counts bars at
+   the PO-12's tempo and shows which part of the song comes next. It doesn't
+   judge: the two of them play and listen to each other. */
+const BAND = [
+  {id:"intro", name:"Intro", bars:4, what:"Drums only"},
+  {id:"space", name:"Space", bars:8, what:"Add the melody"},
+  {id:"twist", name:"Twist", bars:4, what:"Surprise! Hold FX and press a key"},
+  {id:"end",   name:"End",   bars:2, what:"Stop the drums. Hold the last note"},
+];
+let gband = null;   /* {phase:"wait"|"play"|"done", bpm, t0, floor, n, timer} */
+function bandBody(m){
+  const bpm = gear.bandBpm || 120;
+  let h = kidList(m.swap ? ["Swap! The drummer plays the melody now, and the melody player plays the drums.", "Same song plan. Lark counts again.", "Which job do you like best?"] :
+    ["The drums start first. Lark hears them and starts counting.", "Watch the big word: it says what to play.", "When the word changes, change what you play."]);
+  h += `<div class="chips" role="group" aria-label="The PO-12's tempo">${[80, 120, 140].map(t => `<button class="chip" type="button" data-g="bandbpm" data-t="${t}" aria-pressed="${t === bpm}"${gband ? " disabled" : ""}>${t} ${t === 80 ? "Hip hop" : t === 120 ? "Disco" : "Techno"}</button>`).join("")}</div>`;
+  h += `<div class="secrow">${BAND.map(s => `<div data-sec="${s.id}"><b>${s.name}</b>${s.bars} bars · ${esc(s.what.split(".")[0].split("!")[0])}</div>`).join("")}</div>`;
+  if(!gband) h += `<div class="row gact"><button class="btn gold" type="button" data-g="bandgo">Start: Lark listens for the drums</button><button class="btn" type="button" data-g="bandnow">Start now</button></div>`;
+  else if(gband.phase === "wait") h += `<div class="gheard"><p class="kid">Waiting for the drums… press PLAY on the PO-12.</p><div class="lvlbar"><i id="gLvl"></i></div>
+    <div class="row"><button class="btn" type="button" data-g="bandnow">Start now</button><button class="btn" type="button" data-g="bandstop">Stop</button></div></div>`;
+  else if(gband.phase === "play") h += `<div class="conductor"><div class="what" id="gBandWhat"></div><div class="sec" id="gBandSec"></div><div class="beatdots" id="gBandDots">${"<i></i>".repeat(4)}</div>
+    <div class="bars" id="gBandBars"></div></div><div class="row"><button class="btn" type="button" data-g="bandstop">Stop</button></div>`;
+  else h += `<p class="kid moved">The end! Take a bow.${m.swap ? "" : " Next time, swap jobs."}</p><div class="row"><button class="btn" type="button" data-g="bandgo">Play it again</button></div>`;
+  return h + (gband && gband.phase !== "done" ? "" : doneRow(m));
+}
+const bandBars = () => BAND.reduce((a, s) => a + s.bars, 0);
+function bandStart(at){
+  if(!gband) return;
+  if(mic.on && studio.tab === "gear") micOff();
+  gband.phase = "play"; gband.t0 = at;
+  renderGear(); bandFollow();
+  clearInterval(gband.timer);
+  gband.timer = setInterval(bandFollow, 40);
+}
+function bandFollow(){
+  if(!gband || gband.phase !== "play") return;
+  const bar = 240 / gband.bpm, e = ctx.currentTime - gband.t0, b = Math.floor(e / bar);
+  if(b >= bandBars()){
+    clearInterval(gband.timer); gband.phase = "done";
+    const m = MISSIONS[gcur.adv][gcur.mi]; markDone(m.id); renderGear(); cheer(false); return;
+  }
+  let acc = 0, sec = BAND[0], inSec = 0;
+  for(const s of BAND){ if(b < acc + s.bars){ sec = s; inSec = b - acc; break; } acc += s.bars; }
+  const beat = Math.floor((e % bar) / (bar / 4));
+  const set = (id, v) => { const el = $(id); if(el && el.textContent !== v) el.textContent = v; };
+  set("#gBandSec", sec.name); set("#gBandWhat", sec.what); set("#gBandBars", `bar ${inSec + 1} of ${sec.bars}`);
+  document.querySelectorAll("#gBandDots i").forEach((d, i) => d.classList.toggle("on", i === beat));
+  document.querySelectorAll("#viewGear .secrow div").forEach(d => d.classList.toggle("now", d.dataset.sec === sec.id));
+}
+function bandHalt(){ if(!gband) return; clearInterval(gband.timer); if(gband.phase === "wait" && mic.on) micOff(); gband = null; }
+/* the first drum: a jump of 15 dB over the quietest moment so far */
+function bandTick(f){
+  if(!gband || gband.phase !== "wait" || !f) return;
+  gband.n++;
+  gband.floor = Math.min(gband.floor, f.db);
+  const l = $("#gLvl"); if(l) l.style.width = Math.max(0, Math.min(100, (f.db + 70) * 1.6)) + "%";
+  if(gband.n > 8 && f.db > Math.max(gband.floor + 15, -48)) bandStart(ctx.currentTime - 0.03);
+}
+
+/* ================================================================ Gear: recording
+   Up to a minute from the mic, kept on the iPad in IndexedDB (database
+   "lark-gear", store "songs", as 16-bit samples), with a name and a cover. */
+const REC_MAX_S = 60;
+let gdbp = null;
+function gdb(){
+  if(gdbp) return gdbp;
+  gdbp = new Promise((res, rej) => {
+    try{
+      const r = indexedDB.open("lark-gear", 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore("songs", {keyPath:"id"}); };
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    }catch(e){ rej(e); }
+  });
+  gdbp.catch(() => {});
+  return gdbp;
+}
+function gdbDo(mode, fn){
+  return gdb().then(d => new Promise((res, rej) => {
+    const tx = d.transaction("songs", mode), st = tx.objectStore("songs");
+    let out; const r = fn(st); if(r) r.onsuccess = () => { out = r.result; };
+    tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+  }));
+}
+const COVER_COLORS = ["#FFD36E", "#9FE0C8", "#C7B8FF", "#FFB0B9", "#A9D3F5", "#F7C59F", "#C9E4A4", "#E5C1E8"];
+function coverSvg(i, label){
+  const c = COVER_COLORS[i % 8], ink = "#0B1E2D";
+  let s = svgOpen(100, 100, label || "A cover") + `<rect width="100" height="100" rx="14" fill="${c}"/>`;
+  switch(i % 8){
+    case 0: s += `<polygon points="50,14 60,40 88,40 65,56 74,84 50,67 26,84 35,56 12,40 40,40" fill="${ink}"/>`; break;
+    case 1: s += `<circle cx="50" cy="50" r="32" fill="${ink}"/><circle cx="64" cy="40" r="28" fill="${c}"/>`; break;
+    case 2: s += `<circle cx="50" cy="50" r="22" fill="${ink}"/><ellipse cx="50" cy="52" rx="42" ry="11" fill="none" stroke="${ink}" stroke-width="5"/>`; break;
+    case 3: for(let k = 0; k < 3; k++) s += `<path d="M8 ${34 + k * 18} q14 -12 28 0 t28 0 t28 0" fill="none" stroke="${ink}" stroke-width="6" stroke-linecap="round"/>`; break;
+    case 4: s += `<polygon points="58,8 24,56 46,56 38,92 76,40 54,40" fill="${ink}"/>`; break;
+    case 5: s += `<path d="M50 84 C10 56 14 22 36 22 C46 22 50 30 50 34 C50 30 54 22 64 22 C86 22 90 56 50 84Z" fill="${ink}"/>`; break;
+    case 6: s += `<circle cx="50" cy="50" r="18" fill="${ink}"/>`; for(let k = 0; k < 8; k++){ const a = k * Math.PI / 4; s += `<line x1="${50 + Math.cos(a) * 26}" y1="${50 + Math.sin(a) * 26}" x2="${50 + Math.cos(a) * 40}" y2="${50 + Math.sin(a) * 40}" stroke="${ink}" stroke-width="6" stroke-linecap="round"/>`; } break;
+    case 7: s += `<ellipse cx="36" cy="70" rx="14" ry="10" fill="${ink}"/><line x1="49" y1="70" x2="49" y2="20" stroke="${ink}" stroke-width="6"/><path d="M49 20 q22 4 26 22" fill="none" stroke="${ink}" stroke-width="6" stroke-linecap="round"/>`; break;
+  }
+  return s + `</svg>`;
+}
+let gPending = null;   /* a recording not kept yet: {pcm:Int16Array, sr, secs, cover} */
+let gSongPlay = null;  /* {id, src} */
+let gSongDel = null;
+function toI16(f){ const o = new Int16Array(f.length); for(let i = 0; i < f.length; i++){ const x = Math.max(-1, Math.min(1, f[i])); o[i] = x < 0 ? x * 32768 : x * 32767; } return o; }
+function toF32(i16){ const o = new Float32Array(i16.length); for(let i = 0; i < i16.length; i++) o[i] = i16[i] / 32768; return o; }
+/* a recording trimmed to the music, a fifth of a second either side */
+function trimTake(pcm, sr){
+  const hop = Math.round(sr * 0.02);
+  let a = -1, b = -1;
+  for(let s = 0; s + hop <= pcm.length; s += hop){ let e = 0; for(let i = s; i < s + hop; i++) e += pcm[i] * pcm[i]; if(10 * Math.log10(e / hop + 1e-12) > -52){ if(a < 0) a = s; b = s + hop; } }
+  if(a < 0) return null;
+  return pcm.subarray(Math.max(0, a - Math.round(sr * 0.2)), Math.min(pcm.length, b + Math.round(sr * 0.2)));
+}
+function recordBody(m){
+  let h = "";
+  if(grec && grec.kind === "record") return kidList(["Play your song now!"]) + `<div class="gheard"><p class="kid">Recording… <b id="gSecs">0</b> seconds (up to ${REC_MAX_S})</p><div class="lvlbar"><i id="gLvl"></i></div><button class="btn primary" type="button" data-g="stoplisten">■ Stop</button></div>`;
+  if(gPending){
+    h += `<p class="kid">Got it: ${Math.round(gPending.secs)} seconds. Give your song a name and a cover.</p>
+      <div class="prow"><input class="pname" id="gSongName" type="text" maxlength="30" placeholder="Our song's name" aria-label="The song's name" value="${esc(gPending.name || "")}"></div>
+      <div class="covers" role="group" aria-label="Pick a cover">${COVER_COLORS.map((_, i) => `<button type="button" data-g="cover" data-i="${i}" aria-pressed="${gPending.cover === i}">${coverSvg(i, "Cover " + (i + 1))}</button>`).join("")}</div>
+      <div class="row gact"><button class="btn" type="button" data-g="pendplay">▶ Listen</button><button class="btn gold" type="button" data-g="keep">Keep it</button><button class="btn" type="button" data-g="recagain">Record again</button></div>`;
+    return h;
+  }
+  h += kidList(["Get the band ready: PO-12 beat, FM-1 sound.", "Tap ● Record, then play your song.", "Tap ■ Stop at the end. Then give it a name and a cover."]);
+  h += grownBox(["Lark records through the iPad's mic, up to a minute, and keeps the songs on this iPad. Put the iPad between the two instruments."]);
+  if(gview.result && gview.result.mid === m.id && gview.result.verdict) h += `<p class="hint">${esc(gview.result.verdict)}</p>`;
+  return h + `<div class="row gact"><button class="btn gold" type="button" data-g="record">● Record</button></div>` + shelfHtml() + doneRow(m);
+}
+function shelfHtml(){
+  if(!gear.songs.length) return `<p class="hint">No songs on the shelf yet.</p>`;
+  return `<p class="bookh">Our songs</p><div class="shelf">${gear.songs.map(s => `<div class="song">${coverSvg(s.cover, s.name)}<div><div class="nm">${esc(s.name)}</div>
+    <div class="small">${Math.round(s.secs)} s · ${new Date(s.at).toLocaleDateString()}</div>
+    <div class="row" style="margin-top:6px"><button class="btn small" type="button" data-g="songplay" data-id="${s.id}">${gSongPlay && gSongPlay.id === s.id ? "■" : "▶"}</button>
+    <button class="btn small" type="button" data-g="songshare" data-id="${s.id}">Share</button>
+    <button class="btn small" type="button" data-g="songdel" data-id="${s.id}">${gSongDel === s.id ? "Tap again to delete" : "Delete"}</button></div></div></div>`).join("")}</div>`;
+}
+function playPcm(pcm, sr, onEnd){
+  stopSong();
+  try{ ensureCtx(); }catch(e){ return null; }
+  if(!mic.on) setSession("playback");
+  const src = ctx.createBufferSource(); src.buffer = makeBuffer(pcm, sr); src.connect(outNode(ctx));
+  src.onended = () => { if(onEnd) onEnd(); };
+  src.start(); return src;
+}
+function stopSong(){ if(gSongPlay){ const s = gSongPlay.src; gSongPlay = null; try{ s.onended = null; s.stop(); }catch(e){} } }
+async function shareWav(pcm, sr, name){
+  const blob = wavOf(makeBuffer(pcm, sr));
+  const file = new File([blob], name, {type:"audio/wav"});
+  try{ if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:name}); return; } }catch(e){ return; }
+  try{ const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }catch(e){}
+}
+const fileName = s => (s || "song").replace(/[^A-Za-z0-9 _-]+/g, "").trim().replace(/\s+/g, "-").slice(0, 40) || "song";
+async function keepPending(){
+  if(!gPending) return;
+  const name = (($("#gSongName") && $("#gSongName").value) || "").trim().slice(0, 30) || "Our song";
+  const id = "song-" + uid(), p = gPending;
+  try{ await gdbDo("readwrite", st => st.put({id, sr:p.sr, data:p.pcm})); }
+  catch(e){ toast("Lark couldn't keep the recording on this iPad (no room, or private browsing)."); return; }
+  try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
+  gear.songs.unshift({id, name, cover:p.cover || 0, secs:p.secs, at:Date.now()});
+  if(gear.songs.length > 40){ const old = gear.songs.pop(); gdbDo("readwrite", st => st.delete(old.id)).catch(() => {}); }
+  gPending = null;
+  markDone("rec-song", {heard:true});
+  renderGear();
+  toast(`"${name}" is on the shelf.`, 2400);
+}
+
+/* ================================================================ Gear: writing it down
+   A PO-12 beat into a Studio part: the steady grid its hits sit on (tempo
+   72-150, the PO-12's own settings first when two fit as well), the bar
+   started where a kick lands, and every drum kept where it was heard in at
+   least half the loops. Then an FM-1 tune into the melody lane, through the
+   Studio's own Hum a melody code. Either goes into a beat of its own, so
+   nothing is written over; the tune joins the beat brought in just before. */
+const HAT_UNDER_DB = 3;   /* measured: +16 dB on a kick, +4.5 on a clap; a snare is as fizzy as a hat, so one under a snare goes unheard */
+function transcribeBeat(hits, dur, kit){
+  if(hits.length < 4) return null;
+  const ts = hits.map(h => h.t);
+  let best = null;
+  for(let bpm = 72; bpm <= 150.001; bpm += 0.25){
+    const sd = 15 / bpm;
+    let cx = 0, cy = 0;
+    for(const t of ts){ const a = 2 * Math.PI * t / sd; cx += Math.cos(a); cy += Math.sin(a); }
+    const R = Math.hypot(cx, cy) / ts.length, near = Math.min(...[80, 120, 140].map(p => Math.abs(bpm - p)));
+    if(!best || R > best.R + 0.01 || (Math.abs(R - best.R) <= 0.01 && near < best.near)) best = {bpm, sd, R, near, ph:Math.atan2(cy, cx) / (2 * Math.PI) * sd};
+  }
+  if(best.R < 0.8) return null;
+  const st = ts.map(t => Math.round((t - best.ph) / best.sd));
+  /* where the bar starts: a kick on 1 (and 9), a snare on 5 and 13; when
+     two starts fit as well, the one with the kicks earliest in the bar
+     (Robot dance: boom ... boom-boom, not boom-boom ... boom), then the one
+     with the longest quiet just before it (a gap ends a bar) */
+  let rot = 0, rs = -1, rk = Infinity, rg = -1;
+  for(let r = 0; r < 16; r++){
+    const on = new Array(16).fill(false), seen = new Set();
+    st.forEach((s, i) => { const k = (((s - r) % 16) + 16) % 16; on[k] = true; seen.add(hits[i].lab + ":" + k); });
+    let sc = 0;
+    if(seen.has("kick:0")) sc += 3; else if(on[0]) sc += 1;
+    if(seen.has("kick:8")) sc += 1;
+    for(const k of [4, 12]) if(seen.has("snare:" + k) || seen.has("clap:" + k)) sc += 1;
+    let gap = 0; for(let k = 15; k >= 0 && !on[k]; k--) gap++;
+    let ks = 0; for(let k = 0; k < 16; k++) if(seen.has("kick:" + k)) ks += k;
+    if(sc > rs || (sc === rs && (ks < rk || (ks === rk && gap > rg)))){ rs = sc; rk = ks; rg = gap; rot = r; }
+  }
+  const L = 16 * best.sd, cnt = {}, loops = new Set();
+  st.forEach((s, i) => {
+    const l = Math.floor((s - rot) / 16), k = (((s - rot) % 16) + 16) % 16;
+    const t0 = best.ph + (l * 16 + rot) * best.sd;
+    if(t0 < -0.25 * best.sd || t0 + L > dur + 0.1) return;   /* whole loops only */
+    loops.add(l); const key = hits[i].lab + ":" + k; cnt[key] = (cnt[key] || 0) + 1;
+    /* a hi-hat under a kick or snare: the hit is much fizzier at the top
+       than that drum alone */
+    const tpl = kit && kit[hits[i].lab], fp = hits[i].fp;
+    if(kit && kit.hat && hits[i].lab !== "hat" && tpl && (fp[6] + fp[7]) / 2 - (tpl[6] + tpl[7]) / 2 > HAT_UNDER_DB){ const hk = "hat:" + k; cnt[hk] = (cnt[hk] || 0) + 1; }
+  });
+  if(!loops.size) return null;
+  const rows = {};
+  for(const [key, c] of Object.entries(cnt)) if(c * 2 >= loops.size){ const [lab, k] = key.split(":"); (rows[lab] = rows[lab] || new Array(16).fill(0))[+k] = 1; }
+  if(!Object.keys(rows).length) return null;
+  return {bpm:best.bpm, rows, loops:loops.size};
+}
+function bringBeatBody(m){
+  const res = gview.result && gview.result.mid === m.id ? gview.result : null;
+  let h = kidList(["Pick any beat on your PO-12: one of the robots, or your own.", "Press PLAY. Then tap Lark, listen, and let it go round.", "Lark writes it down in the Studio."]);
+  if(res){
+    h += `<div class="gheard${res.won ? " yes" : ""}"><p class="kid verdict${res.won ? " yes" : ""}">${esc(res.verdict)}</p>`;
+    if(res.rows){ const tgt = {}; for(const [id, r] of Object.entries(res.rows)) tgt[id] = r.join(""); h += `<div class="drawing">${heardSvg(tgt, res.rows, true)}</div>`; }
+    h += `</div>`;
+  }
+  if(grec && grec.mid === m.id) h += listeningHtml("let the beat play", true);
+  else h += `<div class="row" style="margin-bottom:12px"><button class="btn gold" type="button" data-g="listenbring" data-k="bringbeat">${res ? "Lark, listen again" : "Lark, listen"}</button>${res && res.won ? `<button class="btn" type="button" data-g="studio">Open the Studio</button>` : ""}</div>`;
+  return h + doneRow(m);
+}
+function bringTuneBody(m){
+  const res = gview.result && gview.result.mid === m.id ? gview.result : null;
+  let h = kidList(["Make up a tune on the FM-1, or play one you know.", "Tap Lark, listen, then play it. Stop when it's finished.", "Lark writes it down" + (gear.bring && studio.beats.some(b => b.id === gear.bring.beat) ? " on top of your PO-12 beat." : " in the Studio.")]);
+  if(res){
+    h += `<div class="gheard${res.won ? " yes" : ""}"><p class="kid verdict${res.won ? " yes" : ""}">${esc(res.verdict)}</p>`;
+    if(res.midis && res.midis.length) h += `<div class="drawing">${tuneSvg(res.midis, "letters", {label:"What Lark heard"})}</div>`;
+    h += `</div>`;
+  }
+  if(grec && grec.mid === m.id) h += listeningHtml("play your tune", false);
+  else h += `<div class="row" style="margin-bottom:12px"><button class="btn gold" type="button" data-g="listenbring" data-k="bringtune">${res ? "Lark, listen again" : "Lark, listen"}</button>${res && res.won ? `<button class="btn" type="button" data-g="studio">Open the Studio</button>` : ""}</div>`;
+  return h + doneRow(m);
+}
+function bringBeat(pcm, sr){
+  const tr = transcribeBeat(gearHits(pcm, sr, gear.kit), pcm.length / sr, gear.kit);
+  if(!tr) return {kind:"bringbeat", verdict:"Lark couldn't find a steady beat. Is the PO-12 playing? Hold it closer and try again."};
+  const b = newBeat(uniqueName("PO-12 beat"));
+  b.tempo = Math.max(60, Math.min(180, Math.round(tr.bpm)));
+  for(const [id, row] of Object.entries(tr.rows)) if(b.parts[0].drums[id]) b.parts[0].drums[id] = row.slice();
+  addBeat(b);
+  gear.bring = {beat:b.id};
+  return {kind:"bringbeat", rows:tr.rows, won:true, verdict:`Lark wrote down your beat, at about ${Math.round(tr.bpm)} beats a minute. It's in the Studio as "${b.name}".`};
+}
+function bringTune(pcm, sr){
+  const notes = splitNotes(framesOf(pcm, sr, 800), state.knobs).slice(0, STEPS);
+  if(notes.length < 2) return {kind:"bringtune", verdict:"Lark didn't hear a tune. Play a little louder, and lift your finger between notes."};
+  let b = gear.bring && studio.beats.find(x => x.id === gear.bring.beat);
+  if(b){ if(studio.cur !== b.id) openBeat(b.id); }
+  else { addBeat(newBeat(uniqueName("FM-1 tune"))); }
+  b = beat();
+  snapshot();                      /* Undo in the Studio takes the tune out again */
+  b.scale = 7;
+  const p = partOf(b, b.edit);
+  p.melody = humToLane(notes, stepDur(b), null, 7);
+  touched(true); renderStudio();
+  return {kind:"bringtune", won:true, midis:notes.map(n => Math.round(n.midi)),
+    verdict:`Lark wrote down ${notes.length} notes. They're in the Studio, in "${b.name}".`};
+}
+
+/* ---- the kinds part 2 left to this part ---- */
+let gLastTake = null;   /* the last recording, for a grown-up to send */
+function gearHeardMore(r, pcm, sr, m){
+  let res = null;
+  if(r.kind === "record"){
+    const t = trimTake(pcm, sr);
+    if(!t){ gview.result = {mid:r.mid, verdict:"Lark didn't hear anything. Is the mic allowed? Try again a little louder."}; renderGear(); return true; }
+    gPending = {pcm:toI16(t), sr, secs:t.length / sr, cover:Math.floor(Math.random() * 8)};
+    gview.result = null; renderGear(); return true;
+  }
+  if(r.kind === "bringbeat") res = bringBeat(pcm, sr);
+  else if(r.kind === "bringtune") res = bringTune(pcm, sr);
+  else return false;
+  const rc = mrec(r.mid); rc.tries++;
+  gview.result = {mid:r.mid, ...res};
+  if(res.won){ rc.done = true; rc.heard = true; cheer(false); }
+  gSave(true); renderGear();
+  return true;
+}
+function gearActionMore(g, b, m){
+  if(g === "bandbpm"){ gear.bandBpm = +b.dataset.t; gSave(); renderGear(); }
+  else if(g === "bandgo"){
+    bandHalt(); stopTune();
+    gband = {phase:"wait", bpm:gear.bandBpm || 120, t0:0, floor:0, n:0, timer:null};
+    renderGear();
+    micOn().then(ok => { if(!gband) return; if(!ok){ toast("The mic didn't turn on, so Lark starts now."); bandStart(ctx.currentTime); } });
+  }
+  else if(g === "bandnow"){
+    if(!gband) gband = {phase:"wait", bpm:gear.bandBpm || 120, t0:0, floor:0, n:0, timer:null};
+    try{ ensureCtx(); }catch(e){ return; }
+    bandStart(ctx.currentTime);
+  }
+  else if(g === "bandstop"){ bandHalt(); renderGear(); }
+  else if(g === "record"){ gPending = null; startGearRec("record"); }
+  else if(g === "listenbring"){ startGearRec(b.dataset.k); }
+  else if(g === "cover" && gPending){ gPending.cover = +b.dataset.i; gPending.name = ($("#gSongName") || {}).value || ""; renderGear(); }
+  else if(g === "pendplay" && gPending){ const src = playPcm(toF32(gPending.pcm), gPending.sr); if(src) gSongPlay = {id:"pending", src}; }
+  else if(g === "keep") keepPending();
+  else if(g === "recagain"){ gPending = null; startGearRec("record"); }
+  else if(g === "songplay"){
+    const id = b.dataset.id;
+    if(gSongPlay && gSongPlay.id === id){ stopSong(); renderGear(); return; }
+    gdbDo("readonly", st => st.get(id)).then(rec => {
+      if(!rec) return toast("That recording isn't on this iPad any more.");
+      const src = playPcm(toF32(rec.data), rec.sr, () => { gSongPlay = null; renderGear(); });
+      if(src){ gSongPlay = {id, src}; renderGear(); }
+    }).catch(() => toast("Lark couldn't open that recording."));
+  }
+  else if(g === "songshare"){
+    const s = gear.songs.find(x => x.id === b.dataset.id); if(!s) return;
+    gdbDo("readonly", st => st.get(s.id)).then(rec => { if(rec) shareWav(toF32(rec.data), rec.sr, fileName(s.name) + ".wav"); }).catch(() => {});
+  }
+  else if(g === "songdel"){
+    const id = b.dataset.id;
+    if(gSongDel !== id){ gSongDel = id; renderGear(); return; }
+    gSongDel = null; if(gSongPlay && gSongPlay.id === id) stopSong();
+    gear.songs = gear.songs.filter(s => s.id !== id); gSave(true);
+    gdbDo("readwrite", st => st.delete(id)).catch(() => {});
+    renderGear();
+  }
+  else if(g === "sendtake" && gLastTake) shareWav(gLastTake.pcm, gLastTake.sr, gLastTake.name);
+}
+
 function renderPoCards(){
   if(gscreen !== "adv" || !gcur) return;
   const m = MISSIONS[gcur.adv][gcur.mi]; if(m.kind !== "beat") return;
@@ -4934,13 +5267,14 @@ async function startGearRec(kind, sub){
   grec.t0 = ctx.currentTime;
 }
 function gearRecTick(f){
+  bandTick(f);
   if(!grec || !grec.t0 || !f) return;
   const now = ctx.currentTime, el = now - grec.t0;
   if(f.db > -50){ grec.lastLoud = now; grec.heard++; }
   const l = $("#gLvl"); if(l) l.style.width = Math.max(0, Math.min(100, (f.db + 70) * 1.6)) + "%";
   const k = grec.kind;
-  const limit = k === "teach" ? TEACH_LISTEN_S : k === "check" ? CHECK_LISTEN_S : (k === "beat" || k === "bringbeat") ? BEAT_LISTEN_S : 25;
-  const c = $("#gSecs"); if(c && k !== "tune" && k !== "bringtune") c.textContent = Math.max(0, Math.ceil(limit - el)) + "";
+  const limit = k === "teach" ? TEACH_LISTEN_S : k === "check" ? CHECK_LISTEN_S : (k === "beat" || k === "bringbeat") ? BEAT_LISTEN_S : k === "record" ? REC_MAX_S : 25;
+  const c = $("#gSecs"); if(c && k !== "tune" && k !== "bringtune") c.textContent = (k === "record" ? Math.floor(el) : Math.max(0, Math.ceil(limit - el))) + "";
   if(k === "tune" || k === "bringtune"){
     if((grec.heard > 10 && now - grec.lastLoud > 2.2) || el > limit || (!grec.heard && el > 8)) finishGearRec();
   } else if(el > limit) finishGearRec();
@@ -4958,6 +5292,7 @@ function finishGearRec(){
   const r = grec; grec = null;
   const pcm = captureStop(), sr = ctx.sampleRate;
   if(studio.tab === "gear") micOff();
+  if(r.kind !== "record") gLastTake = {pcm, sr, name:`lark-gear-${r.sub || r.mid}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.wav`};
   gearHeard(r, pcm, sr);
 }
 /* what Lark makes of a recording, by kind (separate from the mic, so tests
@@ -5001,8 +5336,6 @@ function gearHeard(r, pcm, sr){
   gSave(true);
   renderGear();
 }
-/* the band, recording and writing-down kinds arrive with part 3 */
-function gearHeardMore(r, pcm, sr, m){ return false; }
 
 /* ---- the ear on screen ---- */
 const EAR_PROMPT = {
@@ -5031,11 +5364,12 @@ function resultHtml(m, res){
     const t = tuneById(m.tune), ms = t.notes.map(n => n[0]), r = res.j.r, sung = res.sung;
     if(sung.length) h += `<div class="drawing">${tuneSvg(ms, levelOf(Math.max(learn.maxStop, 2)), {label:t.name, answer:{midis:r.notes.map(x => x.j >= 0 ? sung[x.j] - r.offset : null), status:r.notes.map(x => x.status)}})}</div>`;
   }
-  return h + `</div>`;
+  return h + sendTake() + `</div>`;
 }
+const sendTake = () => gLastTake ? `<button class="btn small" type="button" data-g="sendtake">Grown-up: send this take</button>` : "";
 function teachButton(t){
   const res = gview.result && gview.result.kind === "teach" && gview.result.sub === t.id ? gview.result : null;
-  let h = res ? `<p class="small" style="color:${res.ok ? "var(--green)" : "var(--red)"};font-weight:600">${esc(res.verdict)}</p>` : "";
+  let h = res ? `<p class="small" style="color:${res.ok ? "var(--green)" : "var(--red)"};font-weight:600">${esc(res.verdict)}</p><div style="margin-bottom:8px">${sendTake()}</div>` : "";
   if(grec && grec.kind === "teach" && grec.sub === t.id) return h + listeningHtml(`the ${PO[t.id].name}`, true);
   return h + `<button class="btn small${gear.kit[t.id] ? "" : " gold"}" type="button" data-g="teach" data-sub="${t.id}"${grec ? " disabled" : ""}>${gear.kit[t.id] ? "Teach it again" : "Lark, listen"}</button>`;
 }
@@ -5046,7 +5380,6 @@ function gearAction(g, b){
   else if(g === "stoplisten"){ finishGearRec(); }
   else gearActionMore(g, b, m);
 }
-function gearActionMore(g, b, m){}
 
 load();
 renderTunes(); renderKnobs(); renderMic(); renderDiag();

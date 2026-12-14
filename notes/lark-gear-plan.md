@@ -10,6 +10,11 @@ through real instruments: a Teenage Engineering **PO-12 Rhythm**, an **M-VAVE FM
 through the iPad's microphone to check it. Safari on the iPad has no Web MIDI, so no cable can
 bring notes into Lark: listening is the only way in.
 
+**Status (14 Dec 2026):** phase 0 merged (PR #28). Phases 1-3 built the same day on branch
+`lark-gear` (the tab and missions; Lark's ear; band, recording, writing it down), 374 checks
+pass, and every listening path was run end to end through Chrome's fake microphone. Not yet
+tried on the iPad or with the real gear. What it does in detail: Lark's README, "Gear".
+
 It grows out of "The Little Groove Lab", a static guide Mario made with another agent
 (handoff of 29 Nov 2026). That guide has the curriculum and the safety rules, but nothing in it plays
 or checks: its 16-step grid is a picture.
@@ -52,8 +57,9 @@ funct; funct + pattern clears the active pattern, and write + pattern + a key co
 
 ## How Lark listens
 
-- **PO-12 loop:** the clap detector's onsets, then the loop length from how hits repeat (any tempo
-  60–240), folded into 16 steps and matched at all 16 rotations, since the child can press play anywhere.
+- **PO-12 loop:** drum hits (sharp rises in loudness), then every tempo from 72 to 150 bpm and every
+  starting point, scored over whole loops, since the child can press play anywhere. The range keeps
+  out double- and half-speed readings; the PO-12's 80, 120 and 140 are inside it.
 - **Which drum:** "Teach Lark your drums", where each sound is played four times and kept as a
   fingerprint (loudness in about 8 bands over the first 50 ms). Later hits go to the nearest fingerprint.
   This is learned on the day, in the room, through this iPad's mic.
