@@ -150,6 +150,8 @@ details.knobs summary{cursor:pointer;padding:12px 14px;font-family:var(--mono);f
 details.knobs summary::-webkit-details-marker{display:none}
 details.knobs summary::before{content:"▸ ";}
 details.knobs[open] summary::before{content:"▾ ";}
+.sllog{margin:8px 0 0;padding-left:22px;font-size:15px}
+.sllog li{margin-bottom:4px}
 .knob{display:grid;grid-template-columns:1fr 70px;gap:4px 12px;align-items:center;margin-bottom:12px}
 .knob label{font-size:14px}
 .knob output{font-family:var(--mono);font-size:13px;text-align:right}
@@ -537,6 +539,25 @@ dl.diag dd{margin:0;font-family:var(--mono);font-size:13px}
   </div>
 </section>
 
+<section class="plate">
+  <details class="knobs" id="slBox">
+    <summary>Duo test · talking by sound</summary>
+    <div class="body">
+      <p class="hint">Step 1 of Duo: can two iPads talk by sound, with no network? Open this on both, with the same settings. One sends; the other listens. Try them close and across the room, with a beat playing on the one listening, and ask the children whether they can hear it.</p>
+      <div class="chips" role="group" aria-label="Band"><button class="chip" type="button" data-slband="ultra">Ultrasound · 15–18 kHz</button><button class="chip" type="button" data-slband="bird">Bird song · 3–6 kHz</button></div>
+      <div class="chips" role="group" aria-label="Speed"><button class="chip" type="button" data-slspeed="steady">Steady · ~15 bytes/s</button><button class="chip" type="button" data-slspeed="quick">Quick · ~30 bytes/s</button></div>
+      <div class="row"><label for="slVol">Loudness of the tones</label><input type="range" id="slVol" min="0.05" max="1" step="0.05" value="0.6" style="flex:1;max-width:320px"></div>
+      <div class="prow"><input class="pname" id="slMsg" type="text" maxlength="32" value="kick 5 on, part B" aria-label="Message to send"><button class="btn" type="button" id="slSend">Send</button></div>
+      <div class="row"><button class="btn" type="button" id="slSend10">Send 10 test messages</button></div>
+      <div class="row" style="margin-top:14px"><button class="btn gold" type="button" id="slListen">Listen</button>
+        <label class="check"><input type="checkbox" id="slMusic"> Play the Studio beat while listening</label><button class="btn small" type="button" id="slClear">Clear</button></div>
+      <div class="lvlbar"><i id="slLvl"></i></div>
+      <p class="small" id="slState" aria-live="polite"></p>
+      <ol class="sllog" id="slLog"></ol>
+    </div>
+  </details>
+</section>
+
 </div><!-- /viewMic -->
 
 </div>
@@ -881,6 +902,7 @@ function tick(){
   f.t = ctx.currentTime;
   studioRecTick(f);
   learnRecTick(f);
+  slTick(f);
   live.push(f);
   while(live.length && f.t - live[0].t > LIVE_S) live.shift();
   if(mode === "listening" && take && f.t >= take.ignoreUntil){
@@ -959,6 +981,7 @@ async function playTune(){
   }, total + 150);
 }
 function stopAll(){
+  slStop();
   if(playTimer){ clearTimeout(playTimer); playTimer = null; }
   for(const o of playNodes){ try{ o.stop(); }catch(e){} }
   playNodes = [];
@@ -1196,7 +1219,7 @@ async function copyTake(){
 /* ================================================================ wiring */
 function atBoundary(){
   /* a new build switches in only when nothing is happening */
-  if(updateReady && mode === "idle" && !tp.playing && !srec && !lrec && !lPlay.on && !(rr && rr.recording) && !tg && !tgrec){ try{ location.reload(); }catch(e){} }
+  if(updateReady && mode === "idle" && !tp.playing && !srec && !lrec && !lPlay.on && !(rr && rr.recording) && !tg && !tgrec && !sl.rx && !sl.sending){ try{ location.reload(); }catch(e){} }
 }
 function wire(){
   $("#micBtn").addEventListener("click", () => { mic.on ? micOff() : micOn(); });
@@ -1476,10 +1499,18 @@ function outNode(ac){
   comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 4;
   comp.attack.value = 0.003; comp.release.value = 0.15;
   const g = ac.createGain(); g.gain.value = 0.85;
-  g.connect(comp); comp.connect(ac.destination);
+  if(ac === ctx){
+    /* a top filter, wide open, that Duo's sound link closes to 14 kHz while
+       it listens for ultrasound, so the music leaves that band clear */
+    masterTop = ac.createBiquadFilter(); masterTop.type = "lowpass"; masterTop.frequency.value = 20000;
+    g.connect(masterTop); masterTop.connect(comp);
+  } else g.connect(comp);
+  comp.connect(ac.destination);
   if(ac === ctx) master = g;
   return g;
 }
+let masterTop = null;
+function setMasterTop(hz){ try{ if(ctx && !master) outNode(ctx); if(masterTop) masterTop.frequency.setTargetAtTime(hz, ctx.currentTime, 0.02); }catch(e){} }
 const noiseCache = new WeakMap();
 function noiseBuf(ac){
   let b = noiseCache.get(ac);
@@ -4004,11 +4035,209 @@ function tgHtml(){
   return h + `</div></section>`;
 }
 
+/* ================================================================ Duo, step 1: talking by sound
+   Duo (Mario, 16 Dec 2026): two iPads make one beat. One plays the sound,
+   the other adds to it from across the table. It should work out and about,
+   with no network, so the first question is whether two iPads can talk by
+   sound at all, and how fast, with a beat playing. Plan:
+   notes/lark-duo-plan.md. This is a test bench in Mic check, nothing more.
+
+   The modem: each byte is one symbol, two tones at once (the high four bits
+   pick one of 16 tones in the lower group, the low four bits one of 16 in
+   the upper group), 93.75 Hz apart. Ultrasound sits at 15-18 kHz, above where
+   Lark's music is kept while Duo listens (the master's new top filter);
+   Bird song sits at 3-6 kHz, where every speaker and mic is good but music
+   is too. A message is a preamble of four known symbols, a length byte, up to
+   32 bytes, and a CRC-16; a damaged one is dropped, never delivered.
+   The listener measures each group's 16 tones (Goertzel, a Hann window inside
+   each symbol) every quarter symbol, and takes a symbol only when its tone is
+   clearly the loudest of its group. */
+const SL_BANDS = {
+  ultra:{f0:15000, name:"Ultrasound", sub:"15 to 18 kHz: most grown-ups can't hear it; children may"},
+  bird: {f0:2800,  name:"Bird song",  sub:"3 to 6 kHz: everyone hears it"},
+};
+const SL_SPEEDS = {steady:{s:0.064, name:"Steady", sub:"about 15 bytes a second"}, quick:{s:0.032, name:"Quick", sub:"about 30 bytes a second"}};
+const SL_SPACING = 93.75, SL_PRE = [0x0F, 0xF0, 0x0F, 0xF0], SL_MAX = 32, SL_CLEAR = 2.5;
+const slFreq = (band, g, v) => SL_BANDS[band].f0 + (g * 17 + v) * SL_SPACING;
+function crc16(bytes){
+  let c = 0xFFFF;
+  for(const b of bytes){ c ^= b << 8; for(let i = 0; i < 8; i++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF; }
+  return c;
+}
+function slFrame(payload){
+  const p = Array.from(payload).slice(0, SL_MAX), body = [p.length, ...p], c = crc16(body);
+  return [...SL_PRE, ...body, c >> 8, c & 255];
+}
+/* the sound of one message, with a little quiet either side */
+function slSynth(payload, sr, band, speed, amp){
+  const bytes = slFrame(payload), D = Math.round(SL_SPEEDS[speed].s * sr), fade = Math.round(0.005 * sr), lead = Math.round(0.05 * sr);
+  const out = new Float32Array(lead * 2 + bytes.length * D);
+  bytes.forEach((b, k) => {
+    const w1 = 2 * Math.PI * slFreq(band, 0, b >> 4) / sr, w2 = 2 * Math.PI * slFreq(band, 1, b & 15) / sr, o = lead + k * D;
+    for(let i = 0; i < D; i++){
+      const e = i < fade ? 0.5 - 0.5 * Math.cos(Math.PI * i / fade) : i > D - fade ? 0.5 - 0.5 * Math.cos(Math.PI * (D - i) / fade) : 1;
+      out[o + i] = amp * 0.5 * e * (Math.sin(w1 * (o + i)) + Math.sin(w2 * (o + i)));
+    }
+  });
+  return out;
+}
+/* a listener: feed it samples as they come; it calls back with each whole,
+   undamaged message (bytes, where it began in seconds, how clear it was) */
+function slReceiver(sr, band, speed, cb){
+  const D = SL_SPEEDS[speed].s * sr, hop = Math.round(D / 4), W = speed === "steady" ? 2048 : 1024;
+  const coef = [0, 1].map(g => [...Array(16).keys()].map(v => 2 * Math.cos(2 * Math.PI * slFreq(band, g, v) / sr)));
+  const win = new Float32Array(W); for(let i = 0; i < W; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (W - 1));
+  const x = new Float32Array(W);
+  let buf = new Float32Array(0), base = 0, next = 0, scanFrom = 0;
+  const hops = [];
+  const st = {ok:0, bad:0, hops};
+  function analyze(start){
+    for(let i = 0; i < W; i++) x[i] = buf[start - base + i] * win[i];
+    const h = {};
+    for(let g = 0; g < 2; g++){
+      let b1 = -1, p1 = 0, p2 = 0;
+      for(let v = 0; v < 16; v++){
+        const c = coef[g][v];
+        let s1 = 0, s2 = 0;
+        for(let i = 0; i < W; i++){ const s0 = x[i] + c * s1 - s2; s2 = s1; s1 = s0; }
+        const p = s1 * s1 + s2 * s2 - c * s1 * s2;
+        if(p > p1){ p2 = p1; p1 = p; b1 = v; } else if(p > p2) p2 = p;
+      }
+      h["v" + g] = b1; h["r" + g] = p1 / (p2 + 1e-20);
+    }
+    return h;
+  }
+  const isSym = (h, byte) => h && h.v0 === byte >> 4 && h.v1 === (byte & 15) && h.r0 > SL_CLEAR && h.r1 > SL_CLEAR;
+  const symOf = h => (h.v0 << 4) | h.v1;
+  const clear = h => Math.min(h.r0, h.r1);
+  const preOk = i => SL_PRE.every((b, k) => isSym(hops[i + 4 * k], b));
+  const preClear = i => SL_PRE.reduce((a, b, k) => a + Math.log(clear(hops[i + 4 * k])), 0);
+  function search(){
+    let i = scanFrom;
+    for(; i + 12 < hops.length; i++){
+      if(!preOk(i)) continue;
+      /* the preamble is heard at one to three neighbouring quarter-symbols:
+         try each, clearest first; a message that none of them reads is
+         counted once as damaged and passed over */
+      const cands = [i, i + 1, i + 2].filter(j => j + 12 < hops.length && preOk(j)).sort((a, b) => preClear(b) - preClear(a));
+      let wait = false, got = null;
+      for(const at of cands){
+        const p = at + 16;
+        if(p >= hops.length){ wait = true; break; }
+        const len = symOf(hops[p]);
+        if(len > SL_MAX || hops[p].r0 < SL_CLEAR || hops[p].r1 < SL_CLEAR) continue;
+        const end = p + 4 * (len + 2);
+        if(end >= hops.length){ wait = true; break; }
+        const body = [], cl = [];
+        for(let k = 0; k <= len; k++){ body.push(symOf(hops[p + 4 * k])); cl.push(clear(hops[p + 4 * k])); }
+        const c = (symOf(hops[p + 4 * (len + 1)]) << 8) | symOf(hops[p + 4 * (len + 2)]);
+        if(crc16(body) === c){ got = {bytes:body.slice(1), at:at * hop / sr, clear:10 * Math.log10(median(cl)), end}; break; }
+      }
+      if(wait){ scanFrom = i; return; }
+      if(got){ st.ok++; cb(got); i = got.end; }
+      else { st.bad++; i = Math.max(...cands) + 12; }
+    }
+    scanFrom = Math.max(scanFrom, i);
+  }
+  st.push = chunk => {
+    const nb = new Float32Array(buf.length + chunk.length); nb.set(buf); nb.set(chunk, buf.length); buf = nb;
+    while(next + W <= base + buf.length){ hops.push(analyze(next)); next += hop; }
+    const keep = next - base; if(keep > 0){ buf = buf.slice(keep); base += keep; }
+    search();
+  };
+  return st;
+}
+const slText = bytes => { try{ return new TextDecoder().decode(new Uint8Array(bytes)); }catch(e){ return String.fromCharCode(...bytes); } };
+const slBytes = text => Array.from(new TextEncoder().encode(text)).slice(0, SL_MAX);
+
+/* ---- the test bench in Mic check ---- */
+const sl = {band:"ultra", speed:"steady", vol:0.6, rx:null, log:[], sent:0, sending:false, tests:{}, music:false};
+function slSendPcm(pcm){
+  try{ ensureCtx(); }catch(e){ return 0; }
+  if(!mic.on) setSession("playback");
+  const src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = makeBuffer(pcm, ctx.sampleRate); g.gain.value = 1;
+  /* straight to the speaker, not through the master: its top filter would
+     take the ultrasound out */
+  src.connect(g); g.connect(ctx.destination); src.start();
+  return pcm.length / ctx.sampleRate;
+}
+function slSend(text){
+  try{ ensureCtx(); }catch(e){ return 0; }
+  const b = slBytes(text), secs = slSendPcm(slSynth(b, ctx.sampleRate, sl.band, sl.speed, sl.vol));
+  sl.sent++; slRender(`Sent "${text}": ${b.length} bytes in ${secs.toFixed(1)} s.`);
+  return secs;
+}
+async function slSendTests(n){
+  if(sl.sending) return;
+  sl.sending = true; slRender();
+  const run = Math.random().toString(36).slice(2, 6);
+  for(let i = 1; i <= n && sl.sending; i++){
+    const secs = slSend(`t${i}/${n} ${run}`);
+    await new Promise(r => setTimeout(r, secs * 1000 + 350));
+  }
+  sl.sending = false; slRender();
+}
+async function slListen(){
+  if(sl.rx){ slStop(); return; }
+  if(!(await captureStart())){ toast("The mic didn't turn on."); return; }
+  sl.rx = slReceiver(ctx.sampleRate, sl.band, sl.speed, m => {
+    const text = slText(m.bytes), t = /^t(\d+)\/(\d+) (\w+)$/.exec(text);
+    if(t){ const k = t[3] + "/" + t[2]; (sl.tests[k] = sl.tests[k] || new Set()).add(+t[1]); }
+    sl.log.unshift({text, clear:m.clear, at:new Date()}); sl.log.length = Math.min(sl.log.length, 12);
+    slRender();
+  });
+  sl.t0 = ctx.currentTime;
+  if(sl.music){ if(sl.band === "ultra") setMasterTop(14000); tpStart("part"); }
+  slRender();
+}
+function slStop(){
+  if(!sl.rx) return;
+  sl.rx = null; captureStop(); if(tp.playing) tpStop(); setMasterTop(20000);
+  if(mic.on) micOff();
+  slRender();
+}
+/* each frame while listening: the new samples go to the listener */
+function slTick(f){
+  if(!sl.rx) return;
+  if(cap.chunks.length){ const cs = cap.chunks; cap.chunks = []; for(const c of cs) sl.rx.push(c); }
+  const l = $("#slLvl"); if(l && f) l.style.width = Math.max(0, Math.min(100, (f.db + 70) * 1.6)) + "%";
+}
+function slRender(note){
+  const el = $("#slState"); if(!el) return;
+  for(const b of document.querySelectorAll("[data-slband]")) b.setAttribute("aria-pressed", String(b.dataset.slband === sl.band));
+  for(const b of document.querySelectorAll("[data-slspeed]")) b.setAttribute("aria-pressed", String(b.dataset.slspeed === sl.speed));
+  $("#slListen").textContent = sl.rx ? "Stop listening" : "Listen";
+  $("#slSend10").textContent = sl.sending ? "Stop sending" : "Send 10 test messages";
+  if(note) sl.note = note;
+  const tests = Object.entries(sl.tests).map(([k, s]) => `got ${s.size} of ${k.split("/")[1]} test messages`).join("; ");
+  el.textContent = [sl.note, sl.rx ? `Listening: ${sl.rx.ok} messages, ${sl.rx.bad} damaged ones dropped${tests ? "; " + tests : ""}.` : ""].filter(Boolean).join(" ");
+  $("#slLog").innerHTML = sl.log.map(m => `<li><b>${esc(m.text)}</b> <span class="small">${m.at.toLocaleTimeString()} · ${m.clear.toFixed(0)} dB clear</span></li>`).join("");
+}
+function wireSl(){
+  const box = $("#slBox"); if(!box) return;
+  box.addEventListener("click", e => {
+    const b = e.target.closest("button"); if(!b) return;
+    if(b.dataset.slband || b.dataset.slspeed){
+      if(sl.rx) slStop();
+      if(b.dataset.slband) sl.band = b.dataset.slband; else sl.speed = b.dataset.slspeed;
+      sl.tests = {}; slRender(); return;
+    }
+    if(b.id === "slSend") slSend(($("#slMsg").value || "").trim() || "hello");
+    else if(b.id === "slSend10"){ if(sl.sending) sl.sending = false; else slSendTests(10); }
+    else if(b.id === "slListen") slListen();
+    else if(b.id === "slClear"){ sl.log = []; sl.tests = {}; if(sl.rx){ sl.rx.ok = 0; sl.rx.bad = 0; } slRender(""); }
+  });
+  $("#slVol").addEventListener("input", e => { sl.vol = +e.target.value; });
+  $("#slMusic").addEventListener("change", e => { sl.music = e.target.checked; });
+  slRender();
+}
+
 load();
 renderTunes(); renderKnobs(); renderMic(); renderDiag();
 sizeCanvas(); drawTrace();
 wire();
-sLoad(); lLoad(); syncSel(); renderKbd(); renderStudio(); wireStudio(); wireLearn(); renderLearn(); renderTabs(); loadPads();
+sLoad(); lLoad(); syncSel(); renderKbd(); renderStudio(); wireStudio(); wireLearn(); renderLearn(); renderTabs(); loadPads(); wireSl();
 if(freshStart) sweepSamples();
 requestAnimationFrame(tick);
 

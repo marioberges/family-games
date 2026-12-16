@@ -101,6 +101,16 @@ makes it, and how each answers, is their own choice.
 Saved under `lark:learn:v1`: `{v:1, stop, maxStop, streak:{stop, n}, tunes:{id:{won, gold, wins, tries, box, due}}, rstop, rmax, rstreak, rh:{id:{won, gold, wins, tries}}, songs:{id:{…}}, together:{names:[2–6], what, setter, how}}`.
 Play together keeps only the players' names and the last game set up; scores are not kept.
 
+## Duo test: talking by sound (16 Dec 2026)
+
+Step 1 of Duo, two iPads making one beat with no network
+([`notes/lark-duo-plan.md`](../../notes/lark-duo-plan.md)). In Mic check, "Duo test · talking by
+sound": one iPad sends messages as tones, the other listens and counts them. Ultrasound (15-18 kHz) or
+Bird song (2.8-5.8 kHz); Steady (~15 bytes/s) or Quick (~30). Each byte is two tones at once from two
+groups of 16, 93.75 Hz apart; a message is a preamble, a length, up to 32 bytes and a CRC-16. The
+listener runs Goertzel filters every quarter symbol. Lark's master gained a top filter, open at 20 kHz,
+closed to 14 kHz while the test listens for ultrasound over a beat. Nothing else uses it yet.
+
 ## Studio (added 1 Dec 2026)
 
 Pure play: no lessons, no scores, no prompts. Teaching will live in Learn.
