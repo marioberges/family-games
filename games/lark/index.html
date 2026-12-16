@@ -411,6 +411,11 @@ dl.diag dd{margin:0;font-family:var(--mono);font-size:13px}
 .covers button{appearance:none;border:2px solid transparent;background:none;padding:2px;border-radius:12px;cursor:pointer}
 .covers button[aria-pressed="true"]{border-color:var(--ink)}
 .covers svg{width:56px;height:56px;display:block}
+.present{display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:center;margin-top:16px;border:2px dashed var(--rule-2);border-radius:16px;padding:12px 14px;background:var(--paper)}
+.present.ready{border:2px solid var(--gold-deep);background:#FFF6DD}
+.present svg{width:110px;height:110px;display:block}
+.present .kid{margin-bottom:6px}
+@media (max-width:520px){.present{grid-template-columns:80px 1fr}.present svg{width:80px;height:80px}}
 </style>
 <script>
 /* ---- zoom lock: this block is identical in every game ----
@@ -616,6 +621,8 @@ dl.diag dd{margin:0;font-family:var(--mono);font-size:13px}
   <div class="body">
     <label class="check"><input type="checkbox" id="gShowMic"> Show the Gear tab now</label>
     <p class="foot">Gear coaches the real PO-12, FM-1 and MiniLab. It shows itself on 25 December by this iPad's clock; tick this to see it sooner.</p>
+    <p class="foot" id="gStageMic"></p>
+    <div class="row"><button class="btn small" type="button" id="gUnwrapMic">Unwrap the next instrument now</button><button class="btn small" type="button" id="gWrapMic">Wrap the last one up again</button></div>
   </div>
 </section>
 
@@ -2093,6 +2100,7 @@ function renderTabs(){
   if(studio.tab === "gear" && !gv) studio.tab = "studio";
   const gb = document.querySelector('.tabs button[data-tab="gear"]'); if(gb) gb.hidden = !gv;
   const gm = $("#gShowMic"); if(gm) gm.checked = gear.show;
+  renderStageMic();
   for(const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === studio.tab));
   $("#viewStudio").hidden = studio.tab !== "studio";
   $("#viewLearn").hidden = studio.tab !== "learn";
@@ -4146,15 +4154,29 @@ const TEACH = [{id:"kick", slot:14}, {id:"snare", slot:15}, {id:"hat", slot:16},
    do-mi-sol-la, the spaceship tune. */
 const GTUNES = ["seesaw", "rain", "rocket", "buns", "twinkle", "jacques"];
 
+/* The instruments are prizes (Mario, 16 Dec 2026): only the PO-12 comes out
+   on Christmas Day. When every adventure of a stage has its sticker (Done
+   counts), the next instrument appears on the map as a wrapped present, and a
+   grown-up unwraps it once the real one is in the child's hands. Stages after
+   the next one stay hidden, so nothing spoils the surprise. A laptop stage
+   (the MiniLab into Lark on the Mac, the Fast Track Pro) joins when it has
+   adventures. */
+const STAGES = [
+  {n:1, name:"The drum machine", gear:"PO-12",     color:"#FFD36E"},
+  {n:2, name:"The synth",        gear:"FM-1",      color:"#9FE0C8", hint:"It plays melodies, and it has keys like a piano."},
+  {n:3, name:"The big keys",     gear:"MiniLab 3", color:"#C7B8FF", hint:"It has big keys, but no voice of its own."},
+];
 const ADV = [
-  {id:"po",    name:"Meet the PO-12",       gear:"PO-12",            color:"#FFD36E", line:"Wake it up, find the drums, make it fast and slow."},
-  {id:"robot", name:"Robot Beat",            gear:"PO-12",            color:"#F7C59F", line:"Build beats on the PO-12 and make a robot dance."},
-  {id:"fm",    name:"Meet the FM-1",         gear:"FM-1",             color:"#9FE0C8", line:"Find C, hunt for sounds, put the FM-1 inside Lark."},
-  {id:"space", name:"Space Melody",          gear:"FM-1",             color:"#A9D3F5", line:"Play the tunes you know on real keys."},
-  {id:"big",   name:"Big Keys",              gear:"MiniLab 3 + FM-1", color:"#C7B8FF", line:"Play the FM-1 from the big keyboard."},
-  {id:"band",  name:"Two-Person Space Band", gear:"PO-12 + FM-1",     color:"#FFB0B9", line:"You and your grown-up play a song together."},
-  {id:"rec",   name:"Record & Name",         gear:"Everything",       color:"#C9E4A4", line:"Record your song and give it a name."},
-  {id:"bring", name:"Bring it into Lark",    gear:"PO-12 + FM-1",     color:"#E5C1E8", line:"Lark writes down your beat and your tune."},
+  {id:"po",     stage:1, name:"Meet the PO-12",       gear:"PO-12",            color:"#FFD36E", line:"Wake it up, find the drums, make it fast and slow."},
+  {id:"robot",  stage:1, name:"Robot Beat",            gear:"PO-12",            color:"#F7C59F", line:"Build beats on the PO-12 and make a robot dance."},
+  {id:"beatin", stage:1, name:"Your beat in Lark",     gear:"PO-12",            color:"#E5C1E8", line:"Lark writes down your PO-12 beat in the Studio."},
+  {id:"recbeat",stage:1, name:"Record your beat",      gear:"PO-12",            color:"#C9E4A4", line:"Record your beat and give it a name."},
+  {id:"fm",     stage:2, name:"Meet the FM-1",         gear:"FM-1",             color:"#9FE0C8", line:"Find C, hunt for sounds, put the FM-1 inside Lark."},
+  {id:"space",  stage:2, name:"Space Melody",          gear:"FM-1",             color:"#A9D3F5", line:"Play the tunes you know on real keys."},
+  {id:"band",   stage:2, name:"Two-Person Space Band", gear:"PO-12 + FM-1",     color:"#FFB0B9", line:"You and your grown-up play a song together."},
+  {id:"tunein", stage:2, name:"Your tune in Lark",     gear:"FM-1",             color:"#E5C1E8", line:"Lark writes down your tune on top of your beat."},
+  {id:"recband",stage:2, name:"Record the band",       gear:"PO-12 + FM-1",     color:"#C9E4A4", line:"Record the two of you and give it a name."},
+  {id:"big",    stage:3, name:"Big Keys",              gear:"MiniLab 3 + FM-1", color:"#C7B8FF", line:"Play the FM-1 from the big keyboard."},
 ];
 const S = (id, title, kid, grown, extra) => Object.assign({id, kind:"steps", title, kid:kid || [], grown:grown || []}, extra || {});
 const MISSIONS = {
@@ -4223,18 +4245,29 @@ const MISSIONS = {
     {id:"band-play", kind:"band", title:"Play the song"},
     {id:"band-swap", kind:"band", swap:true, title:"Swap jobs"},
   ],
-  rec: [
-    {id:"rec-song", kind:"record", title:"Record your song"},
+  beatin: [
+    {id:"bring-beat", kind:"bringbeat", title:"Lark writes down your beat"},
+    S("beat-yours", "Make it yours in the Studio",
+      ["Open the Studio. Your PO-12 beat is there.", "Press Play.", "Change one thing to make it yours: add a drum, move a step, change the speed."],
+      [], {pic:"studio"}),
+  ],
+  recbeat: [
+    {id:"rec-song", kind:"record", what:"beat", title:"Record your beat"},
     S("rec-share", "Play it to someone",
-      ["Find your song on the shelf below.", "Play it to someone in your family.", "Tell them its name and who played what."],
+      ["Find your recording on the shelf below.", "Play it to someone in your family.", "Tell them its name and which robot it is."],
       [], {pic:"shelf"}),
   ],
-  bring: [
-    {id:"bring-beat", kind:"bringbeat", title:"Lark writes down your beat"},
+  tunein: [
     {id:"bring-tune", kind:"bringtune", title:"Lark writes down your tune"},
     S("bring-song", "Make it yours in the Studio",
       ["Open the Studio. Your beat and your tune are there.", "Press Play.", "Change one thing to make it yours: a drum, a note, the speed."],
       [], {pic:"studio"}),
+  ],
+  recband: [
+    {id:"rec-band", kind:"record", what:"band", title:"Record the band"},
+    S("rec-band-share", "Play it to someone",
+      ["Find your song on the shelf below.", "Play it to someone in your family.", "Tell them its name and who played what."],
+      [], {pic:"shelf"}),
   ],
 };
 const allMissions = () => ADV.flatMap(a => MISSIONS[a.id]);
@@ -4243,7 +4276,7 @@ const missionById = id => allMissions().find(m => m.id === id);
 const EAR = new Set(["beat", "tune", "check", "teach", "bringbeat", "bringtune"]);
 
 /* ---- gear state ---- */
-const gDefaults = () => ({v:GV, show:false, m:{}, kit:{}, ship:"", fw:"", songs:[], last:null, bring:null, bandBpm:120});
+const gDefaults = () => ({v:GV, show:false, stage:1, unwrapped:{}, m:{}, kit:{}, ship:"", fw:"", songs:[], last:null, bring:null, bandBpm:120});
 let gear = gDefaults();
 let gReadOnly = false;
 function gLoad(){
@@ -4254,6 +4287,8 @@ function gLoad(){
   if(v > GV){ gReadOnly = true; console.warn(`gear data is v${v}, this build speaks v${GV}: read-only`); }
   const d = gDefaults();
   d.show = b.show === true;
+  if(Number.isInteger(b.stage)) d.stage = Math.max(1, Math.min(STAGES.length, b.stage));
+  if(b.unwrapped && typeof b.unwrapped === "object") for(const [n, t] of Object.entries(b.unwrapped)) if(+n > 1 && +n <= STAGES.length && Number.isFinite(t)) d.unwrapped[n] = t;
   if(b.m && typeof b.m === "object") for(const [id, x] of Object.entries(b.m)){
     if(!missionById(id) || !x || typeof x !== "object") continue;
     d.m[id] = {done:x.done === true, heard:x.heard === true, gold:x.gold === true, tries:Math.max(0, x.tries | 0)};
@@ -4268,6 +4303,8 @@ function gLoad(){
     id:s.id, name:String(s.name || "My song").slice(0, 30), cover:Number.isInteger(s.cover) ? Math.max(0, Math.min(7, s.cover)) : 0,
     secs:Number(s.secs) || 0, at:Number(s.at) || 0}));
   if(b.last && typeof b.last === "object" && ADV.some(a => a.id === b.last.adv)) d.last = {adv:b.last.adv, mi:Math.max(0, b.last.mi | 0)};
+  /* adventures renamed when the stages came in (16 Dec 2026) */
+  else if(b.last && typeof b.last === "object" && {rec:1, bring:1}[b.last.adv]) d.last = {adv:b.last.adv === "rec" ? "recbeat" : "beatin", mi:0};
   if(b.bring && typeof b.bring === "object" && typeof b.bring.beat === "string") d.bring = {beat:b.bring.beat.slice(0, 40)};
   if([80, 120, 140].includes(b.bandBpm)) d.bandBpm = b.bandBpm;
   for(const k of Object.keys(b)) if(!(k in d)) d[k] = b[k];   /* keep what a newer build wrote */
@@ -4279,9 +4316,37 @@ function gSave(now){
   const go = () => { if(gReadOnly || !store) return; try{ store.setItem(GKEY, JSON.stringify(gear)); }catch(e){ console.warn("gear save failed:", e); } };
   if(now) go(); else gSaveTimer = setTimeout(go, 200);
 }
+/* Mic check's grown-up line: which instruments are unwrapped, and the next one */
+function renderStageMic(){
+  const el = $("#gStageMic"); if(!el) return;
+  const have = STAGES.filter(s => s.n <= gear.stage).map(s => s.gear).join(", "), nx = nextStage();
+  el.textContent = `Instruments unwrapped: ${have}.` + (nx ? ` Next present: the ${nx.gear}${presentReady() ? " (earned, ready to unwrap)" : ""}.` : " All of them.");
+  const um = $("#gUnwrapMic"), wm = $("#gWrapMic");
+  if(um) um.disabled = !nx; if(wm) wm.disabled = gear.stage <= 1;
+}
 const gearVisible = () => gear.show || Date.now() >= GEAR_DAY;
 const mrec = id => gear.m[id] || (gear.m[id] = {done:false, heard:false, gold:false, tries:0});
 const mDone = id => !!(gear.m[id] && (gear.m[id].done || gear.m[id].heard));
+/* ---- the instruments as prizes ---- */
+const advOpen = a => a.stage <= gear.stage;
+const stageAdvs = n => ADV.filter(a => a.stage === n);
+const stageDone = n => stageAdvs(n).every(a => advProgress(a).sticker);
+const nextStage = () => STAGES.find(s => s.n === gear.stage + 1) || null;
+const presentReady = () => !!nextStage() && stageDone(gear.stage);
+function unwrapNext(){
+  const s = nextStage(); if(!s) return null;
+  gear.stage = s.n; gear.unwrapped[s.n] = Date.now();
+  if(gear.last && !advOpen(advById(gear.last.adv))) gear.last = null;
+  gear.last = {adv:stageAdvs(s.n)[0].id, mi:0};
+  gSave(true);
+  return s;
+}
+function wrapLast(){
+  if(gear.stage <= 1) return;
+  delete gear.unwrapped[gear.stage]; gear.stage--;
+  if(gear.last && !advOpen(advById(gear.last.adv))) gear.last = null;
+  gSave(true);
+}
 function advProgress(a){
   const list = MISSIONS[a.id];
   const done = list.filter(m => mDone(m.id)).length;
@@ -4395,14 +4460,18 @@ const PIC = {
     [{d:"M85 82 V116", text:"USB-C", tx:120, ty:104}, {d:"M182 153 H266", text:"5-pin MIDI", tx:222, ty:140},
      {d:"M442 153 H526", text:"3.5 mm", tx:482, ty:140}, {d:"M620 118 V84", dash:true}],
     "The MiniLab's MIDI OUT goes through a 5-pin cable and a Type A adapter into the FM-1's MIDI IN", 200),
-  setupA: () => wireSvg([
+  setupA: st => st >= 2 ? wireSvg([
       {x:20, y:40, w:190, h:70, t:"PO-12", sub:"its own speaker", fill:"#FFD36E"},
       {x:510, y:40, w:190, h:70, t:"FM-1", sub:"its own speaker", fill:"#9FE0C8"},
       {x:265, y:40, w:190, h:70, t:"The room", sub:"you both listen", fill:"#E7ECE8"}],
     [{d:"M212 75 H261", dash:true}, {d:"M508 75 H459", dash:true}],
-    "Setup A: no wires. Each instrument plays through its own speaker", 150),
-  setupB: () => wireSvg([
-      {x:20, y:30, w:200, h:70, t:"PO-12 or FM-1", sub:"line out / audio out", fill:"#FFD36E"},
+    "Setup A: no wires. Each instrument plays through its own speaker", 150) : wireSvg([
+      {x:120, y:40, w:190, h:70, t:"PO-12", sub:"its own speaker", fill:"#FFD36E"},
+      {x:410, y:40, w:190, h:70, t:"The room", sub:"you listen", fill:"#E7ECE8"}],
+    [{d:"M312 75 H406", dash:true}],
+    "Setup A: no wires. The PO-12 plays through its own speaker", 150),
+  setupB: st => wireSvg([
+      {x:20, y:30, w:200, h:70, t:st >= 2 ? "PO-12 or FM-1" : "PO-12", sub:"line out / audio out", fill:"#FFD36E"},
       {x:480, y:30, w:220, h:70, t:"Powered speakers", sub:"3.5 mm input", fill:"#E7ECE8"}],
     [{d:"M222 65 H476", text:"3.5 mm stereo cable: one instrument", tx:349, ty:56}],
     "Setup B: one instrument at a time into the speakers", 130),
@@ -4413,6 +4482,15 @@ const PIC = {
     [{d:"M192 65 H266", text:"3.5 mm", tx:229, ty:56}, {d:"M452 65 H526", text:"3.5 mm", tx:489, ty:56}],
     "Setup D: the FM-1 through the PO-12, mixed, on SY0", 130),
 };
+function presentSvg(ready){
+  let s = svgOpen(120, 120, ready ? "A present, ready to unwrap" : "A present, not ready yet");
+  s += `<rect x="18" y="46" width="84" height="62" rx="8" fill="${ready ? "#FFB612" : "#FFFFFF"}" stroke="#0B1E2D" stroke-width="3" ${ready ? "" : 'stroke-dasharray="6 5"'}/>`;
+  s += `<rect x="12" y="32" width="96" height="20" rx="6" fill="${ready ? "#E8505B" : "#FFFFFF"}" stroke="#0B1E2D" stroke-width="3"/>`;
+  s += `<rect x="54" y="32" width="12" height="76" fill="${ready ? "#E8505B" : "#D9E0DD"}"/>`;
+  s += `<path d="M60 32 C44 10 26 20 40 32 M60 32 C76 10 94 20 80 32" fill="none" stroke="#0B1E2D" stroke-width="3"/>`;
+  s += `<circle cx="60" cy="80" r="14" fill="#FFFFFF" stroke="#0B1E2D" stroke-width="2"/><text x="60" y="88" text-anchor="middle" font-size="22" font-weight="800" fill="#0B1E2D">?</text>`;
+  return s + `</svg>`;
+}
 function stickerSvg(a, i, p){
   const got = p.sticker, gold = p.gold;
   let s = svgOpen(120, 120, `${a.name}: ${got ? (gold ? "gold sticker" : "sticker") : "not yet"}`);
@@ -4458,26 +4536,47 @@ function renderGear(){
   else { gscreen = "map"; el.innerHTML = gMapHtml(); }
 }
 function gMapHtml(){
-  const total = allMissions().length, done = allMissions().filter(m => mDone(m.id)).length;
+  const open = ADV.filter(advOpen), ms = open.flatMap(a => MISSIONS[a.id]);
+  const total = ms.length, done = ms.filter(m => mDone(m.id)).length;
+  const yours = STAGES.filter(s => s.n <= gear.stage).map(s => s.gear);
   let h = `<section class="plate"><div class="plate-head"><span>Gear · real instruments</span><span class="small">${done} of ${total} missions</span></div><div class="body">
-    <p class="kid">Your PO-12, FM-1 and MiniLab are real instruments. Lark shows you what to play, and listens while you play it. Can't Lark hear? Press Done.</p>`;
-  if(gear.last && advById(gear.last.adv)){
+    <p class="kid">Your ${esc(yours.length > 1 ? yours.slice(0, -1).join(", ") + " and " + yours.at(-1) + " are real instruments" : yours[0] + " is a real instrument")}. Lark shows you what to play, and listens while you play it. Can't Lark hear? Press Done.</p>`;
+  if(gear.last && advById(gear.last.adv) && advOpen(advById(gear.last.adv))){
     const a = advById(gear.last.adv), list = MISSIONS[a.id], m = list[Math.min(gear.last.mi, list.length - 1)];
     h += `<div class="row" style="margin-bottom:14px"><button class="btn gold" type="button" data-g="go" data-adv="${a.id}" data-mi="${list.indexOf(m)}">Carry on: ${esc(a.name)} · ${esc(m.title)}</button></div>`;
   }
-  h += `<div class="advlist">`;
-  ADV.forEach((a, i) => {
-    const p = advProgress(a);
-    h += `<button class="advcard${p.sticker ? " won" : ""}${p.gold ? " gold" : ""}" type="button" data-g="adv" data-adv="${a.id}" style="--ac:${a.color}">
-      <span class="anum">${i + 1}</span><span class="anm">${esc(a.name)}</span><span class="agear">${esc(a.gear)}</span>
-      <span class="aline">${esc(a.line)}</span><span class="apg">${p.done} of ${p.n}${p.gold ? " · gold" : p.sticker ? " · sticker" : ""}</span></button>`;
-  });
-  h += `</div></div></section>
+  for(const st of STAGES.filter(s => s.n <= gear.stage)){
+    h += `<p class="bookh">${esc(st.name)} · ${esc(st.gear)}</p><div class="advlist">`;
+    for(const a of stageAdvs(st.n)){
+      const p = advProgress(a), i = ADV.indexOf(a);
+      h += `<button class="advcard${p.sticker ? " won" : ""}${p.gold ? " gold" : ""}" type="button" data-g="adv" data-adv="${a.id}" style="--ac:${a.color}">
+        <span class="anum">${i + 1}</span><span class="anm">${esc(a.name)}</span><span class="agear">${esc(a.gear)}</span>
+        <span class="aline">${esc(a.line)}</span><span class="apg">${p.done} of ${p.n}${p.gold ? " · gold" : p.sticker ? " · sticker" : ""}</span></button>`;
+    }
+    h += `</div>`;
+  }
+  h += presentHtml() + `</div></section>
   <section class="plate"><div class="plate-head"><span>Sticker wall</span><span class="small">one for each adventure · gold when Lark heard it all</span></div><div class="body"><div class="wall">`;
-  ADV.forEach((a, i) => { h += `<div class="stk">${stickerSvg(a, i, advProgress(a))}<span>${esc(a.name)}</span></div>`; });
+  open.forEach(a => { h += `<div class="stk">${stickerSvg(a, ADV.indexOf(a), advProgress(a))}<span>${esc(a.name)}</span></div>`; });
+  if(nextStage()) h += `<div class="stk">${presentSvg(presentReady())}<span>${presentReady() ? "Ready to unwrap!" : "A surprise"}</span></div>`;
   h += `</div></div></section>
   <div class="row lnfoot"><button class="btn" type="button" data-g="grown">Grown-ups: setup and wiring</button></div>`;
   return h;
+}
+/* the next instrument, wrapped: what it takes to open it, never its name */
+function presentHtml(){
+  const s = nextStage(); if(!s) return "";
+  const left = stageAdvs(gear.stage).filter(a => !advProgress(a).sticker);
+  let h = `<div class="present${presentReady() ? " ready" : ""}">${presentSvg(presentReady())}<div>`;
+  if(presentReady()){
+    h += `<p class="kid big">A present is ready!</p><p class="kid">A new instrument for you. ${esc(s.hint || "")}</p>
+      <div class="grown"><b>Grown-up</b><ul><li>Unwrap it here once the real one is in the child's hands.</li></ul></div>
+      <button class="btn gold" type="button" data-g="unwrap">${gview.unwrapArm ? "Tap again: it's unwrapped!" : "Unwrap"}</button>`;
+  } else {
+    h += `<p class="kid"><b>A surprise is waiting.</b> ${esc(s.hint || "")}</p>
+      <p class="kid">Get a sticker for ${left.length === 1 ? "one more adventure" : `${left.length} more adventures`} to open it: ${esc(left.map(a => a.name).join(", "))}.</p>`;
+  }
+  return h + `</div></div>`;
 }
 function advHtml(){
   const a = advById(gcur.adv), list = MISSIONS[a.id], m = list[gcur.mi], i = ADV.indexOf(a);
@@ -4576,48 +4675,52 @@ function shipBody(m){
 }
 
 function grownHtml(){
-  const on = gearVisible();
+  /* only what the instruments unwrapped so far need: nothing here names the next present */
+  const on = gearVisible(), st = gear.stage;
   return `<div class="row lnback"><button class="btn small" type="button" data-g="map">◀ All adventures</button><span class="small">For grown-ups</span></div>
   <section class="plate"><div class="plate-head"><span>Christmas morning</span></div><div class="body">
     <ul class="gsteps plain">
-      <li>The night before: charge the FM-1; two AAA batteries in the PO-12; open Lark once while online so the newest version is saved.</li>
+      <li>The night before: two AAA batteries in the PO-12; open Lark once while online so the newest version is saved.</li>
       <li>Turn every volume down first. Start with Setup A, no wires, and the first adventure, Meet the PO-12.</li>
       <li>Teach Lark the drums early (Meet the PO-12, mission 4). Lark learns what this PO-12 sounds like in this room.</li>
       <li>When Lark can't hear, press Done. Nothing is lost, and nothing waits on Lark.</li>
+      <li>More can come later as prizes: when the map shows a present that's ready, unwrap it with the child (the controls for testing are in Mic check).</li>
     </ul>
     <label class="check"><input type="checkbox" id="gShow" ${gear.show ? "checked" : ""}> Show the Gear tab now (it shows itself on 25 December${on && !gear.show ? ", and it's here" : ""})</label>
   </div></section>
   <section class="plate"><div class="plate-head"><span>Setup A · no wires</span><span class="small">start here</span></div><div class="body">
-    <div class="gpic">${PIC.setupA()}</div><p>Each instrument plays through its own speaker. No cables, no sync. Count aloud together: exact timing isn't needed.</p></div></section>
+    <div class="gpic">${PIC.setupA(st)}</div><p>Each instrument plays through its own speaker. No cables, no sync. Count aloud together: exact timing isn't needed.</p></div></section>
   <section class="plate"><div class="plate-head"><span>Setup B · powered speakers</span></div><div class="body">
-    <div class="gpic">${PIC.setupB()}</div><p>One instrument per cable, from its 3.5 mm output to the speakers' 3.5 mm input. Never join two outputs with a Y-splitter. Speakers down before plugging in.</p></div></section>
-  <section class="plate"><div class="plate-head"><span>Setup C · Big Keys: MiniLab 3 to FM-1</span></div><div class="body">
+    <div class="gpic">${PIC.setupB(st)}</div><p>One instrument per cable, from its 3.5 mm output to the speakers' 3.5 mm input. Never join two outputs with a Y-splitter. Speakers down before plugging in.</p></div></section>
+  ${st >= 3 ? `<section class="plate"><div class="plate-head"><span>Setup C · Big Keys: MiniLab 3 to FM-1</span></div><div class="body">
     <div class="gpic">${PIC.cable()}</div>
     <ul class="gsteps plain">
       <li>The MiniLab needs power over USB-C (a USB charger or the Mac). It has no speaker: the FM-1 makes the sound.</li>
       <li>The FM-1's 3.5 mm MIDI input takes a <b>TRS Type A</b> adapter. A Type B adapter (Arturia's own TRS gear uses B) gives silence, not an error.</li>
       <li>The adapter goes into the FM-1's MIDI IN, never its audio or headphone socket.</li>
       <li>Still silent? Check the MiniLab's MIDI channel (its SHIFT button selects channels) and the FM-1's MIDI settings; start both on channel 1.</li>
-    </ul></div></section>
-  <section class="plate"><div class="plate-head"><span>Setup D · FM-1 through the PO-12</span><span class="small">optional</span></div><div class="body">
+    </ul></div></section>` : ""}
+  ${st >= 2 ? `<section class="plate"><div class="plate-head"><span>Setup D · FM-1 through the PO-12</span><span class="small">optional</span></div><div class="body">
     <div class="gpic">${PIC.setupD()}</div>
-    <p>The FM-1's audio into the PO-12's line in, and the PO-12's line out to speakers or headphones. This mixes the sound; it does not keep them in time. Leave the PO-12 on sync mode SY0 (where it starts): other SY modes put clicks on one channel. FM-1 volume very low at first.</p></div></section>
+    <p>The FM-1's audio into the PO-12's line in, and the PO-12's line out to speakers or headphones. This mixes the sound; it does not keep them in time. Leave the PO-12 on sync mode SY0 (where it starts): other SY modes put clicks on one channel. FM-1 volume very low at first.</p></div></section>` : ""}
   <section class="plate"><div class="plate-head"><span>Helping Lark hear</span></div><div class="body">
     <ul class="gsteps plain">
       <li>Put the instrument 30 to 60 cm from the iPad, in a quiet room. Lark makes no sound while it listens.</li>
       <li>PO-12 beats: Lark finds the tempo itself, anywhere from 72 to 150 beats a minute (the PO-12's 80, 120 and 140 are all inside), but 120 (Disco) is what the robot beats are written for. It has to hear the beat go round twice.</li>
-      <li>After Lark listens, "Grown-up: send this take" shares the raw recording as a sound file. Send a few to the Lark chat after Christmas morning, and Lark's ear can be tuned to your real PO-12 and FM-1.</li>
+      <li>After Lark listens, "Grown-up: send this take" shares the raw recording as a sound file. Send a few to the Lark chat after Christmas morning, and Lark's ear can be tuned to your real instruments.</li>
       <li>Done is always there. A mission done by hand counts; one Lark heard can also be gold.</li>
     </ul></div></section>
-  <section class="plate"><div class="plate-head"><span>FM-1 firmware</span></div><div class="body">
+  ${st >= 2 ? `<section class="plate"><div class="plate-head"><span>FM-1 firmware</span></div><div class="body">
     <p>Lark never asks for an FM-1 menu, because menus change with the firmware. Please don't change firmware during lessons. To keep a note of the version:</p>
     <div class="prow"><input class="pname" id="gFw" type="text" maxlength="40" placeholder="Firmware version, if the screen shows one" value="${esc(gear.fw)}" aria-label="FM-1 firmware version"></div>
-    <p class="foot">Not used yet: the M-Audio Fast Track Pro. Test it in the Mac's Audio MIDI Setup before relying on it.</p></div></section>`;
+    </div></section>` : ""}`;
 }
 
 /* ---- actions ---- */
 function openMission(advId, mi){
   gearHalt();
+  const ad = advById(advId);
+  if(!ad || !advOpen(ad)){ gscreen = "map"; gcur = null; renderGear(); return; }
   const list = MISSIONS[advId];
   gcur = {adv:advId, mi:Math.max(0, Math.min(list.length - 1, mi))};
   gear.last = {adv:advId, mi:gcur.mi}; gSave();
@@ -4630,9 +4733,10 @@ function nextMission(){
   if(gcur.mi + 1 < list.length) return openMission(gcur.adv, gcur.mi + 1);
   const ai = ADV.findIndex(a => a.id === gcur.adv);
   gscreen = "map"; gcur = null;
-  if(ai + 1 < ADV.length) gear.last = {adv:ADV[ai + 1].id, mi:0};
+  const nx = ADV.slice(ai + 1).find(advOpen);
+  gear.last = nx ? {adv:nx.id, mi:0} : null;
   gSave(); renderGear();
-  toast("Adventure finished! Your sticker is on the wall.", 2600);
+  toast(presentReady() ? "Adventure finished! And a present is ready on the map…" : "Adventure finished! Your sticker is on the wall.", 2800);
 }
 function markDone(id, how){
   const r = mrec(id);
@@ -4653,6 +4757,13 @@ function wireGear(){
     else if(g === "go") openMission(b.dataset.adv, +b.dataset.mi);
     else if(g === "mi") openMission(gcur.adv, +b.dataset.mi);
     else if(g === "grown"){ gearHalt(); gscreen = "grown"; renderGear(); }
+    else if(g === "unwrap"){
+      if(!presentReady()) return;
+      if(!gview.unwrapArm){ gview.unwrapArm = true; renderGear(); return; }
+      gview.unwrapArm = false;
+      const st = unwrapNext(); renderGear(); cheer(true);
+      if(st) toast(`It's the ${st.gear}! New adventures are on the map.`, 3200);
+    }
     else if(g === "done"){
       const m = MISSIONS[gcur.adv][gcur.mi];
       if(m.kind === "ship"){ const i = $("#gShip"); if(i) gear.ship = i.value.trim().slice(0, 24); }
@@ -4686,6 +4797,9 @@ function wireGear(){
   });
   const ms = $("#gShowMic");
   if(ms) ms.addEventListener("change", e => { gear.show = e.target.checked; gSave(true); renderTabs(); });
+  const um = $("#gUnwrapMic"), wm = $("#gWrapMic");
+  if(um) um.addEventListener("click", () => { const st = unwrapNext(); if(st) toast(`Unwrapped: the ${st.gear}.`); renderStageMic(); renderGear(); });
+  if(wm) wm.addEventListener("click", () => { wrapLast(); renderStageMic(); renderGear(); });
 }
 /* ================================================================ Gear: the band
    Lark is the conductor. It listens for the first drum, then counts bars at
@@ -4809,8 +4923,9 @@ function recordBody(m){
       <div class="row gact"><button class="btn" type="button" data-g="pendplay">▶ Listen</button><button class="btn gold" type="button" data-g="keep">Keep it</button><button class="btn" type="button" data-g="recagain">Record again</button></div>`;
     return h;
   }
-  h += kidList(["Get the band ready: PO-12 beat, FM-1 sound.", "Tap ● Record, then play your song.", "Tap ■ Stop at the end. Then give it a name and a cover."]);
-  h += grownBox(["Lark records through the iPad's mic, up to a minute, and keeps the songs on this iPad. Put the iPad between the two instruments."]);
+  h += kidList(m.what === "band" ? ["Get the band ready: PO-12 beat, FM-1 sound.", "Tap ● Record, then play your song together.", "Tap ■ Stop at the end. Then give it a name and a cover."] :
+    ["Pick a robot beat on the PO-12, or make a new one.", "Tap ● Record, then play it. Try FX, or switch patterns while it plays!", "Tap ■ Stop at the end. Then give it a name and a cover."]);
+  h += grownBox(["Lark records through the iPad's mic, up to a minute, and keeps the songs on this iPad." + (m.what === "band" ? " Put the iPad between the two instruments." : "")]);
   if(gview.result && gview.result.mid === m.id && gview.result.verdict) h += `<p class="hint">${esc(gview.result.verdict)}</p>`;
   return h + `<div class="row gact"><button class="btn gold" type="button" data-g="record">● Record</button></div>` + shelfHtml() + doneRow(m);
 }
@@ -4848,7 +4963,7 @@ async function keepPending(){
   gear.songs.unshift({id, name, cover:p.cover || 0, secs:p.secs, at:Date.now()});
   if(gear.songs.length > 40){ const old = gear.songs.pop(); gdbDo("readwrite", st => st.delete(old.id)).catch(() => {}); }
   gPending = null;
-  markDone("rec-song", {heard:true});
+  markDone(gcur ? MISSIONS[gcur.adv][gcur.mi].id : "rec-song", {heard:true});
   renderGear();
   toast(`"${name}" is on the shelf.`, 2400);
 }

@@ -15,6 +15,12 @@ bring notes into Lark: listening is the only way in.
 pass, and every listening path was run end to end through Chrome's fake microphone. Not yet
 tried on the iPad or with the real gear. What it does in detail: Lark's README, "Gear".
 
+**Prizes (16 Dec 2026, Mario):** the instruments arrive one at a time as prizes. Christmas Day
+brings only the PO-12; the FM-1 and then the MiniLab 3 are wrapped presents on the map, earned by a
+sticker for every adventure of the stage before (Done counts) and unwrapped by a grown-up. Later: a
+laptop stage (the MiniLab into Lark on the Mac in Chrome, which has Web MIDI; the Fast Track Pro).
+Branch `lark-gear-prizes`, on top of `lark-gear`.
+
 It grows out of "The Little Groove Lab", a static guide Mario made with another agent
 (handoff of 29 Nov 2026). That guide has the curriculum and the safety rules, but nothing in it plays
 or checks: its 16-step grid is a picture.

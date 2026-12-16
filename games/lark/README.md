@@ -113,8 +113,23 @@ kid's steps. Decisions and build order: [`notes/lark-gear-plan.md`](../../notes/
 - **Hidden until 25 Dec 2026** by the iPad's own clock (the gear may be a
   present), or until "Show the Gear tab now" is ticked in Mic check (also on
   the Gear tab's Grown-ups page).
-- **Eight adventures, 36 missions**, any one open at any time, "Carry on" to the
-  next, a sticker per adventure (gold when Lark heard every mission it can):
+- **The instruments are prizes** (Mario, 16 Dec 2026). Only the PO-12 comes out
+  on Christmas Day. Three stages: the drum machine (PO-12), the synth (FM-1),
+  the big keys (MiniLab 3). When every adventure of a stage has its sticker
+  (Done counts), the next instrument appears on the map as a wrapped present
+  with a hint ("It plays melodies…"), never its name; a grown-up unwraps it
+  (two taps) once the real one is in the child's hands, and its adventures
+  appear. Stages after the next stay hidden, and the Grown-ups page shows only
+  the setups for instruments already unwrapped. Mic check has the grown-up's
+  controls: what's unwrapped, Unwrap the next instrument now, Wrap the last
+  one up again. A laptop stage (the MiniLab into Lark on the Mac in Chrome, the
+  Fast Track Pro) joins when it has adventures.
+- **Ten adventures, 36 missions**, any one open at any time once unwrapped,
+  "Carry on" to the next, a sticker per adventure (gold when Lark heard every
+  mission it can). The drum machine: Meet the PO-12, Robot Beat, Your beat in
+  Lark, Record your beat. The synth: Meet the FM-1, Space Melody, Two-Person
+  Space Band, Your tune in Lark, Record the band. The big keys: Big Keys. In
+  detail:
   Meet the PO-12 (wake it, the drums, 80/120/140, Teach Lark your drums),
   Robot Beat (six beats, each in its own PO-12 pattern 1-6, plus your own in 7),
   Meet the FM-1 (find C, OCT− and OCT+ together to reset, sound hunt, A sound
@@ -318,7 +333,8 @@ dropped.
   migrated but set aside on load, and pad sounds no pad uses are cleared from
   IndexedDB; Lark had hardly been played, and Mario chose a fresh start.
 - `lark:learn:v1`: Learn's progress (above).
-- `lark:gear:v1`: Gear, `{v:1, show, m:{missionId:{done, heard, gold, tries}}, kit:{drum:[8 band dB]}, ship, fw, songs:[{id, name, cover, secs, at}], last:{adv, mi}, bring:{beat}, bandBpm}`.
+- `lark:gear:v1`: Gear, `{v:1, show, stage, unwrapped:{stage:time}, m:{missionId:{done, heard, gold, tries}}, kit:{drum:[8 band dB]}, ship, fw, songs:[{id, name, cover, secs, at}], last:{adv, mi}, bring:{beat}, bandBpm}`.
+  `stage` (1-3) is how many instruments are unwrapped; data without it starts at 1.
   Recorded songs are in IndexedDB `lark-gear`, store `songs`, `{id, sr, data:Int16Array}`.
   Everything read back is clamped into a playable beat.
 - IndexedDB `lark-studio`, store `samples`: each pad's sound as `{id, sr, data: Float32Array}`

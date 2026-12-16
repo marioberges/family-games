@@ -907,15 +907,15 @@ g = await boot(FILE, {init: clock("2026-12-25T07:00:00")});
 eq(await g.ev(`document.querySelector('.tabs button[data-tab="gear"]').hidden`), false, "on Christmas morning the tab is there by itself");
 await g.click('.tabs button[data-tab="gear"]');
 eq(await g.ev(`[studio.tab, document.querySelector("#viewGear").hidden, document.querySelector("#viewStudio").hidden, document.querySelectorAll(".advcard").length]`),
-   ["gear", false, true, 8], "the Gear tab opens on a map of eight adventures");
+   ["gear", false, true, 4], "the Gear tab opens on a map of the drum machine's four adventures (the other instruments are still wrapped)");
 eq(quiet(g.errors), [], "no errors opening Gear");
 g.close();
 g = await boot(FILE, {storage: {[SKEY]: JSON.stringify({v:3, tab:"gear"})}, init: clock("2026-12-14T09:00:00")});
 eq(await g.ev(`[studio.tab, document.querySelector("#viewGear").hidden]`), ["studio", true], "a saved Gear tab before the day opens the Studio instead");
 g.close();
 
-/* ---- content ---- */
-g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true})}});
+/* ---- content (all three instruments unwrapped) ---- */
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true, stage:3})}});
 eq(await g.ev(`[PO.kick.n, PO.snare.n, PO.hat.n, PO.open.n, PO.clap.n, PO.tom.n]`), [1, 2, 3, 4, 9, 11],
    "Lark's drums go to the PO-12 sounds its guide names (1 bass drum, 2 snare, 3 closed hat, 4 open hat, 9 clap, 11 low tom)");
 eq(await g.ev(`GBEATS.every(b => Object.entries(b.drums).every(([id, p]) => PO[id] && /^[01]{16}$/.test(p)) && b.slot >= 1 && b.slot <= 12)`), true,
@@ -937,27 +937,65 @@ eq(await g.ev(`[...document.querySelectorAll("#viewGear .pocard")].map(c => c.qu
 eq(await g.ev(`document.querySelector("#viewGear .gsteps").textContent.includes("Hold PATTERN and press 3")`), true, "and it says which pattern to use");
 g.close();
 
-/* ---- the whole journey with Done alone ---- */
+/* ---- the instruments are prizes ---- */
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true})}});
+await g.click('.tabs button[data-tab="gear"]');
+const mapText = () => g.ev(`document.querySelector("#viewGear").textContent`);
+const spoilers = t => ["FM-1", "MiniLab", "Space Melody", "Big Keys", "synth", "Two-Person"].filter(w => t.includes(w));
+eq(await g.ev(`[gear.stage, [...document.querySelectorAll(".advcard")].map(c => c.dataset.adv), document.querySelectorAll(".wall .stk").length]`),
+   [1, ["po", "robot", "beatin", "recbeat"], 5], "Christmas Day: only the drum machine's four adventures, four sticker spaces and a surprise");
+eq(spoilers(await mapText()), [], "nothing on the map names an instrument still wrapped");
+eq(await g.ev(`[!!document.querySelector(".present"), !!document.querySelector('[data-g="unwrap"]')]`), [true, false], "the present shows, not ready to unwrap");
+await g.click('[data-g="grown"]');
+eq(spoilers(await mapText()), [], "nor does the Grown-ups page");
+await g.ev(`openMission("fm", 0)`);
+eq(await g.ev(`[gscreen, gcur]`), ["map", null], "a wrapped instrument's adventure won't open");
+g.close();
+
+/* ---- the whole journey with Done alone, unwrapping as it goes ---- */
 g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true})}});
 await g.click('.tabs button[data-tab="gear"]');
 const total = await g.ev(`allMissions().length`);
-for(const a of await g.ev(`ADV.map(a => a.id)`)){
-  await g.click(`.advcard[data-adv="${a}"]`);
-  const n = await g.ev(`MISSIONS["${a}"].length`);
-  for(let k = 0; k < n; k++){
-    if(await g.ev(`!!document.querySelector("#gShip")`)) await g.ev(`document.querySelector("#gShip").value = "Star Hopper"`);
-    await g.click('#viewGear [data-g="done"]');
+const unwrapped = [];
+for(let st = 1; st <= 3; st++){
+  for(const a of await g.ev(`stageAdvs(${st}).map(a => a.id)`)){
+    await g.click(`.advcard[data-adv="${a}"]`);
+    const n = await g.ev(`MISSIONS["${a}"].length`);
+    for(let k = 0; k < n; k++){
+      if(await g.ev(`!!document.querySelector("#gShip")`)) await g.ev(`document.querySelector("#gShip").value = "Star Hopper"`);
+      await g.click('#viewGear [data-g="done"]');
+    }
+  }
+  if(st < 3){
+    await g.click('[data-g="unwrap"]');
+    const armed = await g.ev(`[gear.stage, document.querySelector('[data-g="unwrap"]').textContent]`);
+    await g.click('[data-g="unwrap"]');
+    unwrapped.push([armed, await g.ev(`[gear.stage, !!gear.unwrapped[${st + 1}], document.querySelectorAll(".advcard").length]`)]);
   }
 }
-eq(await g.ev(`[allMissions().filter(m => mDone(m.id)).length, ADV.every(a => advProgress(a).sticker), ADV.some(a => advProgress(a).gold), gscreen]`),
-   [total, true, false, "map"], "every mission can be finished with Done: eight stickers, none gold (Lark heard nothing)");
+eq(unwrapped, [[[1, "Tap again: it's unwrapped!"], [2, true, 9]], [[2, "Tap again: it's unwrapped!"], [3, true, 10]]],
+   "each stage's stickers make the present ready; a grown-up's two taps unwrap it, and its adventures appear");
+eq(await g.ev(`[allMissions().filter(m => mDone(m.id)).length, ADV.every(a => advProgress(a).sticker), ADV.some(a => advProgress(a).gold), gscreen, !!document.querySelector(".present")]`),
+   [total, true, false, "map", false], "every mission can be finished with Done: every sticker, none gold (Lark heard nothing), no more presents");
 eq(await g.ev(`gear.ship`), "Star Hopper", "the spaceship's name is kept");
 const gsaved = JSON.parse(await g.ev(`localStorage.getItem("${GKEY}")`));
-eq([gsaved.v, Object.keys(gsaved.m).length, gsaved.ship], [1, total, "Star Hopper"], "progress is saved under lark:gear:v1");
+eq([gsaved.v, Object.keys(gsaved.m).length, gsaved.ship, gsaved.stage], [1, total, "Star Hopper", 3], "progress and the instruments unwrapped are saved under lark:gear:v1");
 eq(quiet(g.errors), [], "no errors on the way");
 g.close();
 g = await boot(FILE, {storage: {[GKEY]: JSON.stringify(gsaved)}});
-eq(await g.ev(`[ADV.every(a => advProgress(a).sticker), document.querySelectorAll(".wall .stk").length]`), [true, 8], "stickers survive a reload");
+eq(await g.ev(`[ADV.every(a => advProgress(a).sticker), document.querySelectorAll(".wall .stk").length]`), [true, 10], "stickers survive a reload");
+g.close();
+/* the grown-up's controls in Mic check */
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true})}});
+eq(await g.ev(`document.querySelector("#gStageMic").textContent`), "Instruments unwrapped: PO-12. Next present: the FM-1.", "Mic check says what's unwrapped and what's next");
+await g.click("#gUnwrapMic");
+eq(await g.ev(`[gear.stage, document.querySelector("#gStageMic").textContent, document.querySelector("#gWrapMic").disabled]`),
+   [2, "Instruments unwrapped: PO-12, FM-1. Next present: the MiniLab 3.", false], "Unwrap the next instrument now skips the stickers");
+await g.click("#gWrapMic");
+eq(await g.ev(`[gear.stage, document.querySelector("#gWrapMic").disabled, JSON.parse(localStorage.getItem("${GKEY}")).stage]`), [1, true, 1], "Wrap the last one up again, saved");
+g.close();
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true, stage:9, unwrapped:{"2":5, "7":1, "3":"x"}, last:{adv:"bring", mi:1}})}});
+eq(await g.ev(`[gear.stage, gear.unwrapped, gear.last]`), [3, {"2":5}, {adv:"beatin", mi:0}], "a stage out of range is clamped; an old adventure name in Carry on is mapped");
 g.close();
 
 /* ---- saved data ---- */
@@ -1021,7 +1059,7 @@ window.__fmRender = async function(notes, bpm, o){
   let s = 99; for(let i = 0; i < d.length; i++){ s = (s * 16807) % 2147483647; d[i] += (s / 2147483647 - 0.5) * (o.noise || 0.003); }
   return d;
 };`;
-g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true})}, init: FIXTURES});
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true, stage:3})}, init: FIXTURES});
 if(await g.ev(`typeof OfflineAudioContext === "function"`)){
   const ear = await g.ev(`(async () => {
     const out = {right:[], wrong:[], loud:[], teach:[], gold:[], same:[], tunes:[], wrongTunes:[], held:[]};
@@ -1109,7 +1147,7 @@ if(await g.ev(`!!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
 g.close();
 
 /* ---- Gear part 3: the band, recording, and writing it down ---- */
-g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true})}, init: FIXTURES});
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true, stage:3})}, init: FIXTURES});
 await g.ev(`(studio.tab = "gear", renderTabs(), openMission("band", 1))`);
 await g.click('#viewGear [data-g="bandbpm"][data-t="80"]');
 await g.click('#viewGear [data-g="bandnow"]');
@@ -1148,11 +1186,11 @@ if(await g.ev(`typeof OfflineAudioContext === "function"`)){
     }
     /* through the screen: the beat, then a tune on top of it, then Undo */
     const n0 = studio.beats.length;
-    openMission("bring", 0);
+    openMission("beatin", 0);
     gearHeard({kind:"bringbeat", mid:"bring-beat"}, await __gearRender(gbeatById("boomclap").drums, 120, 10, {start:3}), 48000);
     const b1 = beat();
     out.beat = [studio.beats.length - n0, b1.name, b1.tempo, b1.parts[0].drums.kick.join(""), b1.parts[0].drums.snare.join(""), gear.bring.beat === b1.id, mDone("bring-beat") && gear.m["bring-beat"].heard];
-    openMission("bring", 1);
+    openMission("tunein", 0);
     gearHeard({kind:"bringtune", mid:"bring-tune"}, await __fmRender(tuneById("rocket").notes, 96, {}), 48000);
     const b2 = beat(), mel = b2.parts[0].melody.filter(c => c.length).map(c => c[0]);
     out.tune = [b2.id === b1.id, studio.beats.length - n0, mel.length, mel.every((m, i) => !i || m > mel[i - 1]), b2.scale, b2.parts[0].drums.kick.join("") === b1.parts[0].drums.kick.join("")];
@@ -1161,7 +1199,7 @@ if(await g.ev(`typeof OfflineAudioContext === "function"`)){
     gearHeard({kind:"bringbeat", mid:"bring-beat"}, new Float32Array(48000 * 3), 48000);
     out.silent = [!!gview.result.won, studio.beats.length - n0];
     /* recording: made-up music, trimmed, named, kept, played, deleted */
-    openMission("rec", 0);
+    openMission("recband", 0);
     const music = await __fmRender(tuneById("twinkle").notes, 96, {});
     const pad = new Float32Array(48000 * 2 + music.length); pad.set(music, 48000);
     gearHeard({kind:"record", mid:"rec-song"}, pad, 48000);
@@ -1170,7 +1208,7 @@ if(await g.ev(`typeof OfflineAudioContext === "function"`)){
     document.querySelector("#gSongName").value = "Moon Rock";
     await keepPending();
     await new Promise(r => setTimeout(r, 300));
-    out.kept = [gear.songs.length, gear.songs[0].name, mDone("rec-song"), !!document.querySelector('#viewGear [data-g="songplay"]')];
+    out.kept = [gear.songs.length, gear.songs[0].name, mDone("rec-band") && !mDone("rec-song"), !!document.querySelector('#viewGear [data-g="songplay"]')];
     const rec = await gdbDo("readonly", st => st.get(gear.songs[0].id));
     out.stored = [rec.data instanceof Int16Array, rec.data.length === Math.round(gPending ? 0 : gear.songs[0].secs * 48000) || rec.data.length > 48000];
     const id = gear.songs[0].id;
