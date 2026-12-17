@@ -1437,6 +1437,63 @@ g = await boot(FILE, {storage: {"romp:sets:v1": JSON.stringify({v: 7, sets: []})
 eq(await g.ev("setsReadOnly"), true, "sets saved by a newer build are left alone");
 g.close();
 
+/* ---- Use the drawing: a photo's own lines made into strokes ---- */
+g = await boot(FILE);
+await g.ev("paused = true");
+// on made-up ink (no canvas needed): a pencil ring, a dot, a red crayon line, and a line running off the edge
+const lifted = await g.ev(`(() => {
+  const N = 200, d = new Uint8ClampedArray(N * N * 4);
+  const ink = (x, y, r, g, b) => { if(x < 0 || y < 0 || x >= N || y >= N) return; const i = (y * N + x) * 4; d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255; };
+  for(let y = 0; y < N; y++) for(let x = 0; x < N; x++){
+    const r = Math.hypot(x - 100, y - 90);
+    if(r > 47.5 && r < 52.5) ink(x, y, 90, 90, 95);                    // the ring, 5 cells wide
+    if(Math.hypot(x - 30, y - 30) < 3) ink(x, y, 60, 60, 60);           // an eye
+    if(x >= 40 && x <= 160 && Math.abs(y - 170) < 2.5) ink(x, y, 215, 40, 40);   // red crayon
+    if(x <= 60 && Math.abs(y - 15) < 2) ink(x, y, 90, 90, 95);          // runs off the left edge
+  }
+  const out = inkToStrokes(d, N, 5, 0);
+  const box = s => { const xs = [], ys = []; for(let i = 0; i < s.p.length; i += 3){ xs.push(s.p[i]); ys.push(s.p[i + 1]); }
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+  const dots = out.filter(s => s.p.length === 3), lines = out.filter(s => s.p.length > 3);
+  const ring = lines.find(s => box(s)[3] < 800), red = lines.find(s => box(s)[1] > 800);
+  return {n: out.length, valid: validStrokes(out), dots: dots.map(s => [s.p[0], s.p[1]]),
+    ring: ring && {box: box(ring), w: ring.p[2], c: ring.c}, red: red && {box: box(red), c: COLORS[red.c]},
+    edge: lines.some(s => box(s)[1] < 120)};
+})()`);
+ok(lifted.valid && lifted.n <= 5, "made-up ink lifts to a handful of valid strokes: " + lifted.n);
+ok(lifted.dots.length === 1 && Math.abs(lifted.dots[0][0] - 152) < 12 && Math.abs(lifted.dots[0][1] - 152) < 12, "a small blob is a dot, where it was: " + J(lifted.dots));
+ok(lifted.ring && lifted.ring.box.every((v, i) => Math.abs(v - [252, 202, 752, 702][i]) < 25), "the ring is a line round where the ring was: " + J(lifted.ring && lifted.ring.box));
+ok(lifted.ring && lifted.ring.w > 120 && lifted.ring.w < 260 && lifted.ring.c === 0, "a pencil line keeps its weight, in the pen's colour: " + (lifted.ring && lifted.ring.w));
+ok(lifted.red && /^#(D7263D|9E1B32|FF6FA8)$/i.test(lifted.red.c), "a red crayon line stays red: " + (lifted.red && lifted.red.c));
+ok(!lifted.edge, "a line running off the pad is left out");
+// the whole way: Photo, then Use the drawing
+if (await g.ev(`(() => { try{ return !!document.createElement("canvas").getContext("2d"); }catch(e){ return false; } })()`)) {
+  await g.ev(`(() => { openCard(); const c = document.createElement("canvas"); c.width = 900; c.height = 700; const x = c.getContext("2d");
+    const gr = x.createLinearGradient(0, 0, 900, 0); gr.addColorStop(0, "#a3a39c"); gr.addColorStop(1, "#efeee6"); x.fillStyle = gr; x.fillRect(0, 0, 900, 700);
+    x.strokeStyle = "#3a3a40"; x.lineWidth = 7; x.lineCap = "round"; x.beginPath();
+    x.arc(450, 200, 60, 0, 7); x.moveTo(450, 260); x.lineTo(450, 420); x.moveTo(370, 320); x.lineTo(530, 320);
+    x.moveTo(450, 420); x.lineTo(390, 560); x.moveTo(450, 420); x.lineTo(510, 560); x.stroke();
+    x.fillStyle = "#3a3a40"; x.beginPath(); x.arc(428, 190, 7, 0, 7); x.arc(472, 190, 7, 0, 7); x.fill();
+    return setPhoto(c, 900, 700); })()`);
+  ok(await g.ev(`!document.getElementById("photoBar").hidden && !!document.getElementById("photoLift")`), "the photo's bar offers Use the drawing");
+  const t0 = Date.now();
+  await g.click("#photoLift");
+  const ms = Date.now() - t0;
+  const got = await g.ev(`({n: strokes.length, valid: validStrokes(strokes), photo: !!tracePic, bar: document.getElementById("photoBar").hidden,
+    dots: strokes.filter(s => s.p.length === 3).length, undo: !document.getElementById("undo").disabled})`);
+  ok(got.n >= 5 && got.n <= 20 && got.valid, "a photo of a stick figure becomes its own lines: " + got.n + " strokes");
+  eq([got.photo, got.bar, got.dots, got.undo], [false, true, 2, true], "the photo goes, the bar goes, both eyes are dots, and Undo is ready");
+  ok(ms < 3000, "and it takes a moment, not an age: " + ms + " ms");
+  await g.click("#undo");
+  eq(await g.ev("[strokes.length, !!tracePic]"), [0, true], "one Undo takes it all back, photo and all");
+  await g.click("#photoBtn"); await g.click("#photoLift");
+  await g.ev(`(() => { document.getElementById("nameIn").value = "Lifted"; letItGo(); return true; })()`);
+  const kept = await g.ev(`(() => { const p = book.find(b => b.name === "Lifted"); return p && {valid: validStrokes(p.strokes), keys: Object.keys(p)}; })()`);
+  ok(kept && kept.valid && !kept.keys.some(k => /photo|pic|image/i.test(k)), "kept in the book as an ordinary doodle, lines only");
+  ok(!(await g.ev(`JSON.stringify(localStorage).includes("data:image")`)), "and no picture is saved");
+}
+g.close();
+
 /* ---- zoom lock and rotation ---- */
 g = await boot(FILE);
 await checkZoomLock(g, DIR, {ok, eq});
