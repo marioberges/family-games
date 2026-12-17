@@ -129,7 +129,9 @@ usual pens and fills. It is the first step towards Comics (see the design doc
   drawing on a big page fills it. Specks and the photo's edges (shadows, the
   table) don't count towards the box.
 - **Moved by hand.** While the photo's bar is up, one finger drags the photo
-  and two pinch it; nothing draws. *Trace it!* (or picking a colour, the
+  and two pinch and twist it, so a drawing done at a slant can be stood up
+  straight before it's traced (let go within 3° of straight and it snaps
+  straight); nothing draws. *Trace it!* (or picking a colour, the
   eraser or Fill) goes back to drawing; *Photo* again brings the bar back;
   *New photo* and *No photo* do what they say. Tinker hides the photo.
 - **Never kept.** Only the lines drawn over it are saved, as an ordinary
@@ -281,7 +283,10 @@ screen. Design: the "Romp Comics" design doc.
 - **A panel** gets its cast from the book (*+ From my book*) or a new drawing
   (*+ Draw someone*, which keeps it in the book too). Drag someone to move
   them; let go and they land on the floor, as they will when it plays. *Flip*
-  mirrors the whole doodle (lines, fills, hinges); *Smaller*/*Bigger* step
+  mirrors the whole doodle (lines, fills, hinges, and which way it leans);
+  *↺*/*↻* tilt it 15° at a time, so someone can lean, lie down or stand on
+  their head; playing, it stands at that tilt (its self-righting aims there,
+  held harder the more it leans, or gravity would pull a lean over); *Smaller*/*Bigger* step
   through seven sizes. Up to six in a panel.
 - **Playing.** Each panel is a small Romp world of its own: its bottom is the
   floor, its top and sides are walls, and it is 720 world units tall, so a
@@ -369,7 +374,7 @@ and goes read-only, rather than dropping a drawing it can't read.
 Sprites and colliders are rebuilt from strokes on load.
 
 `romp:comics:v1` holds the comics: `{v: 1, comics: [{id, name, made, pages:
-[{aspect, panels: [{x, y, w, h, seed, cast: [{doodle, x, y, size, facing}],
+[{aspect, panels: [{x, y, w, h, seed, cast: [{doodle, x, y, size, facing, tilt}],
 beats: [{who, do: "walk", to} | {who, do: "say", text}, when]}]}]}]}`; `who`
 is a cast member's place in the cast, `when` is open, tap, with or after. Page and panel positions are fractions; `doodle` is a book
 page's id. A doodle removed from the book leaves an empty place in its panels

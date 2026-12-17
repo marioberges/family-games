@@ -1308,6 +1308,67 @@ if (await g.ev(`(() => { try{ return !!document.createElement("canvas").getConte
 }
 g.close();
 
+/* ---- Comics: tilting someone, and twisting the photo straight ---- */
+g = await boot(FILE);
+await g.ev("paused = true");
+await g.ev(`(() => { book = []; window.__bob = keepInBook(${J(D.stick)}, "Bob");
+  openComics(); newComic(); setLayout(1); openScene(0); addCast(__bob); return true; })()`);
+eq(await g.ev("curPanel().cast[0].tilt"), 0, "someone new in a panel stands straight");
+await g.click("#cTiltR"); await g.click("#cTiltR");
+eq(await g.ev("curPanel().cast[0].tilt"), 30, "↻ tilts the chosen one 15° at a time");
+await g.click("#cFlip");
+eq(await g.ev("[curPanel().cast[0].facing, curPanel().cast[0].tilt]"), [-1, -30], "flipped, it leans the other way too");
+await g.ev("curPanel().cast[0].tilt = 165; renderSceneView()");
+await g.click("#cTiltR");
+eq(await g.ev("curPanel().cast[0].tilt"), 180, "upside down at 180°");
+await g.click("#cTiltR");
+eq(await g.ev("curPanel().cast[0].tilt"), -165, "and on round, back toward straight");
+// lying down: Bob on his side stays on his side, on the floor, as he plays
+await g.ev("curPanel().cast[0].tilt = 90; curPanel().cast[0].facing = 1; changeSel(m => {})");
+const lying = await g.ev(`(() => { const m = curPanel().cast[0], low = restY(m); m.tilt = 0; const tall = restY(m); m.tilt = 90; m.y = low;
+  startPlay([[0, 0]], 0, "scene"); for(let i = 0; i < 60 * 6; i++) sceneTick(STEP);
+  const c = scene.cast[0], a = normAngle(c.body.getAngle() - c.rest), tilt = normAngle(c.rest);
+  stopPlay(); return {lowerWhenLying: low > tall, tilt: +tilt.toFixed(2), off: +Math.abs(a).toFixed(2)}; })()`);
+ok(lying.lowerWhenLying, "lying down, his middle is nearer the floor than standing");
+ok(Math.abs(lying.tilt - Math.PI / 2) < .7 && lying.off < .5, "after 6 seconds playing he's still lying down: " + J(lying));
+// hit-testing follows the tilt: a tap on the tilted figure still picks it
+eq(await g.ev(`(() => { const cv = document.getElementById("cSceneCv"), r = cv.getBoundingClientRect(), R = cSceneRect, m = curPanel().cast[0];
+  const cx = r.left + R.x + m.x * R.w, cy = r.top + R.y + m.y * R.h;
+  cSel = -1; return castAt({currentTarget: cv, clientX: cx, clientY: cy}); })()`), 0, "a tap on him, lying down, still picks him");
+const keptTilt = await g.ev(`JSON.parse(localStorage.getItem("romp:comics:v1")).comics[0].pages[0].panels[0].cast[0].tilt`);
+eq(keptTilt, 90, "the tilt is saved with him");
+eq(await g.ev(`cleanCast({doodle: "a", x: .5, y: .5}).tilt`), 0, "a comic saved before tilting existed stands everyone straight");
+await g.ev("closeComics()");
+// the photo: two fingers twist it about their middle; nearly straight snaps straight
+if (await g.ev(`(() => { try{ return !!document.createElement("canvas").getContext("2d"); }catch(e){ return false; } })()`)) {
+  await g.ev(`(() => { openCard(); const c = document.createElement("canvas"); c.width = 400; c.height = 300;
+    const x = c.getContext("2d"); x.fillStyle = "#eee"; x.fillRect(0, 0, 400, 300); x.lineWidth = 8; x.strokeStyle = "#222"; x.strokeRect(100, 80, 200, 140);
+    return setPhoto(c, 400, 300); })()`);
+  const twist = await g.ev(`(() => { const r = pad.getBoundingClientRect(), w = r.width || padPx, h = r.height || padPx;
+    const at = (id, x, y) => ({pointerId: id, pointerType: "touch", clientX: r.left + x / PAD * w, clientY: r.top + y / PAD * h, preventDefault(){}});
+    const t0 = {...traceAt}, mid = [(500 - t0.x) / t0.s, (500 - t0.y) / t0.s];    // the photo's pixel under the pad's middle
+    padDown(at(2, 400, 500)); padDown(at(3, 600, 500));
+    padMove(at(2, 500, 400)); padMove(at(3, 500, 600));                              // a quarter turn, clockwise
+    padUp(at(2, 500, 400)); padUp(at(3, 500, 600));
+    const t = traceAt, c = Math.cos(t.r), sn = Math.sin(t.r);
+    const still = [t.x + t.s * (c * mid[0] - sn * mid[1]), t.y + t.s * (sn * mid[0] + c * mid[1])].map(Math.round);
+    const turned = +t.r.toFixed(3);
+    padDown(at(4, 400, 500)); padDown(at(5, 600, 500));
+    padMove(at(4, 400, 506)); padMove(at(5, 600, 494));                              // back a little, not quite straight
+    padUp(at(4, 400, 506)); padUp(at(5, 600, 494));
+    const back = +traceAt.r.toFixed(3);
+    return {turned, still, scale: +(traceAt.s / t0.s).toFixed(2), back}; })()`);
+  eq([twist.turned, twist.still, twist.scale], [+(Math.PI / 2).toFixed(3), [500, 500], 1],
+     "two fingers twist the photo about their middle, without changing its size");
+  ok(Math.abs(twist.back - (Math.PI / 2 - 0.06)) < .01, "a small twist turns it a little: " + twist.back);
+  await g.ev(`(() => { traceAt.r = .03; const r = pad.getBoundingClientRect();
+    const at = (id, x, y) => ({pointerId: id, pointerType: "touch", clientX: r.left + x / PAD * (r.width || padPx), clientY: r.top + y / PAD * (r.height || padPx), preventDefault(){}});
+    padDown(at(6, 400, 500)); padDown(at(7, 600, 500)); padUp(at(6, 400, 500)); padUp(at(7, 600, 500)); return true; })()`);
+  eq(await g.ev("traceAt.r"), 0, "let go nearly straight, it snaps straight");
+  await g.ev("closeCard()");
+}
+g.close();
+
 /* ---- zoom lock and rotation ---- */
 g = await boot(FILE);
 await checkZoomLock(g, DIR, {ok, eq});
