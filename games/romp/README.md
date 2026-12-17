@@ -290,6 +290,18 @@ screen. Design: the "Romp Comics" design doc.
   spots (a brain mood, `home`, with the odd short stroll). Tap for the next
   panel; Back; page buttons to jump; The end, Play again. *Try it* plays one
   panel. Tilt is off.
+- **What happens: the script.** Pick someone, then *Walk* (tap where to)
+  or *Say* (type the words, up to 80 letters). Each step joins a list beside
+  the panel and starts, as PowerPoint does it, *as the panel opens* (the
+  first), *after the one before*, *with the one before*, or *on a tap*; ↑
+  reorders, ✕ takes a step out. Walks show as numbered arrows on the floor.
+  Playing, a walk hops briskly to its spot (jumping over anyone in the way,
+  twice at most) and ends when it arrives or stops getting closer; a bubble
+  stays up 1.4 s plus a third of a second a word, its tail following the
+  speaker, and a bubble that would cover another moves above it. A tap while
+  the script is still going starts the next step (ending any bubble up), or
+  finishes the steps already going; once it's all done, a tap turns to the
+  next panel. *Shake it up* gives the panel a new seed and plays it.
 - **The same each time.** Each panel keeps a seed, and while it plays
   `Math.random` is a generator seeded from it, so a panel plays out the same
   way every time.
@@ -333,7 +345,8 @@ Sprites and colliders are rebuilt from strokes on load.
 
 `romp:comics:v1` holds the comics: `{v: 1, comics: [{id, name, made, pages:
 [{aspect, panels: [{x, y, w, h, seed, cast: [{doodle, x, y, size, facing}],
-beats: []}]}]}]}`. Page and panel positions are fractions; `doodle` is a book
+beats: [{who, do: "walk", to} | {who, do: "say", text}, when]}]}]}]}`; `who`
+is a cast member's place in the cast, `when` is open, tap, with or after. Page and panel positions are fractions; `doodle` is a book
 page's id. A doodle removed from the book leaves an empty place in its panels
 (the book's Remove names the comic first). Newer data: read-only.
 
