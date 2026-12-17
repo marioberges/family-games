@@ -1369,6 +1369,74 @@ if (await g.ev(`(() => { try{ return !!document.createElement("canvas").getConte
 }
 g.close();
 
+/* ---- Comics: play from a panel, Next, placing anywhere, no hearts, sets ---- */
+g = await boot(FILE);
+await g.ev("paused = true");
+await g.ev(`(() => { book = []; window.__bob = keepInBook(${J(D.stick)}, "Bob"); window.__ann = keepInBook(${J(D.ball)}, "Ann");
+  openComics(); newComic(); setLayout(3); for(let i = 0; i < 3; i++){ openScene(i); addCast(__bob); addCast(__ann); }
+  showCView("cPage"); return true; })()`);
+// a tap on the page chooses a panel; Play from here starts there; a tap on the chosen one opens it
+const tapPanel = i => g.ev(`(() => { const cv = document.getElementById("cPageCv"), r = cv.getBoundingClientRect(), R = cPageRect, p = cComic.pages[0].panels[${i}];
+  cv.dispatchEvent(new MouseEvent("click", {bubbles: true, clientX: r.left + R.x + (p.x + p.w / 2) * R.w, clientY: r.top + R.y + (p.y + p.h / 2) * R.h})); return true; })()`);
+await tapPanel(2);
+eq(await g.ev("[cPick, document.getElementById('cScene').hidden, !document.getElementById('cPickRow').hidden]"), [2, true, true],
+   "a tap on a panel chooses it (and doesn't open it)");
+await g.click("#cPlayHere");
+eq(await g.ev("[cPlay.i, scene.panel === cComic.pages[0].panels[2]]"), [2, true], "Play from here starts at the chosen panel");
+// Next always goes on, even with the script still going
+await g.ev(`(() => { stopPlay(); const p = cComic.pages[0].panels[0]; p.beats = [{who: 0, do: "say", text: "a long line that takes its time", when: "open"}]; startPlay(playList(cComic), 0, "page");
+  for(let i = 0; i < 60; i++) sceneTick(STEP); return true; })()`);
+await g.click("#cNext");
+eq(await g.ev("cPlay.i"), 1, "Next goes to the next panel at once, script or no script");
+await g.ev("cPlay.i = 2; showPlayPanel()");
+await g.click("#cNext");
+ok(await g.ev("!document.getElementById('cEnd').hidden"), "and after the last: The end");
+await g.ev("stopPlay()");
+await tapPanel(2); await tapPanel(2);
+ok(await g.ev("!document.getElementById('cScene').hidden && cPanelI === 2"), "a tap on the chosen panel opens it");
+// placing: someone let go up in the air stays there, and drops when the panel starts
+const air = await g.ev(`(() => { const p = curPanel(), cv = document.getElementById("cSceneCv"), r = cv.getBoundingClientRect(), R = cSceneRect, m = p.cast[0];
+  const cx = r.left + R.x + m.x * R.w, cy = r.top + R.y + m.y * R.h;
+  sceneDown({currentTarget: cv, pointerId: 3, clientX: cx, clientY: cy});
+  sceneMove({pointerId: 3, clientX: cx, clientY: r.top + R.y + .2 * R.h}); sceneUp({pointerId: 3});
+  const placed = m.y;
+  startPlay([[0, 2]], 0, "scene"); const c = scene.cast[0], y0 = toU(c.body.getPosition().y);
+  for(let i = 0; i < 60 * 3; i++) sceneTick(STEP);
+  const y1 = toU(c.body.getPosition().y); stopPlay();
+  return {placed: +placed.toFixed(2), startsUp: y0 < PANEL_H * .35, lands: y1 > PANEL_H * .6}; })()`);
+eq(air, {placed: .2, startsUp: true, lands: true}, "someone let go up in the air stays there, starts there and drops to the floor when it plays");
+// no hearts in a comic
+eq(await g.ev(`(() => { const p = curPanel(); p.cast[0].x = .45; p.cast[1].x = .55; p.cast[0].y = p.cast[1].y = .7;
+  startPlay([[0, 2]], 0, "scene"); let hearts = 0;
+  for(let i = 0; i < 60 * 12; i++){ sceneTick(STEP); for(const c of chars) if(c.heart > 0) hearts++; }
+  stopPlay(); return hearts; })()`), 0, "two side by side in a panel for 12 seconds: no hearts");
+// sets
+await g.click("#cSetBtn");
+eq(await g.ev("[...document.querySelectorAll('#cSetList .dname')].map(e => e.textContent)"), ["No set", "Hills", "A room", "The park", "+ Draw a set"],
+   "the set shelf: none, three built in, and draw your own");
+await g.ev(`[...document.querySelectorAll('#cSetList .dcard')][1].querySelector(".thumb").click()`);
+eq(await g.ev("[curPanel().set, document.getElementById('cSetSheet').hidden]"), ["stock:hills", true], "picking Hills puts it behind the panel");
+const onHill = await g.ev(`(() => { const p = curPanel(); p.cast.length = 1; p.beats = []; p.cast[0].x = .5; p.cast[0].y = .1;
+  startPlay([[0, 2]], 0, "scene"); for(let i = 0; i < 60 * 4; i++) sceneTick(STEP);
+  const c = scene.cast[0], y = toU(c.body.getPosition().y); stopPlay(); return Math.round(y); })()`);
+ok(onHill < 720 * .75, "the set's lines are solid: someone dropped over the hill stands on it, well above the floor (" + onHill + " of " + 720 + ")");
+await g.click("#cSetBtn");
+await g.ev(`document.querySelector('#cNewSet .thumb').click()`);
+eq(await g.ev("[cardOpen, document.getElementById('done').textContent]"), [true, "Use this set"], "+ Draw a set opens the drawing card");
+await g.ev(`(() => { strokes = ${J(D.worm)}; document.getElementById("nameIn").value = "Castle"; syncCard(); letItGo(); return true; })()`);
+const setSaved = await g.ev(`(() => { const d = JSON.parse(localStorage.getItem("romp:sets:v1")); return [d.v, d.sets.map(t => t.name), curPanel().set === d.sets[0].id, book.length]; })()`);
+eq(setSaved, [1, ["Castle"], true, 2], "a drawn set is kept on the set shelf (not in the book) and used in the panel");
+await g.click("#cSetBtn");
+await g.ev(`(() => { const rm = document.querySelector("#cSetList .remove"); rm.click(); rm.click(); return true; })()`);
+eq(await g.ev(`[sets.length, setById(curPanel().set), JSON.parse(localStorage.getItem("romp:sets:v1")).sets.length]`), [0, null, 0],
+   "removing a set: panels that used it just have none");
+await g.ev(`document.getElementById("cSetClose").click(); startPlay([[0, 2]], 0, "scene"); for(let i = 0; i < 30; i++) sceneTick(STEP); stopPlay()`);
+ok(true, "and they still play");
+g.close();
+g = await boot(FILE, {storage: {"romp:sets:v1": JSON.stringify({v: 7, sets: []})}});
+eq(await g.ev("setsReadOnly"), true, "sets saved by a newer build are left alone");
+g.close();
+
 /* ---- zoom lock and rotation ---- */
 g = await boot(FILE);
 await checkZoomLock(g, DIR, {ok, eq});

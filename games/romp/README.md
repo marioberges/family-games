@@ -279,10 +279,12 @@ panels, each panel a scene with a cast, played one panel at a time, full
 screen. Design: the "Romp Comics" design doc.
 
 - **A comic** is pages; a new page asks how many panels (1–4, laid out like
-  a comic page). Tap a panel to open it.
+  a comic page). Tap a panel to choose it (*▶ Play from here*, *✏️ Change
+  this panel*); tap it again to open it.
 - **A panel** gets its cast from the book (*+ From my book*) or a new drawing
   (*+ Draw someone*, which keeps it in the book too). Drag someone to move
-  them; let go and they land on the floor, as they will when it plays. *Flip*
+  them, anywhere, up in the air too: they start there and drop when the
+  panel plays. *Flip*
   mirrors the whole doodle (lines, fills, hinges, and which way it leans);
   *↺*/*↻* tilt it 15° at a time, so someone can lean, lie down or stand on
   their head; playing, it stands at that tilt (its self-righting aims there,
@@ -332,6 +334,19 @@ screen. Design: the "Romp Comics" design doc.
      to how tall it was drawn; words become *say* steps in reading order.
      An empty page is filled; otherwise the page is added. The photo itself
      is never kept.
+- **Sets.** *🏞 Set* puts a set behind a panel: built in (*Hills*, *A room*,
+  *The park*) or drawn on the drawing card (*+ Draw a set*; trace one with
+  Photo too). A set covers its panel with its bottom on the floor, and its
+  lines are solid (edges on the panel's ground, so everything treats them as
+  ground): characters stand on drawn hills, bump into drawn walls, jump onto
+  a drawn table. Fills are only colour. Sets are kept on their own shelf,
+  `romp:sets:v1` (`{v: 1, sets: [{id, name, strokes, made}]}`); a removed
+  set leaves its panels with none. With a set, someone new in a panel starts
+  up high and drops onto it.
+- **No hearts in a comic**: characters don't greet each other there; the
+  story says who likes whom.
+- **Next** on the play bar goes to the next panel at once; a tap on the
+  panel moves the script along first.
 - **The same each time.** Each panel keeps a seed, and while it plays
   `Math.random` is a generator seeded from it, so a panel plays out the same
   way every time.
