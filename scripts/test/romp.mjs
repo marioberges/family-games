@@ -1230,6 +1230,84 @@ if (await g.ev(`(() => { try{ return !!document.createElement("canvas").getConte
 }
 g.close();
 
+/* ---- Comics: a page from a photo (needs a canvas: browser rig only) ---- */
+g = await boot(FILE);
+await g.ev("paused = true");
+if (await g.ev(`(() => { try{ return !!document.createElement("canvas").getContext("2d"); }catch(e){ return false; } })()`)) {
+  // a made-up photo: a wooden table, a sheet lit unevenly, a wide panel over two side by side, three stick people
+  await g.ev(`(() => { const c = document.createElement("canvas"); c.width = 1000; c.height = 1400; const x = c.getContext("2d");
+    x.fillStyle = "#B0753E"; x.fillRect(0, 0, 1000, 1400);
+    const gr = x.createLinearGradient(60, 0, 940, 0); gr.addColorStop(0, "#9d9d98"); gr.addColorStop(1, "#efeee8");
+    x.fillStyle = gr; x.fillRect(60, 50, 880, 1300);
+    x.strokeStyle = "#2a2a2a"; x.lineWidth = 6;
+    x.strokeRect(100, 150, 800, 450); x.strokeRect(100, 650, 380, 600); x.strokeRect(520, 650, 380, 600);
+    const person = (px, py, s) => { x.lineWidth = 5; x.beginPath(); x.arc(px, py, 26 * s, 0, 7); x.moveTo(px, py + 26 * s); x.lineTo(px, py + 130 * s);
+      x.moveTo(px - 45 * s, py + 70 * s); x.lineTo(px + 45 * s, py + 70 * s); x.moveTo(px, py + 130 * s); x.lineTo(px - 35 * s, py + 210 * s);
+      x.moveTo(px, py + 130 * s); x.lineTo(px + 35 * s, py + 210 * s); x.stroke(); };
+    person(300, 330, 1); person(290, 880, 1.4); person(710, 980, 1);
+    x.lineWidth = 4; x.beginPath(); x.ellipse(560, 300, 110, 50, 0, 0, 7); x.stroke();      // a speech balloon
+    window.__photo = c; return true; })()`);
+  await g.ev(`(() => { book = []; window.__bob = keepInBook(${J(D.stick)}, "Bob"); window.__ann = keepInBook(${J(D.ball)}, "Ann");
+    openComics(); newComic(); startImport(__photo, 1000, 1400); return true; })()`);
+  ok(await g.ev("!document.getElementById('cImport').hidden && !document.getElementById('cImpKind').hidden"), "From a photo first asks what the photo holds");
+  await g.click("#cImpPage");
+  const read = await g.ev(`(() => { const [x, y, w, h] = imp.read.crop; return {crop: [x, y, w, h].map(Math.round), panels: imp.panels.map(p => [p.x, p.y, p.w, p.h].map(v => +v.toFixed(2)))}; })()`);
+  ok(Math.abs(read.crop[0] - 60) < 15 && Math.abs(read.crop[1] - 50) < 15 && Math.abs(read.crop[2] - 880) < 25 && Math.abs(read.crop[3] - 1300) < 25,
+     "the sheet is found on the table: " + J(read.crop));
+  const want = [[40, 100, 800, 450], [40, 600, 380, 600], [460, 600, 380, 600]].map(([x, y, w, h]) => [x / 880, y / 1300, w / 880, h / 1300]);
+  ok(read.panels.length === 3 && read.panels.every((p, i) => p.every((v, j) => Math.abs(v - want[i][j]) < .035)),
+     "the three panels are found, in reading order: " + J(read.panels));
+  await g.click("#cImpNext");
+  const spots = await g.ev("imp.spots.map(s => s.panel)");
+  ok(spots.filter(i => i === 0).length >= 1 && spots.includes(1) && spots.includes(2), "a spot for someone in each panel: " + J(spots));
+  // a box dragged round someone missed is a new spot; a tap picks the smallest spot under it
+  const n0 = spots.length;
+  await g.ev(`(() => { const r = document.getElementById("cImpCv").getBoundingClientRect(), R = impRect;
+    const at = (fx, fy) => ({pointerId: 7, clientX: r.left + R.x + fx * R.w, clientY: r.top + R.y + fy * R.h});
+    impDown(at(.12, .55)); impMove(at(.3, .75)); impUp(at(.3, .75)); return true; })()`);
+  eq(await g.ev(`[imp.spots.length, imp.sel === imp.spots.length - 1, imp.spots[imp.spots.length - 1].panel]`), [n0 + 1, true, 1], "a box dragged round someone makes a spot, in its panel");
+  // who's who: Bob from the book, the same Bob again, Ann, and words
+  const pick = await g.ev(`(() => { const s = i => imp.spots.findIndex(q => q.panel === i);
+    imp.sel = s(0); renderImport(); setSpot(imp.spots[s(0)], __bob);
+    imp.sel = s(1); renderImport();
+    const same = [...document.querySelectorAll("#cImpTools .tool")].map(b => b.textContent);
+    [...document.querySelectorAll("#cImpTools .tool")].find(b => b.textContent === "= Bob").click();
+    imp.sel = s(2); renderImport(); setSpot(imp.spots[s(2)], __ann);
+    const extra = imp.spots.length - 1; imp.sel = extra; renderImport();
+    [...document.querySelectorAll("#cImpTools .tool")].find(b => b.textContent === "💬 Words").click();
+    const who = [...document.querySelectorAll("#cImpWho .tool")].map(b => b.textContent);
+    document.getElementById("cImpText").value = "Hi  there"; document.getElementById("cImpSayOk").click();
+    return {same, who, kinds: imp.spots.map(q => q.kind)}; })()`);
+  ok(pick.same.includes("= Bob"), "once Bob is chosen, any other spot can be 'the same as Bob'");
+  eq(pick.who, ["Bob"], "words are said by someone already in that panel");
+  // Trace it: the drawing card, with that bit of the photo under the pad
+  await g.ev(`(() => { const r = document.getElementById("cImpCv").getBoundingClientRect(), R = impRect;
+    const at = (fx, fy) => ({pointerId: 8, clientX: r.left + R.x + fx * R.w, clientY: r.top + R.y + fy * R.h});
+    impDown(at(.6, .55)); impMove(at(.75, .7)); impUp(at(.75, .7));
+    traceSpot(imp.spots[imp.sel]); return true; })()`);
+  eq(await g.ev("[cardOpen, !!tracePic, photoMode, document.getElementById('done').textContent]"), [true, true, true, "Put it in"],
+     "Trace it opens the drawing card with that spot of the photo under the pad");
+  await g.ev(`(() => { strokes = ${J(D.mouse)}; document.getElementById("nameIn").value = "Mo"; syncCard(); letItGo(); return true; })()`);
+  eq(await g.ev("[cardOpen, tracePic, book.length, imp.spots.filter(q => q.kind === 'cast').length]"), [false, null, 3, 4],
+     "the traced doodle goes in the book and fills the spot; the photo is dropped");
+  await g.click("#cImpNext");
+  const made = await g.ev(`(() => { const pg = cComic.pages[cPageI]; return {pages: cComic.pages.length, aspect: +pg.aspect.toFixed(2),
+    cast: pg.panels.map(p => p.cast.map(m => bookEntry(m.doodle).name)), beats: pg.panels.map(p => p.beats),
+    sizes: pg.panels[1].cast.map(m => m.size), view: !document.getElementById("cPage").hidden, imp}; })()`);
+  eq([made.pages, made.aspect, made.view, made.imp], [1, .68, true, null], "Make the page: the comic's empty first page becomes the photo's page");
+  ok(made.cast[0][0] === "Bob" && made.cast[1].includes("Bob") && made.cast[2].includes("Ann") && made.cast.flat().includes("Mo"),
+     "everyone stands in the panel they were drawn in: " + J(made.cast));
+  eq(made.beats[1], [{who: made.cast[1].indexOf("Bob"), do: "say", text: "Hi there", when: "open"}], "the words become a step, said by Bob");
+  ok(made.sizes[made.cast[1].indexOf("Bob")] > 1, "someone drawn big on the page is big in the panel: " + J(made.sizes));
+  // one panel: the whole photo is one scene
+  await g.ev("startImport(__photo, 1000, 1400)");
+  await g.click("#cImpOne");
+  eq(await g.ev("[imp.step, imp.panels.length]"), ["spots", 1], "One panel: straight to who's who, with the photo as the panel");
+  await g.click("#cImpBack");
+  eq(await g.ev("[imp, !document.getElementById('cPage').hidden, cComic.pages.length]"), [null, true, 1], "Back leaves without changing the comic");
+}
+g.close();
+
 /* ---- zoom lock and rotation ---- */
 g = await boot(FILE);
 await checkZoomLock(g, DIR, {ok, eq});
