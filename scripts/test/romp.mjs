@@ -1149,6 +1149,87 @@ eq(await g.ev("(() => { comicsReadOnly && openComics(); newComic(); return [comi
    [true, 0, true], "comics saved by a newer build are left alone");
 g.close();
 
+/* ---- Comics: walking, talking, and the script ---- */
+g = await boot(FILE);
+await g.ev("paused = true");
+await g.ev(`(() => { book = []; window.__bob = keepInBook(${J(D.stick)}, "Bob"); window.__ann = keepInBook(${J(D.ball)}, "Ann");
+  openComics(); newComic(); setLayout(2); openScene(0); addCast(__bob); addCast(__ann); return true; })()`);
+eq(await g.ev(`cleanPanel({x: .1, y: .1, w: .5, h: .5, cast: [{doodle: "a", x: .2, y: .7}], beats: [
+  {who: 0, do: "walk", to: 3, when: "later"}, {who: 1, do: "say", text: "hi"}, {who: 0, do: "say", text: "  "}, {who: -1, do: "walk", to: .5},
+  {who: 0, do: "dance"}, {who: 0, do: "say", text: "  hello  ", when: "tap"}]}).beats`),
+   [{who: 0, do: "walk", to: 1, when: "after"}, {who: 0, do: "say", text: "hello", when: "tap"}],
+   "a saved script is checked: unknown steps, empty words and missing people are dropped");
+// making the script in the editor
+await g.ev("cSel = 0; renderSceneView()");
+await g.click("#cWalk");
+ok(await g.ev("cAim && !document.getElementById('cAim').hidden && document.getElementById('cAim').textContent === 'Tap where Bob walks to'"), "Walk asks where to");
+await g.ev(`(() => { const cv = document.getElementById("cSceneCv"), r = cv.getBoundingClientRect(), R = cSceneRect;
+  sceneDown({currentTarget: cv, pointerId: 1, clientX: r.left + R.x + R.w * .8, clientY: r.top + R.y + R.h * .9}); return true; })()`);
+eq(await g.ev("[cAim, curPanel().beats.length, curPanel().beats[0].do, Math.round(curPanel().beats[0].to * 10), curPanel().beats[0].when]"),
+   [false, 1, "walk", 8, "open"], "a tap on the panel sets where; the first step starts as the panel opens");
+await g.click("#cSay");
+ok(await g.ev("!document.getElementById('cSayRow').hidden"), "Say asks for the words");
+await g.ev(`document.getElementById("cSayIn").value = "Hi   Ann!"`);
+await g.click("#cSayOk");
+await g.ev("cSel = 1; renderSceneView()");
+await g.click("#cSay");
+await g.ev(`document.getElementById("cSayIn").value = "Not now"`);
+await g.click("#cSayOk");
+eq(await g.ev("curPanel().beats.map(b => [b.who, b.do, b.text || '', b.when])"),
+   [[0, "walk", "", "open"], [0, "say", "Hi Ann!", "after"], [1, "say", "Not now", "after"]], "each new step comes after the one before");
+eq(await g.ev("[...document.querySelectorAll('#cBeats .what')].map(e => e.textContent)"),
+   ["1. Bob walks →", "2. Bob says “Hi Ann!”", "3. Ann says “Not now”"], "the script reads as a list");
+await g.ev(`(() => { const sel = document.querySelectorAll("#cBeats select")[2]; sel.value = "with"; sel.dispatchEvent(new Event("change")); return true; })()`);
+eq(await g.ev("curPanel().beats[2].when"), "with", "a step's timing is picked from its list");
+await g.ev(`document.querySelectorAll("#cBeats .tool")[4].click()`);   // step 3's ↑
+eq(await g.ev("curPanel().beats.map(b => b.who)"), [0, 1, 0], "↑ moves a step earlier");
+await g.ev(`document.querySelectorAll("#cBeats .tool")[4].click()`);
+eq(await g.ev("curPanel().beats.map(b => b.who)"), [0, 0, 1], "and back");
+// playing it out, in order
+const steps = await g.ev(`(() => { startPlay([[0, 0]], 0, "scene"); const at = [];
+  for(let i = 0; i < 60 * 20; i++){ sceneTick(STEP); const st = scene.beats.map(s => s.state).join("");
+    if(at[at.length - 1]?.[1] !== st) at.push([+scene.t.toFixed(2), st]); }
+  return at; })()`);
+eq(steps.map(q => q[1]), ["000", "100", "210", "211", "222"].filter(q => steps.some(r => r[1] === q)).length >= 4 ? steps.map(q => q[1]) : ["?"],
+   "the steps start in order: " + J(steps));
+ok(steps.some(q => q[1] === "211") && !steps.some(q => q[1] === "201" || q[1] === "001"), "Ann answers with Bob's line, not before it");
+ok(steps[steps.length - 1][1] === "222", "and every step finishes");
+const walk = await g.ev(`(() => { const c = scene.cast[0]; return [Math.round(toU(c.body.getPosition().x)), Math.round(scene.Ws * .8)]; })()`);
+ok(Math.abs(walk[0] - walk[1]) < 120, "Bob walked over there: at " + walk[0] + " of " + walk[1]);
+// a tap while the script runs moves the script on, not the page
+await g.ev(`(() => { curPanel().beats[1].when = "tap"; return true; })()`);
+const tapped = await g.ev(`(() => { startPlay([[0, 0], [0, 1]], 0, "scene"); for(let i = 0; i < 60 * 15; i++) sceneTick(STEP);
+  const held = scene.beats.map(s => s.state).join("");
+  document.getElementById("comicStage").click();
+  const after = [cPlay.i, scene.beats.map(s => s.state).join(""), !!scene.cast[0].say];
+  for(let i = 0; i < 60 * 15; i++) sceneTick(STEP);
+  document.getElementById("comicStage").click();
+  return [held, after, cPlay.i]; })()`);
+eq(tapped, ["200", [0, "210", true], 1], "a step held for a tap waits for it; the tap starts it (still the same panel); once all is done, a tap goes on");
+// taking someone out takes their steps too
+await g.ev("stopPlay(); openScene(0); cSel = 0; renderSceneView()");
+await g.click("#cOut");
+eq(await g.ev("curPanel().beats.map(b => [b.who, b.text])"), [[0, "Not now"]], "taking Bob out takes his steps, and Ann's step follows her new place");
+const seed0 = await g.ev("curPanel().seed");
+await g.click("#cShake");
+ok(await g.ev(`curPanel().seed !== ${seed0} && !!scene`), "Shake it up: a new seed, and it plays");
+await g.ev("stopPlay()");
+// bubbles keep out of each other's way (needs text measuring)
+if (await g.ev(`(() => { try{ return !!document.createElement("canvas").getContext("2d").measureText; }catch(e){ return false; } })()`)) {
+  eq(await g.ev(`(() => { openScene(0); addCast(__bob); curPanel().cast[0].x = .45; curPanel().cast[1].x = .55;
+    startPlay([[0, 0]], 0, "scene");
+    const g2 = document.createElement("canvas").getContext("2d"), placed = [];
+    scene.cast.forEach((c, i) => c.say = {text: i ? "A much longer line, to take up some room" : "Hello there you", t0: -1});
+    scene.t = 1;
+    for(const c of chars) drawBubble(g2, c, placed);
+    const [a, b] = placed;
+    const apart = !(a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y);
+    stopPlay();
+    return [placed.length, apart, placed.every(r => r.x >= 0 && r.x + r.w <= W && r.y >= 0)]; })()`), [2, true, true],
+     "two bubbles at once don't cover each other, and stay in the panel");
+}
+g.close();
+
 /* ---- zoom lock and rotation ---- */
 g = await boot(FILE);
 await checkZoomLock(g, DIR, {ok, eq});

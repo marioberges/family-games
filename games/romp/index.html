@@ -183,6 +183,18 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
 #cEnd{position:absolute;inset:0;display:grid;place-items:center;background:rgba(11,30,45,.35)}
 #cEnd h2{margin:0 0 4px;text-align:center;font-size:30px}
 #book.picking .drow, #book.picking .remove{display:none}
+.cscene{flex:1;min-height:0;display:flex;gap:12px}
+.cscene .cbody{flex:1}
+.cscript{width:290px;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+.cscript ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.beat{background:#fff;border-radius:14px;padding:8px 10px;box-shadow:inset 0 0 0 2px rgba(11,30,45,.07);display:grid;
+  grid-template-columns:1fr auto auto;gap:4px 6px;align-items:center;font-size:15px}
+.beat .what{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.beat select{grid-column:1 / -1;font:inherit;font-size:14px;padding:6px;border-radius:10px;border:2px solid rgba(11,30,45,.12);background:#fff}
+.beat .tool{padding:5px 9px;font-size:14px}
+#cAim{position:absolute;left:0;right:0;top:12px;margin:0;text-align:center;font-weight:700;font-size:17px;pointer-events:none}
+#cSayRow .name{flex:1}
+@media (max-width:760px){ .cscene{flex-direction:column} .cscript{width:auto;max-height:34vh} }
 .palhead{font-weight:700;font-size:16px;margin:0 2px 10px;display:flex;align-items:center}
 .palhead .spacer{flex:1}
 .palgrid{display:grid;grid-template-columns:repeat(6, 44px);gap:10px;justify-content:center}
@@ -399,12 +411,19 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
   </div>
   <div class="cview" id="cScene" hidden>
     <div class="chead"><button class="tool" id="cSceneBack">‹ Page</button><b id="cSceneTitle"></b><span class="spacer"></span>
-      <button class="tool go" id="cTry">▶ Try it</button></div>
-    <div class="cbody" id="cSceneBody"><canvas id="cSceneCv" aria-label="The panel: drag someone to move them"></canvas></div>
+      <button class="tool" id="cShake">🎲 Shake it up</button><button class="tool go" id="cTry">▶ Try it</button></div>
+    <div class="cscene">
+      <div class="cbody" id="cSceneBody"><canvas id="cSceneCv" aria-label="The panel: drag someone to move them"></canvas>
+        <p id="cAim" hidden></p></div>
+      <div class="cscript"><b>What happens</b><ol id="cBeats"></ol><p class="csay" id="cNoBeats">Pick someone in the panel, then <b>Walk</b> or <b>Say</b>.</p></div>
+    </div>
+    <div class="crow" id="cSayRow" hidden><input id="cSayIn" class="name" maxlength="80" autocomplete="off" placeholder="What do they say?">
+      <button class="tool go" id="cSayOk">Add</button><button class="tool" id="cSayNo">Not now</button></div>
     <div class="crow" id="cTools">
       <button class="tool" id="cAdd">+ From my book</button><button class="tool" id="cDraw">+ Draw someone</button>
       <span class="spacer"></span>
-      <span class="crow" id="cSel" hidden><button class="tool" id="cFlip">Flip</button><button class="tool" id="cSmaller">Smaller</button>
+      <span class="crow" id="cSel" hidden><button class="tool go" id="cWalk">Walk</button><button class="tool go" id="cSay">Say</button>
+        <button class="tool" id="cFlip">Flip</button><button class="tool" id="cSmaller">Smaller</button>
         <button class="tool" id="cBigger">Bigger</button><button class="tool" id="cOut">Take out</button></span>
     </div>
   </div>
@@ -1597,7 +1616,7 @@ function think(c, dt){
   }
   else if(c.grounded && c.hopT <= 0){
     if(dir){
-      jump(c, mv.hop * rand(.8, 1.15), dir * mv.walk + va * .2);
+      jump(c, mv.hop * rand(.8, 1.15), dir * mv.walk * (c.mood.kind === "go" ? 1.5 : 1) + va * .2);   // walking somewhere on purpose: brisker
       c.hopT = rand(.22, .55) + (mv.style === "jumper" ? .2 : 0);
     } else {
       jump(c, mv.hop * .45, va * .5);   // a little bounce on the spot
@@ -4229,7 +4248,7 @@ function restore(d){
    ================================================================= */
 const COMICS_KEY = "romp:comics:v1";   // never changes; `v` inside does
 const COMICS_V = 1;
-const MAX_COMICS = 40, MAX_PAGES = 24, MAX_CAST = 6;
+const MAX_COMICS = 40, MAX_PAGES = 24, MAX_CAST = 6, MAX_BEATS = 12;
 const PANEL_H = 720;                   // every panel is this many world units tall (a doodle that fills the pad: 45%); its width follows its shape
 const PAGE_ASPECT = .75;               // a new page: upright, like paper
 const SIZES = [.5, .63, .8, 1, 1.25, 1.6, 2];
@@ -4253,9 +4272,22 @@ function cleanPanel(p){
   if(!p) return null;
   const [x, y, w, h] = [p.x, p.y, p.w, p.h].map(num01);
   if(x === null || y === null || !(w > .02) || !(h > .02)) return null;
-  return {...p, x, y, w, h, seed: (p.seed >>> 0) || newSeed(),
+  const q = {...p, x, y, w, h, seed: (p.seed >>> 0) || newSeed(),
     cast: (Array.isArray(p.cast) ? p.cast : []).map(cleanCast).filter(Boolean).slice(0, MAX_CAST),
-    beats: Array.isArray(p.beats) ? p.beats : []};
+    beats: (Array.isArray(p.beats) ? p.beats : []).map(cleanBeat).filter(Boolean).slice(0, MAX_BEATS)};
+  q.beats = q.beats.filter(b => b.who < q.cast.length);
+  return q;
+}
+/* A beat: one step of a panel's script. `who` is a cast member by its place
+   in the cast; it walks to `to` (a share of the panel's width) or says `text`.
+   `when`: open (as the panel opens), tap, with (the beat before), after (it). */
+const WHENS = ["open", "tap", "with", "after"];
+function cleanBeat(b){
+  if(!b || !Number.isInteger(b.who) || b.who < 0) return null;
+  const when = WHENS.includes(b.when) ? b.when : "after";
+  if(b.do === "walk" && Number.isFinite(b.to)) return {...b, to: clamp(b.to, 0, 1), when};
+  if(b.do === "say" && typeof b.text === "string" && b.text.trim()) return {...b, text: b.text.trim().slice(0, 80), when};
+  return null;
 }
 function cleanPage(pg){
   if(!pg) return null;
@@ -4355,6 +4387,8 @@ function enterScene(pg, panel){
     solids: [[[-50, PANEL_H], [Ws + 50, PANEL_H], [Ws + 50, PANEL_H + 200], [-50, PANEL_H + 200]],
              [[-50, -200], [Ws + 50, -200], [Ws + 50, 0], [-50, 0]]]};
   chars = []; particles = []; launches = []; clock = 0;
+  scene.cast = []; scene.t = 0;
+  scene.beats = panel.beats.map(b => ({b, state: 0, t: 0}));
   buildWorld("panel");
   star.visible = false; star.back = Infinity;
   for(const m of panel.cast){
@@ -4366,6 +4400,7 @@ function enterScene(pg, panel){
       const y = Math.min(m.y * PANEL_H, PANEL_H - c.traits.h / 2 - 4);
       c.nameT = 0; c.born = -1; c.cast = m;
       c.home = [x, y]; c.dir = m.facing;
+      scene.cast[panel.cast.indexOf(m)] = c;
       c.mood = {kind: "home", t: rand(.4, 1.4)};
       addBody(c, x, y, 0);
       chars.push(c);
@@ -4381,10 +4416,84 @@ function leaveScene(){
   scene = null;
   for(const b of document.querySelectorAll("[data-layout]")) b.setAttribute("aria-pressed", String(b.dataset.layout === layoutId));
 }
+/* The script: beats start in order, each when its `when` says; a walk is
+   done when it arrives, a bubble when it has been up long enough to read. */
+const sayFor = text => 1.4 + .32 * text.split(/\s+/).length;
+function sceneTick(dt){
+  tick(dt);
+  scene.t += dt;
+  const bs = scene.beats;
+  for(let i = 0; i < bs.length; i++){
+    const s = bs[i];
+    if(s.state) continue;
+    const prev = bs[i - 1], w = s.b.when;
+    const go = w === "tap" ? false
+      : w === "after" && prev ? prev.state === 2
+      : prev ? prev.state > 0
+      : scene.t > .6;               // the first beat: once the panel has settled in
+    if(!go) break;
+    startBeat(s);
+  }
+  for(const s of bs){
+    if(s.state !== 1) continue;
+    s.t += dt;
+    const c = scene.cast[s.b.who];
+    if(!c || !c.body){ s.state = 2; continue; }
+    if(s.b.do === "walk"){
+      // arrived; or someone's in the way and it has stopped getting closer
+      const d = Math.abs(c.home[0] - toU(c.body.getPosition().x));
+      if(d < s.best - 5){ s.best = d; s.stall = 0; s.leapt = 0; } else s.stall += dt;
+      // someone in the way: jump over them (twice at most), then give up there
+      if(s.stall > .7 && (s.leapt | 0) < 2 && c.grounded){
+        const dir = Math.sign(c.home[0] - toU(c.body.getPosition().x));
+        jump(c, Math.max(c.mv.big, c.mv.hop * 1.8), dir * 3.6);
+        c.hopT = .7; s.stall = 0; s.leapt = (s.leapt | 0) + 1;
+      }
+      if(d <= Math.max(25, c.traits.w * .35) || s.stall > 4 || s.t > 15) endBeat(s);
+    } else if(s.t >= sayFor(s.b.text)) endBeat(s);
+  }
+}
+function startBeat(s){
+  s.state = 1; s.t = 0;
+  const c = scene.cast[s.b.who];
+  if(!c || !c.body){ s.state = 2; return; }
+  if(s.b.do === "walk"){
+    c.home = [clamp(s.b.to * scene.Ws, c.traits.w / 2, scene.Ws - c.traits.w / 2), c.home[1]];
+    c.mood = {kind: "go", t: 1e9};
+    c.hopT = Math.min(c.hopT, .1); c.stuckT = 0;
+    s.best = Infinity; s.stall = 0;
+  } else c.say = {text: s.b.text, t0: scene.t, s};
+}
+function endBeat(s){
+  s.state = 2;
+  const c = scene.cast[s.b.who];
+  if(!c) return;
+  if(s.b.do === "walk"){ if(c.mood.kind === "go") c.mood = {kind: "home", t: rand(1, 2)}; }
+  else if(c.say && c.say.s === s) c.say.end = scene.t;
+}
+const scriptDone = () => !scene || scene.beats.every(s => s.state === 2);
+/* A tap while the script is still going: start the next beat now (one held
+   for a tap, or the next in line); with all of them started, finish them. */
+function scriptTap(){
+  if(scriptDone()) return false;
+  const next = scene.beats.find(s => !s.state);
+  if(next){
+    for(const s of scene.beats) if(s.state === 1 && s.b.do === "say") endBeat(s);
+    startBeat(next);
+    return true;
+  }
+  for(const s of scene.beats){
+    if(s.state !== 1) continue;
+    const c = scene.cast[s.b.who];
+    if(s.b.do === "walk" && c && c.body) placeChar(c, c.home[0], toU(c.body.getPosition().y) - 10, 0);
+    endBeat(s);
+  }
+  return true;
+}
 function sceneFrame(dt){
   scene.acc += dt;
   let n = 0;
-  while(!paused && scene.acc >= STEP && n < 4){ tick(STEP); scene.acc -= STEP; n++; }
+  while(!paused && scene.acc >= STEP && n < 4){ sceneTick(STEP); scene.acc -= STEP; n++; }
   if(n === 4 || paused) scene.acc = 0;
   drawStage();
 }
@@ -4416,8 +4525,50 @@ function drawStage(){
   g.beginPath(); g.rect(0, 0, scene.Ws, PANEL_H); g.clip();
   for(const c of chars) drawChar(g, c);
   drawParticles(g);
+  const placed = [];
+  for(const c of chars) drawBubble(g, c, placed);
   g.restore();
   g.lineWidth = 10; g.strokeStyle = "#0B1E2D"; g.strokeRect(0, 0, scene.Ws, PANEL_H);
+  g.restore();
+}
+/* A speech bubble over a character's head: in when its beat starts, out a
+   moment after it ends; its tail follows the character. */
+function drawBubble(g, c, placed = []){
+  const sy = c.say;
+  if(!sy || !c.body) return;
+  const t = scene.t, a = clamp((t - sy.t0) / .2, 0, 1) * (sy.end === undefined ? 1 : clamp(1 - (t - sy.end) / .3, 0, 1));
+  if(a <= 0){ if(sy.end !== undefined) c.say = null; return; }
+  const p = c.body.getPosition(), x = toU(p.x), top = toU(p.y) - c.traits.h / 2;
+  const font = 34, lineH = font * 1.2, maxW = Math.min(420, scene.Ws * .6);
+  g.save();
+  g.globalAlpha = a;
+  g.font = "600 " + font + "px " + fontFamily;
+  const lines = [];
+  for(const word of sy.text.split(/\s+/)){
+    const last = lines[lines.length - 1];
+    if(last && g.measureText(last + " " + word).width <= maxW) lines[lines.length - 1] = last + " " + word;
+    else lines.push(word);
+  }
+  const w = Math.max(...lines.map(l => g.measureText(l).width)) + 44, h = lines.length * lineH + 28;
+  const bx = clamp(x - w / 2, 12, scene.Ws - w - 12);
+  let by = Math.max(12, top - 46 - h);
+  // two talking at once: the later bubble goes above the one in its way
+  for(let k = 0; k < 4; k++){
+    const hit = placed.find(r => bx < r.x + r.w + 8 && bx + w + 8 > r.x && by < r.y + r.h + 8 && by + h + 8 > r.y);
+    if(!hit) break;
+    by = Math.max(12, hit.y - h - 14);
+    if(by === 12) break;
+  }
+  placed.push({x: bx, y: by, w, h});
+  const tx = clamp(x, bx + 26, bx + w - 26);
+  g.beginPath();
+  g.roundRect ? g.roundRect(bx, by, w, h, 26) : g.rect(bx, by, w, h);
+  g.moveTo(tx - 16, by + h - 2); g.lineTo(clamp(x, bx, bx + w), Math.max(by + h + 12, top - 10)); g.lineTo(tx + 16, by + h - 2);
+  g.fillStyle = "#fff"; g.fill();
+  g.lineWidth = 4; g.strokeStyle = "#0B1E2D"; g.lineJoin = "round"; g.stroke();
+  g.fillStyle = "#fff"; g.fillRect(tx - 13, by + h - 6, 26, 6);       // the tail joins the bubble without a seam
+  g.fillStyle = "#0B1E2D"; g.textAlign = "center"; g.textBaseline = "middle";
+  lines.forEach((l, i) => g.fillText(l, bx + w / 2, by + 14 + lineH * (i + .5)));
   g.restore();
 }
 /* A panel, still: white, its border, its cast standing where they were put. */
@@ -4575,7 +4726,7 @@ function panelAt(e, rect, pg){
   const fx = (e.clientX - r.left - rect.x) / rect.w, fy = (e.clientY - r.top - rect.y) / rect.h;
   return pg.panels.findIndex(p => fx >= p.x && fx <= p.x + p.w && fy >= p.y && fy <= p.y + p.h);
 }
-function openScene(i){ cPanelI = i; cSel = -1; showCView("cScene"); }
+function openScene(i){ cPanelI = i; cSel = -1; cAim = false; $("cSayRow").hidden = true; showCView("cScene"); }
 
 /* one panel: place, flip, size; drag someone to move them */
 let cSceneRect = null, cDrag = null;
@@ -4592,8 +4743,49 @@ function renderSceneView(){
     const m = p.cast[cSel];
     $("cSmaller").disabled = m.size <= SIZES[0];
     $("cBigger").disabled = m.size >= SIZES[SIZES.length - 1];
+    $("cWalk").disabled = $("cSay").disabled = p.beats.length >= MAX_BEATS || comicsReadOnly;
   }
+  if(cSel < 0){ cAim = false; $("cSayRow").hidden = true; }
+  const aimName = cSel >= 0 ? castName(p.cast[cSel]) : "";
+  $("cAim").hidden = !cAim;
+  $("cAim").textContent = "Tap where " + aimName + " walks to";
+  renderBeats();
   drawSceneView();
+}
+const castName = m => { const pg = m && bookEntry(m.doodle); return pg ? pg.name : "Someone"; };
+const WHEN_SAY = {open: "As the panel opens", tap: "On a tap", with: "With the one before", after: "After the one before"};
+function renderBeats(){
+  const p = curPanel(), ol = $("cBeats");
+  ol.textContent = "";
+  $("cNoBeats").hidden = p.beats.length > 0;
+  p.beats.forEach((b, i) => {
+    const li = document.createElement("li");
+    li.className = "beat";
+    const what = document.createElement("span");
+    what.className = "what";
+    what.textContent = (i + 1) + ". " + castName(p.cast[b.who]) + (b.do === "walk" ? " walks " + (b.to < p.cast[b.who].x ? "←" : "→") : " says “" + b.text + "”");
+    const up = document.createElement("button");
+    up.className = "tool"; up.textContent = "↑"; up.disabled = i === 0; up.setAttribute("aria-label", "Earlier");
+    const rm = document.createElement("button");
+    rm.className = "tool"; rm.textContent = "✕"; rm.setAttribute("aria-label", "Take this out");
+    const sel = document.createElement("select");
+    for(const w of i === 0 ? ["open", "tap"] : ["after", "with", "tap"]){
+      const o = document.createElement("option"); o.value = w; o.textContent = WHEN_SAY[w]; sel.appendChild(o);
+    }
+    sel.value = i === 0 ? (b.when === "tap" ? "tap" : "open") : (b.when === "open" ? "with" : b.when);
+    li.append(what, up, rm, sel);
+    ol.appendChild(li);
+    up.addEventListener("click", () => { p.beats.splice(i - 1, 0, p.beats.splice(i, 1)[0]); saveComics(); renderSceneView(); });
+    rm.addEventListener("click", () => { p.beats.splice(i, 1); saveComics(); renderSceneView(); });
+    sel.addEventListener("change", () => { b.when = sel.value; saveComics(); });
+  });
+}
+function addBeat(b){
+  const p = curPanel();
+  if(p.beats.length >= MAX_BEATS) return;
+  b.when = p.beats.length ? "after" : "open";
+  p.beats.push(b);
+  saveComics(); renderSceneView();
 }
 function drawSceneView(){
   const cv = $("cSceneCv"), g = cv.getContext && cv.getContext("2d");
@@ -4604,6 +4796,16 @@ function drawSceneView(){
   g.clearRect(0, 0, w, h);
   cSceneRect = fitRect(panelAspect(pg, p), w, h, 8);
   drawPanelStill(g, pg, p, cSceneRect.x, cSceneRect.y, cSceneRect.w, cSceneRect.h, cSel);
+  // where each walk goes: an arrow along the floor, numbered as in the script
+  const R = cSceneRect;
+  p.beats.forEach((b, i) => {
+    if(b.do !== "walk") return;
+    const m = p.cast[b.who], x0 = R.x + m.x * R.w, x1 = R.x + b.to * R.w, y = R.y + R.h - 14 - (i % 3) * 12, dir = Math.sign(x1 - x0) || 1;
+    g.strokeStyle = g.fillStyle = "#1B6CA8"; g.lineWidth = 3; g.setLineDash([8, 6]);
+    g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.setLineDash([]);
+    g.beginPath(); g.moveTo(x1, y); g.lineTo(x1 - dir * 12, y - 7); g.lineTo(x1 - dir * 12, y + 7); g.closePath(); g.fill();
+    g.font = "700 14px " + fontFamily; g.textAlign = "center"; g.fillText(String(i + 1), x1, y - 12);
+  });
   if(!p.cast.length){
     g.font = "600 20px " + fontFamily; g.textAlign = "center"; g.fillStyle = "rgba(11,30,45,.4)";
     g.fillText("Who's in this panel?", w / 2, h / 2);
@@ -4632,8 +4834,15 @@ function castAt(e){
   }
   return -1;
 }
+let cAim = false;
 function sceneDown(e){
   if(comicsReadOnly) return;
+  if(cAim && cSel >= 0 && cSceneRect){
+    const r = e.currentTarget.getBoundingClientRect();
+    cAim = false;
+    addBeat({who: cSel, do: "walk", to: clamp((e.clientX - r.left - cSceneRect.x) / cSceneRect.w, 0, 1)});
+    return;
+  }
   const i = castAt(e);
   cSel = i;
   if(i >= 0){
@@ -4692,6 +4901,7 @@ function showPlayPanel(){
 }
 function playNext(){
   if(!cPlay || !$("cEnd").hidden) return;
+  if(scriptTap()) return;          // the panel's script isn't finished: a tap moves it on first
   if(cPlay.i < cPlay.list.length - 1){ cPlay.i++; showPlayPanel(); }
   else $("cEnd").hidden = false;
 }
@@ -4755,6 +4965,22 @@ $("cDraw").addEventListener("click", () => {
   $("cardTitle").textContent = "Drawing someone for your comic";
   $("done").textContent = "Put it in";
 });
+$("cWalk").addEventListener("click", () => { if(cSel < 0) return; $("cSayRow").hidden = true; cAim = !cAim; renderSceneView(); });
+$("cSay").addEventListener("click", () => {
+  if(cSel < 0) return;
+  cAim = false; $("cSayRow").hidden = false; $("cSayIn").value = ""; renderSceneView();
+  try{ $("cSayIn").focus(); }catch(e){}
+});
+const sayIt = () => {
+  const text = $("cSayIn").value.replace(/\s+/g, " ").trim().slice(0, 80);
+  $("cSayRow").hidden = true;
+  try{ $("cSayIn").blur(); }catch(e){}
+  if(text && cSel >= 0) addBeat({who: cSel, do: "say", text});
+};
+$("cSayOk").addEventListener("click", sayIt);
+$("cSayIn").addEventListener("keydown", e => { if(e.key === "Enter") sayIt(); });
+$("cSayNo").addEventListener("click", () => { $("cSayRow").hidden = true; });
+$("cShake").addEventListener("click", () => { const p = curPanel(); p.seed = newSeed(); saveComics(); startPlay([[cPageI, cPanelI]], 0, "scene"); });
 $("cSceneCv").addEventListener("pointerdown", sceneDown);
 $("cSceneCv").addEventListener("pointermove", sceneMove);
 $("cSceneCv").addEventListener("pointerup", sceneUp);
@@ -4764,7 +4990,10 @@ $("cSmaller").addEventListener("click", () => changeSel(m => sizeStep(m, -1)));
 $("cBigger").addEventListener("click", () => changeSel(m => sizeStep(m, 1)));
 $("cOut").addEventListener("click", () => {
   if(cSel < 0) return;
-  curPanel().cast.splice(cSel, 1); cSel = -1; saveComics(); renderSceneView();
+  const p = curPanel(), out = cSel;
+  p.cast.splice(out, 1);
+  p.beats = p.beats.filter(b => b.who !== out).map(b => b.who > out ? {...b, who: b.who - 1} : b);
+  cSel = -1; saveComics(); renderSceneView();
 });
 $("comicStage").addEventListener("click", playNext);
 $("cPrev").addEventListener("click", playPrev);
