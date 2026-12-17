@@ -148,6 +148,41 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
 #photoBar .go{background:var(--gold)}
 #card.photo .padwrap{box-shadow:inset 0 0 0 3px #4FA9E0}
 #card.tinker #photoBtn, #card.sq #photoBtn{display:none}
+
+/* Comics: a shelf of comics, a page of panels, one panel's scene, and playback */
+#comics{position:absolute;inset:0;background:var(--paper);display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#comics[hidden], #comics [hidden]{display:none !important}
+.cview{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;padding:14px}
+.chead{display:flex;align-items:center;gap:10px}
+.chead h2{margin:0;font-size:26px}
+.chead .name{flex:1;min-width:0;max-width:420px}
+.chead #cSceneTitle{font-size:18px}
+.crow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.crow.center{justify-content:center}
+.spacer{flex:1}
+.tool.go{background:var(--gold)}
+.csay{margin:0;color:var(--soft);font-size:15px}
+.cbody{flex:1;min-height:0;position:relative}
+.cbody canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.cshelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;overflow-y:auto;padding:2px 2px 6px}
+.cshelf .thumb{aspect-ratio:3/4}
+.ctabs{display:flex;gap:6px;flex-wrap:wrap}
+.ctabs button{min-width:44px}
+#cLayouts{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+#cLayouts p{margin:0;font-size:20px;font-weight:700}
+#cLayoutBtns button{width:96px;height:124px;padding:8px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 2px rgba(11,30,45,.1)}
+#cLayoutBtns svg{width:100%;height:100%;fill:none;stroke:var(--ink);stroke-width:3}
+#cPlayView{position:absolute;inset:0;background:#18232C}
+#comicStage{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.cplaybar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;
+  padding:10px calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 12px)}
+.cplaybar .tool{background:rgba(255,255,255,.85)}
+#cDots button{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.25);color:#fff;font-weight:700}
+#cDots button[aria-current="true"]{background:#fff;color:var(--ink)}
+#cEnd{position:absolute;inset:0;display:grid;place-items:center;background:rgba(11,30,45,.35)}
+#cEnd h2{margin:0 0 4px;text-align:center;font-size:30px}
+#book.picking .drow, #book.picking .remove{display:none}
 .palhead{font-weight:700;font-size:16px;margin:0 2px 10px;display:flex;align-items:center}
 .palhead .spacer{flex:1}
 .palgrid{display:grid;grid-template-columns:repeat(6, 44px);gap:10px;justify-content:center}
@@ -338,6 +373,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
   <div class="spacer"></div>
   <button id="tiltBtn" class="pill" aria-label="Tilt" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><rect x="6.5" y="3.5" width="11" height="17" rx="2" transform="rotate(-18 12 12)"/><path d="M3 18.5c.6 1.4 1.6 2.4 3 3M21 5.5c-.6-1.4-1.6-2.4-3-3"/></svg><span>Tilt</span></button>
   <button id="sqBtn" class="pill" aria-label="Squiggle"><svg viewBox="0 0 24 24"><path d="M3 15c2-6 5-8 6-5s-3 7 0 8 4-9 7-9 1 6 3 6 2-3 2-3"/></svg><span>Squiggle</span></button>
+  <button id="comicsBtn" class="pill" aria-label="Comics"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 12h18M11 4v8M14 12v8"/></svg><span>Comics</span></button>
   <button id="bookBtn" class="pill" aria-label="My doodles"><svg viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7.5h6"/></svg><span>My doodles</span></button>
   <button id="clear">Clear</button>
 </div>
@@ -345,6 +381,41 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
 <p id="hint" class="gone"></p>
 
 <button id="drawBtn" aria-label="Draw a character"><svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.8L16 4.4a2 2 0 0 1 2.8 0l.8.8a2 2 0 0 1 0 2.8L8.8 18.8z"/><path d="M14.5 6l3.5 3.5"/></svg></button>
+
+<div id="comics" hidden>
+  <div class="cview" id="cShelf">
+    <div class="chead"><h2>Comics</h2><span class="sub" id="cSub"></span><span class="spacer"></span><button class="tool" id="cClose">Done</button></div>
+    <div class="cshelf" id="cList"></div>
+  </div>
+  <div class="cview" id="cPage" hidden>
+    <div class="chead"><button class="tool" id="cPageBack">‹ Comics</button>
+      <input id="cName" class="name" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Name your comic">
+      <button class="tool go" id="cPlay">▶ Play</button></div>
+    <div class="ctabs" id="cTabs"></div>
+    <div class="cbody" id="cPageBody"><canvas id="cPageCv" aria-label="The page: tap a panel to fill it"></canvas>
+      <div id="cLayouts" hidden><p>How many panels on this page?</p><div class="crow center" id="cLayoutBtns"></div></div></div>
+    <div class="crow"><p class="csay" id="cPageSay">Tap a panel to put someone in it.</p><span class="spacer"></span>
+      <button class="remove" id="cPageDel">Remove this page</button><button class="remove" id="cComicDel">Remove this comic</button></div>
+  </div>
+  <div class="cview" id="cScene" hidden>
+    <div class="chead"><button class="tool" id="cSceneBack">‹ Page</button><b id="cSceneTitle"></b><span class="spacer"></span>
+      <button class="tool go" id="cTry">▶ Try it</button></div>
+    <div class="cbody" id="cSceneBody"><canvas id="cSceneCv" aria-label="The panel: drag someone to move them"></canvas></div>
+    <div class="crow" id="cTools">
+      <button class="tool" id="cAdd">+ From my book</button><button class="tool" id="cDraw">+ Draw someone</button>
+      <span class="spacer"></span>
+      <span class="crow" id="cSel" hidden><button class="tool" id="cFlip">Flip</button><button class="tool" id="cSmaller">Smaller</button>
+        <button class="tool" id="cBigger">Bigger</button><button class="tool" id="cOut">Take out</button></span>
+    </div>
+  </div>
+  <div id="cPlayView" hidden>
+    <canvas id="comicStage" aria-label="The comic: tap for the next panel"></canvas>
+    <div class="cplaybar"><button class="tool" id="cPrev">‹ Back</button><div class="crow" id="cDots"></div><span class="spacer"></span>
+      <button class="tool" id="cStop" aria-label="Stop">✕</button></div>
+    <div id="cEnd" hidden><div class="panel small"><h2>The end</h2>
+      <div class="actions"><button class="btn ghost" id="cEndDone">Done</button><button class="btn go" id="cAgain">Play again</button></div></div></div>
+  </div>
+</div>
 
 <div id="card" hidden>
   <div class="sheet" role="dialog" aria-label="Draw a character">
@@ -386,7 +457,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
 
 <div id="book" class="overlay" hidden>
   <div class="panel" role="dialog" aria-label="My doodles">
-    <div class="panelhead"><h2>My doodles</h2><span class="sub" id="bookSub"></span><div class="spacer"></div>
+    <div class="panelhead"><h2 id="bookTitle">My doodles</h2><span class="sub" id="bookSub"></span><div class="spacer"></div>
       <button class="tool" id="bookClose">Done</button></div>
     <p class="empty" id="bookEmpty">Doodles you give a name to are kept here, ready to drop into any place.
       To keep one that's already romping about, press and hold it.</p>
@@ -473,7 +544,7 @@ const DATA_V = 5;              // v2: a character may point at its page in the b
 const BOOK_KEY = "romp:book:v1";  // the doodles a family keeps, apart from any one world
 const BOOK_V = 4;              // v2: drawings may hold fills; v3: `hinges` beside the lines (Tinker); v4: muscle hinges, springy ink
 const MAX_BOOK = 60;
-const W = 1600, H = 1000;
+let W = 1600, H = 1000;            // the world, in world units; a comic panel sets its own while it plays
 const PPM = 50;
 const PAD = 1000;
 const PAD_TO_WORLD = 0.32;
@@ -721,7 +792,7 @@ function polyPerimeter(poly){
 }
 
 /* Everything the game knows about a doodle comes out of here. */
-function analyse(strokes){
+function analyse(strokes, scale = 1){
   const b = strokeBounds(strokes);
   const margin = STICKER + CELL * 2;
   const gx = b.x0 - margin, gy = b.y0 - margin;
@@ -773,8 +844,8 @@ function analyse(strokes){
     hx0 = Math.min(hx0, p[0]); hx1 = Math.max(hx1, p[0]);
     hy0 = Math.min(hy0, p[1]); hy1 = Math.max(hy1, p[1]);
   }
-  const big = Math.max(hx1 - hx0, hy1 - hy0) * PAD_TO_WORLD;
-  const k = PAD_TO_WORLD * (big < MIN_SIZE ? MIN_SIZE / Math.max(1, big) : 1);   // pad units → world units
+  const big = Math.max(hx1 - hx0, hy1 - hy0) * PAD_TO_WORLD * scale;
+  const k = PAD_TO_WORLD * scale * (big < MIN_SIZE ? MIN_SIZE / Math.max(1, big) : 1);   // pad units → world units
 
   const per = polyPerimeter(hull);
   const traits = {
@@ -1082,7 +1153,7 @@ function movesFor(t){
    ================================================================= */
 
 function makeChar(strokes, opts = {}){
-  const shape = analyse(strokes);
+  const shape = analyse(strokes, opts.scale || 1);
   const hinges = cleanHinges(opts.hinges);
   const c = {
     id: opts.id || nextId++,
@@ -1408,6 +1479,12 @@ const normAngle = a => { a = (a + Math.PI) % (2 * Math.PI); if(a < 0) a += 2 * M
 
 function nextMood(c){
   const r = Math.random();
+  // in a comic panel: stay near your spot, with now and then a little stroll
+  if(c.home){
+    if(r < .55) c.mood = {kind: "home", t: rand(1.5, 3.5)};
+    else { c.dir = Math.random() < .5 ? -1 : 1; c.mood = {kind: "stroll", t: rand(.5, 1.2)}; }
+    return;
+  }
   const others = chars.filter(o => o !== c);
   if(r < .12) c.mood = {kind: "rest", t: rand(1, 2.4)};
   else if(r < .62 && star.visible) c.mood = {kind: "seek", t: rand(6, 12)};
@@ -1420,6 +1497,11 @@ function nextMood(c){
 
 function wantDir(c, pos){
   const md = c.mood;
+  if(c.home){
+    const d = c.home[0] - toU(pos.x), R = Math.max(25, c.traits.w * .35);
+    if(Math.abs(d) > R) return Math.sign(d);
+    return md.kind === "stroll" ? c.dir : 0;
+  }
   if(md.kind === "rest") return 0;
   if(md.kind === "seek"){
     const d = toU(along({x: toM(star.x) - pos.x, y: toM(star.y) - pos.y}));
@@ -1764,6 +1846,10 @@ function draw(){
   const order = chars.slice().sort((a, b) => (a.held ? 1 : 0) - (b.held ? 1 : 0));
   for(const c of order) drawChar(g, c);
 
+  drawParticles(g);
+  g.restore();
+}
+function drawParticles(g){
   for(const q of particles){
     const a = clamp(q.life / q.max, 0, 1);
     g.globalAlpha = a;
@@ -1771,7 +1857,6 @@ function draw(){
     else { g.beginPath(); g.arc(q.x, q.y, q.r * (1.4 - a * .4), 0, Math.PI * 2); g.fillStyle = q.color; g.fill(); }
   }
   g.globalAlpha = 1;
-  g.restore();
 }
 
 function drawChar(g, c){
@@ -2898,8 +2983,10 @@ function syncCard(){
 /* `edit` (optional): {strokes, name, bookId, charId} — change a kept doodle,
    or one that's in the world, starting from its drawing. */
 let editing = null;
+let cardFor = null;      // a doodle drawn for a comic: kept in the book and handed to it, never dropped in the world
 function openCard(edit){
   if(grab) letGo(null);
+  cardFor = null;
   editing = edit && edit.strokes ? edit : null;
   sqMode = false; sqBase = []; endMake();
   $("card").classList.remove("sq");
@@ -2931,7 +3018,7 @@ function openCard(edit){
 function closeCard(){
   if(sqMode){ sqCurrent.name = $("nameIn").value; saveSq(); }
   endMake();
-  cardOpen = false; curId = null; cur = null; curPen = false; editing = null; sqMode = false;
+  cardOpen = false; curId = null; cur = null; curPen = false; editing = null; sqMode = false; cardFor = null;
   showMore(false); setTinker(false);
   tracePic = null; setPhotoMode(false);       // the photo is only a guide: never kept
   try{ $("nameIn").blur(); }catch(e){}
@@ -2965,6 +3052,14 @@ function letItGo(){
   if(!strokes.length) return;
   if(sqMake) return passItOn();
   if(sqMode) return finishSquiggle();
+  if(cardFor){
+    const cb = cardFor, s = strokes, hs = cleanHinges(hinges), name = cleanName($("nameIn").value);
+    closeCard();
+    strokes = []; hinges = [];
+    const page = keepInBook(s, name, hs);
+    if(page) cb(page);
+    return;
+  }
   const s = strokes, hs = cleanHinges(hinges), name = cleanName($("nameIn").value), ed = editing;
   closeCard();
   strokes = []; hinges = [];
@@ -3241,17 +3336,22 @@ function drawThumb(cv, page, css){
 }
 
 let bookOpen = false;
-function openBook(){
+let bookPick = null;     // a comic asking for someone: a tap on a doodle hands it over
+function openBook(pick){
   if(grab) letGo(null);
   bookOpen = true;
+  bookPick = typeof pick === "function" ? pick : null;
+  $("book").classList.toggle("picking", !!bookPick);
+  $("bookTitle").textContent = bookPick ? "Who's in this panel?" : "My doodles";
   renderShelf();
   $("book").hidden = false;
   $("hint").classList.add("gone");
 }
 function closeBook(){
-  bookOpen = false;
+  bookOpen = false; bookPick = null;
+  $("book").classList.remove("picking");
   $("book").hidden = true;
-  showHint(chars.length ? "" : undefined);
+  if(!comicsOpen) showHint(chars.length ? "" : undefined);
 }
 function renderShelf(){
   const shelf = $("shelf");
@@ -3284,7 +3384,12 @@ function renderShelf(){
     shelf.appendChild(card);
     drawThumb(cv, page, 156);
 
-    const dropIn = () => { closeBook(); spawn(clone(page.strokes), {bookId: page.id, hinges: page.hinges}); };
+    const dropIn = () => {
+      const pick = bookPick;
+      closeBook();
+      if(pick) pick(page);
+      else spawn(clone(page.strokes), {bookId: page.id, hinges: page.hinges});
+    };
     thumb.addEventListener("click", dropIn);
     drop.addEventListener("click", dropIn);
     edit.addEventListener("click", () => {
@@ -3295,7 +3400,10 @@ function renderShelf(){
     rm.addEventListener("click", () => {
       if(Date.now() < armed){ removeFromBook(page.id); renderShelf(); return; }
       armed = Date.now() + 3000;
-      rm.textContent = "Tap again to remove"; rm.classList.add("armed");
+      // a doodle in a comic: say which, so nobody empties a panel by accident
+      const used = comicsUsing(page.id);
+      rm.textContent = used.length ? "In “" + used[0] + "”" + (used.length > 1 ? " and more" : "") + ". Tap again to remove" : "Tap again to remove";
+      rm.classList.add("armed");
       setTimeout(() => { if(Date.now() >= armed){ rm.textContent = "Remove from book"; rm.classList.remove("armed"); } }, 3100);
     });
   }
@@ -3306,7 +3414,7 @@ function removeFromBook(id){
   for(const c of chars) if(c.bookId === id) c.bookId = null;   // still in the world, just not kept
   saveBook(); dirty = true; save();
 }
-$("bookBtn").addEventListener("click", openBook);
+$("bookBtn").addEventListener("click", () => openBook());
 $("bookClose").addEventListener("click", closeBook);
 
 /* Press and hold a character: its own card. Keep it, name it, change it,
@@ -4068,7 +4176,7 @@ function snapshot(){
   };
 }
 function save(){
-  if(readOnly) return;
+  if(readOnly || scene) return;      // a comic panel is playing: Romp's world is set aside, untouched
   try{ localStorage.setItem(KEY, JSON.stringify(snapshot())); dirty = false; }catch(e){}
 }
 function load(){
@@ -4107,9 +4215,572 @@ function restore(d){
   }
 }
 
+/* =================================================================
+   Comics
+   A comic is pages of panels, and each panel is a scene: a cast of doodles
+   from the book, each with its spot, size and the way it faces. Playing shows
+   one panel at a time, full screen, as a small Romp world of its own: the
+   panel's bottom is the floor, its sides are walls, and the cast hop about
+   near where they were put. Only one panel is ever alive, so a playing panel
+   borrows Romp's own world machinery: Romp's world is set aside while it
+   plays, untouched and unsaved, and put back when it stops. Tilt is off.
+   Saved under its own key; a cast member points at a book page by id, so a
+   character drawn once can be in every panel.
+   ================================================================= */
+const COMICS_KEY = "romp:comics:v1";   // never changes; `v` inside does
+const COMICS_V = 1;
+const MAX_COMICS = 40, MAX_PAGES = 24, MAX_CAST = 6;
+const PANEL_H = 720;                   // every panel is this many world units tall (a doodle that fills the pad: 45%); its width follows its shape
+const PAGE_ASPECT = .75;               // a new page: upright, like paper
+const SIZES = [.5, .63, .8, 1, 1.25, 1.6, 2];
+const PANEL_LAYOUTS = {
+  1: [[.04, .04, .92, .92]],
+  2: [[.04, .04, .92, .45], [.04, .51, .92, .45]],
+  3: [[.04, .04, .92, .45], [.04, .51, .44, .45], [.52, .51, .44, .45]],
+  4: [[.04, .04, .44, .45], [.52, .04, .44, .45], [.04, .51, .44, .45], [.52, .51, .44, .45]]
+};
+let comics = [], comicsReadOnly = false;
+
+const num01 = v => Number.isFinite(v) ? clamp(v, 0, 1) : null;
+function cleanCast(m){
+  if(!m || typeof m.doodle !== "string") return null;
+  const x = num01(m.x), y = num01(m.y);
+  if(x === null || y === null) return null;
+  const size = Number.isFinite(m.size) ? clamp(m.size, SIZES[0], SIZES[SIZES.length - 1]) : 1;
+  return {...m, x, y, size, facing: m.facing === -1 ? -1 : 1};
+}
+function cleanPanel(p){
+  if(!p) return null;
+  const [x, y, w, h] = [p.x, p.y, p.w, p.h].map(num01);
+  if(x === null || y === null || !(w > .02) || !(h > .02)) return null;
+  return {...p, x, y, w, h, seed: (p.seed >>> 0) || newSeed(),
+    cast: (Array.isArray(p.cast) ? p.cast : []).map(cleanCast).filter(Boolean).slice(0, MAX_CAST),
+    beats: Array.isArray(p.beats) ? p.beats : []};
+}
+function cleanPage(pg){
+  if(!pg) return null;
+  return {...pg, aspect: Number.isFinite(pg.aspect) ? clamp(pg.aspect, .3, 3.5) : PAGE_ASPECT,
+    panels: (Array.isArray(pg.panels) ? pg.panels : []).map(cleanPanel).filter(Boolean)};
+}
+function cleanComic(c){
+  if(!c || typeof c.id !== "string") return null;
+  const pages = (Array.isArray(c.pages) ? c.pages : []).map(cleanPage).filter(Boolean).slice(0, MAX_PAGES);
+  return {...c, name: cleanName(c.name), made: Number.isFinite(c.made) ? c.made : Date.now(),
+    pages: pages.length ? pages : [cleanPage({})]};
+}
+function loadComics(){
+  let raw = null;
+  try{ raw = localStorage.getItem(COMICS_KEY); }catch(e){ return []; }
+  if(!raw) return [];
+  let d;
+  try{ d = JSON.parse(raw); }catch(e){ return []; }
+  if(!d || typeof d !== "object" || !Array.isArray(d.comics)) return [];
+  if((d.v | 0) > COMICS_V) comicsReadOnly = true;   // from a newer build: look, don't touch
+  return d.comics.map(cleanComic).filter(Boolean).slice(0, MAX_COMICS);
+}
+function saveComics(){
+  if(comicsReadOnly) return;
+  try{ localStorage.setItem(COMICS_KEY, JSON.stringify({v: COMICS_V, comics})); }catch(e){}
+}
+/* The names of the comics a book doodle is in (for the book's Remove). */
+function comicsUsing(id){
+  return comics.filter(c => c.pages.some(pg => pg.panels.some(p => p.cast.some(m => m.doodle === id)))).map(c => c.name || "a comic");
+}
+const panelAspect = (pg, p) => p.w * pg.aspect / p.h;     // width over height, on the page
+
+/* Facing the other way: the whole doodle mirrored, lines, fills and hinges. */
+function mirrorDoodle(strokes, hinges){
+  const ms = st => {
+    if(isFill(st)){
+      const f = [];
+      for(let q = 0; q < st.f.length; q += 3) f.push(st.f[q], FG - 1 - st.f[q + 2], FG - 1 - st.f[q + 1]);
+      return {...st, f};
+    }
+    return {...st, p: st.p.map((v, i) => i % 3 === 0 ? PAD - v : v)};
+  };
+  return {strokes: strokes.map(ms), hinges: (hinges || []).map(h => [PAD - h[0], ...h.slice(1)])};
+}
+function castDoodle(m){
+  const page = bookEntry(m.doodle);
+  if(!page) return null;
+  return m.facing < 0 ? mirrorDoodle(page.strokes, page.hinges) : {strokes: page.strokes, hinges: page.hinges || []};
+}
+/* A cast member's sticker at its size and facing, for the page and the editor. */
+const castLooks = new Map();
+function castLook(m){
+  const page = bookEntry(m.doodle);
+  if(!page) return null;
+  const key = [page.id, page.edited || page.made || 0, m.size, m.facing].join(":");
+  let v = castLooks.get(key);
+  if(v === undefined){
+    try{
+      const d = castDoodle(m), shape = analyse(d.strokes, m.size);
+      v = {shape, sprite: makeSprite({shape, strokes: d.strokes})};
+    }catch(e){ v = null; }
+    castLooks.set(key, v);
+  }
+  return v;
+}
+/* Where a cast member's middle is when it stands on the floor, as a share of the panel's height. */
+function restY(m){
+  const v = castLook(m);
+  if(!v) return .7;
+  const s = v.sprite, bottom = s ? s.y + s.h : (Math.max(...v.shape.hull.map(h => h[1])) + STICKER) * v.shape.k;
+  return clamp((PANEL_H - bottom) / PANEL_H, .05, .98);
+}
+
+/* ---- a panel, alive ---- */
+let scene = null;
+function seeded(seed){       // mulberry32: the same seed, the same scene
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function enterScene(pg, panel){
+  leaveScene();
+  if(grab) letGo(null);
+  const Ws = Math.round(PANEL_H * panelAspect(pg, panel));
+  scene = {pg, panel, Ws, acc: 0, aside: {world, ground, ceiling, chars, layoutId, star, particles, springAnim, launches,
+    W, H, clock, nextId, tiltOn, gx: GDIR.x, gy: GDIR.y, random: Math.random}};
+  W = Ws; H = PANEL_H;
+  tiltOn = false; GDIR.x = 0; GDIR.y = 1;
+  Math.random = seeded(panel.seed);
+  // a floor along the bottom, a lid along the top; buildWorld adds the walls
+  LAYOUTS.panel = {name: "", about: "", spawn: [Ws / 2, PANEL_H * .3], star: [-1e4, -1e4], springs: [],
+    solids: [[[-50, PANEL_H], [Ws + 50, PANEL_H], [Ws + 50, PANEL_H + 200], [-50, PANEL_H + 200]],
+             [[-50, -200], [Ws + 50, -200], [Ws + 50, 0], [-50, 0]]]};
+  chars = []; particles = []; launches = []; clock = 0;
+  buildWorld("panel");
+  star.visible = false; star.back = Infinity;
+  for(const m of panel.cast){
+    const d = castDoodle(m);
+    if(!d) continue;                     // its doodle left the book
+    try{
+      const c = makeChar(clone(d.strokes), {hinges: d.hinges, scale: m.size});
+      const x = clamp(m.x * Ws, c.traits.w / 2, Ws - c.traits.w / 2);
+      const y = Math.min(m.y * PANEL_H, PANEL_H - c.traits.h / 2 - 4);
+      c.nameT = 0; c.born = -1; c.cast = m;
+      c.home = [x, y]; c.dir = m.facing;
+      c.mood = {kind: "home", t: rand(.4, 1.4)};
+      addBody(c, x, y, 0);
+      chars.push(c);
+    }catch(e){ console.warn("Couldn't bring a character into the panel:", e); }
+  }
+}
+function leaveScene(){
+  if(!scene) return;
+  const a = scene.aside;
+  ({world, ground, ceiling, chars, layoutId, star, particles, springAnim, launches, W, H, clock, nextId, tiltOn} = a);
+  GDIR.x = a.gx; GDIR.y = a.gy; Math.random = a.random;
+  delete LAYOUTS.panel;
+  scene = null;
+  for(const b of document.querySelectorAll("[data-layout]")) b.setAttribute("aria-pressed", String(b.dataset.layout === layoutId));
+}
+function sceneFrame(dt){
+  scene.acc += dt;
+  let n = 0;
+  while(!paused && scene.acc >= STEP && n < 4){ tick(STEP); scene.acc -= STEP; n++; }
+  if(n === 4 || paused) scene.acc = 0;
+  drawStage();
+}
+
+/* ---- drawing panels: alive on the stage, or still on the page and in the editor ---- */
+function fitCanvas(cv){
+  const r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.round((r.width || 300) * d)), h = Math.max(1, Math.round((r.height || 300) * d));
+  if(cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+  return {w: r.width || 300, h: r.height || 300, d};
+}
+// a rectangle of shape `aspect` (w/h), as big as fits in w x h less a margin
+function fitRect(aspect, w, h, margin){
+  const aw = w - margin * 2, ah = h - margin * 2;
+  const s = Math.min(aw / aspect, ah);
+  return {x: (w - s * aspect) / 2, y: (h - s) / 2, w: s * aspect, h: s};
+}
+function drawStage(){
+  const cv = $("comicStage"), g = cv.getContext && cv.getContext("2d");
+  if(!g || !scene) return;
+  const {w, h, d} = fitCanvas(cv);
+  g.setTransform(d, 0, 0, d, 0, 0);
+  g.fillStyle = "#18232C"; g.fillRect(0, 0, w, h);
+  const r = fitRect(scene.Ws / PANEL_H, w, h - 60, 16), k = r.h / PANEL_H;
+  g.save();
+  g.translate(r.x, r.y); g.scale(k, k);
+  g.fillStyle = "#fff"; g.fillRect(0, 0, scene.Ws, PANEL_H);
+  g.save();
+  g.beginPath(); g.rect(0, 0, scene.Ws, PANEL_H); g.clip();
+  for(const c of chars) drawChar(g, c);
+  drawParticles(g);
+  g.restore();
+  g.lineWidth = 10; g.strokeStyle = "#0B1E2D"; g.strokeRect(0, 0, scene.Ws, PANEL_H);
+  g.restore();
+}
+/* A panel, still: white, its border, its cast standing where they were put. */
+function drawPanelStill(g, pg, p, x, y, w, h, sel){
+  g.save();
+  g.fillStyle = "#fff"; g.fillRect(x, y, w, h);
+  g.beginPath(); g.rect(x, y, w, h); g.clip();
+  const k = h / PANEL_H, Ws = PANEL_H * panelAspect(pg, p);
+  p.cast.forEach((m, i) => {
+    const v = castLook(m), cx = x + m.x * Ws * k, cy = y + m.y * PANEL_H * k;
+    if(v && v.sprite){
+      const s = v.sprite;
+      g.drawImage(s.img, cx + s.x * k, cy + s.y * k, s.w * k, s.h * k);
+    } else {
+      // its doodle is gone from the book: a dashed place for someone
+      g.setLineDash([6, 6]); g.lineWidth = 2; g.strokeStyle = "rgba(11,30,45,.4)";
+      g.strokeRect(cx - 60 * k * m.size, cy - 80 * k * m.size, 120 * k * m.size, 160 * k * m.size); g.setLineDash([]);
+    }
+    if(sel === i && v && v.sprite){
+      const s = v.sprite;
+      g.setLineDash([10, 7]); g.lineWidth = 3; g.strokeStyle = "#FFB612";
+      g.strokeRect(cx + s.x * k - 4, cy + s.y * k - 4, s.w * k + 8, s.h * k + 8); g.setLineDash([]);
+    }
+  });
+  g.restore();
+  g.lineWidth = Math.max(2, h / 140); g.strokeStyle = "#0B1E2D"; g.strokeRect(x, y, w, h);
+}
+function drawPage(g, pg, x, y, w, h){
+  g.save();
+  g.shadowColor = "rgba(11,30,45,.2)"; g.shadowBlur = 14; g.shadowOffsetY = 3;
+  g.fillStyle = "#fff"; g.fillRect(x, y, w, h);
+  g.restore();
+  for(const p of pg.panels) drawPanelStill(g, pg, p, x + p.x * w, y + p.y * h, p.w * w, p.h * h);
+}
+
+/* ---- the views ---- */
+let comicsOpen = false, cComic = null, cPageI = 0, cPanelI = 0, cSel = -1;
+let cPlay = null;              // {list: [[page, panel], ...], i, back: "page" | "scene" | "shelf"}
+const cViews = ["cShelf", "cPage", "cScene", "cPlayView"];
+function showCView(id){
+  for(const v of cViews) $(v).hidden = v !== id;
+  if(id === "cShelf") renderComicShelf();
+  if(id === "cPage") renderPageView();
+  if(id === "cScene") renderSceneView();
+}
+function openComics(){
+  if(grab) letGo(null);
+  comicsOpen = true;
+  $("comics").hidden = false;
+  $("hint").classList.add("gone");
+  showCView("cShelf");
+}
+function closeComics(){
+  stopPlay(false);
+  comicsOpen = false; cComic = null;
+  $("comics").hidden = true;
+  showHint(chars.length ? "" : undefined);
+}
+function newComic(){
+  if(comicsReadOnly || comics.length >= MAX_COMICS) return;
+  const c = {id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    name: "", made: Date.now(), pages: [{aspect: PAGE_ASPECT, panels: []}]};
+  comics.push(c); saveComics();
+  openComic(c);
+}
+function openComic(c){ cComic = c; cPageI = 0; showCView("cPage"); }
+function renderComicShelf(){
+  const list = $("cList");
+  list.textContent = "";
+  $("cSub").textContent = comics.length ? comics.length + (comics.length === 1 ? " comic" : " comics") : "";
+  if(!comicsReadOnly && comics.length < MAX_COMICS){
+    const add = document.createElement("button");
+    add.className = "dcard cnew"; add.id = "cNew";
+    add.innerHTML = '<span class="thumb" style="display:grid;place-items:center;font-size:54px;color:var(--soft)">+</span><span class="dname">New comic</span>';
+    add.addEventListener("click", newComic);
+    list.appendChild(add);
+  }
+  for(const c of comics.slice().reverse()){
+    const card = document.createElement("div");
+    card.className = "dcard"; card.dataset.id = c.id;
+    const th = document.createElement("button");
+    th.className = "thumb"; th.setAttribute("aria-label", "Open " + (c.name || "this comic"));
+    const cv = document.createElement("canvas");
+    th.appendChild(cv);
+    const nm = document.createElement("div");
+    nm.className = "dname"; nm.textContent = c.name || "My comic";
+    const row = document.createElement("div");
+    row.className = "drow";
+    const play = document.createElement("button");
+    play.className = "tool drop"; play.textContent = "▶ Play";
+    const open = document.createElement("button");
+    open.className = "tool"; open.textContent = "Open";
+    row.append(play, open);
+    card.append(th, nm, row);
+    list.appendChild(card);
+    th.addEventListener("click", () => openComic(c));
+    open.addEventListener("click", () => openComic(c));
+    play.addEventListener("click", () => { cComic = c; startPlay(playList(c), 0, "shelf"); });
+    const g = cv.getContext && cv.getContext("2d");
+    if(g){
+      const {w, h, d} = fitCanvas(cv);
+      g.setTransform(d, 0, 0, d, 0, 0);
+      const r = fitRect(c.pages[0].aspect, w, h, 8);
+      drawPage(g, c.pages[0], r.x, r.y, r.w, r.h);
+    }
+  }
+}
+
+/* the page: its panels as drawn; tap one to open it */
+let cPageRect = null;
+function renderPageView(){
+  const c = cComic, pg = c.pages[cPageI];
+  $("cName").value = c.name || "";
+  const tabs = $("cTabs");
+  tabs.textContent = "";
+  c.pages.forEach((p, i) => {
+    const b = document.createElement("button");
+    b.className = "tool"; b.textContent = "Page " + (i + 1);
+    b.setAttribute("aria-pressed", String(i === cPageI));
+    b.addEventListener("click", () => { cPageI = i; renderPageView(); });
+    tabs.appendChild(b);
+  });
+  if(c.pages.length < MAX_PAGES && !comicsReadOnly){
+    const add = document.createElement("button");
+    add.className = "tool"; add.id = "cAddPage"; add.textContent = "+ Page";
+    add.addEventListener("click", () => {
+      c.pages.push({aspect: PAGE_ASPECT, panels: []}); cPageI = c.pages.length - 1; saveComics(); renderPageView();
+    });
+    tabs.appendChild(add);
+  }
+  $("cLayouts").hidden = pg.panels.length > 0;
+  $("cPageSay").hidden = !pg.panels.length;
+  $("cPageDel").hidden = c.pages.length < 2;
+  $("cPlay").disabled = !c.pages.some(p => p.panels.length);
+  drawPageView();
+}
+function drawPageView(){
+  const cv = $("cPageCv"), g = cv.getContext && cv.getContext("2d");
+  cPageRect = null;
+  if(!g || !cComic) return;
+  const {w, h, d} = fitCanvas(cv), pg = cComic.pages[cPageI];
+  g.setTransform(d, 0, 0, d, 0, 0);
+  g.clearRect(0, 0, w, h);
+  if(!pg.panels.length) return;
+  cPageRect = fitRect(pg.aspect, w, h, 10);
+  drawPage(g, pg, cPageRect.x, cPageRect.y, cPageRect.w, cPageRect.h);
+}
+function setLayout(n){
+  const pg = cComic.pages[cPageI];
+  pg.panels = PANEL_LAYOUTS[n].map(([x, y, w, h]) => ({x, y, w, h, seed: newSeed(), cast: [], beats: []}));
+  saveComics(); renderPageView();
+}
+function panelAt(e, rect, pg){
+  const r = e.currentTarget.getBoundingClientRect();
+  const fx = (e.clientX - r.left - rect.x) / rect.w, fy = (e.clientY - r.top - rect.y) / rect.h;
+  return pg.panels.findIndex(p => fx >= p.x && fx <= p.x + p.w && fy >= p.y && fy <= p.y + p.h);
+}
+function openScene(i){ cPanelI = i; cSel = -1; showCView("cScene"); }
+
+/* one panel: place, flip, size; drag someone to move them */
+let cSceneRect = null, cDrag = null;
+const curPanel = () => cComic.pages[cPageI].panels[cPanelI];
+function renderSceneView(){
+  const pg = cComic.pages[cPageI], n = pg.panels.length;
+  $("cSceneTitle").textContent = "Page " + (cPageI + 1) + " · panel " + (cPanelI + 1) + " of " + n;
+  const p = curPanel();
+  if(cSel >= p.cast.length) cSel = -1;
+  $("cSel").hidden = cSel < 0;
+  $("cAdd").disabled = $("cDraw").disabled = p.cast.length >= MAX_CAST || comicsReadOnly;
+  $("cTry").disabled = !p.cast.some(m => bookEntry(m.doodle));
+  if(cSel >= 0){
+    const m = p.cast[cSel];
+    $("cSmaller").disabled = m.size <= SIZES[0];
+    $("cBigger").disabled = m.size >= SIZES[SIZES.length - 1];
+  }
+  drawSceneView();
+}
+function drawSceneView(){
+  const cv = $("cSceneCv"), g = cv.getContext && cv.getContext("2d");
+  cSceneRect = null;
+  if(!g || !cComic) return;
+  const {w, h, d} = fitCanvas(cv), pg = cComic.pages[cPageI], p = curPanel();
+  g.setTransform(d, 0, 0, d, 0, 0);
+  g.clearRect(0, 0, w, h);
+  cSceneRect = fitRect(panelAspect(pg, p), w, h, 8);
+  drawPanelStill(g, pg, p, cSceneRect.x, cSceneRect.y, cSceneRect.w, cSceneRect.h, cSel);
+  if(!p.cast.length){
+    g.font = "600 20px " + fontFamily; g.textAlign = "center"; g.fillStyle = "rgba(11,30,45,.4)";
+    g.fillText("Who's in this panel?", w / 2, h / 2);
+  }
+}
+function addCast(page){
+  const p = curPanel();
+  if(!page || p.cast.length >= MAX_CAST) return;
+  // the next one stands a little to the right of the last
+  const x = p.cast.length ? clamp(p.cast[p.cast.length - 1].x + .25, .12, .88) : .3;
+  const m = {doodle: page.id, x, y: .7, size: 1, facing: 1};
+  m.y = restY(m);
+  p.cast.push(m);
+  cSel = p.cast.length - 1;
+  saveComics(); renderSceneView();
+}
+function castAt(e){
+  const p = curPanel(), R = cSceneRect;
+  if(!R) return -1;
+  const r = e.currentTarget.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  const k = R.h / PANEL_H, Ws = PANEL_H * panelAspect(cComic.pages[cPageI], p);
+  for(let i = p.cast.length - 1; i >= 0; i--){
+    const m = p.cast[i], v = castLook(m), cx = R.x + m.x * Ws * k, cy = R.y + m.y * PANEL_H * k;
+    const s = v && v.sprite ? v.sprite : {x: -60 * m.size, y: -80 * m.size, w: 120 * m.size, h: 160 * m.size};
+    if(px >= cx + s.x * k && px <= cx + (s.x + s.w) * k && py >= cy + s.y * k && py <= cy + (s.y + s.h) * k) return i;
+  }
+  return -1;
+}
+function sceneDown(e){
+  if(comicsReadOnly) return;
+  const i = castAt(e);
+  cSel = i;
+  if(i >= 0){
+    const m = curPanel().cast[i];
+    cDrag = {id: e.pointerId, x0: e.clientX, y0: e.clientY, mx: m.x, my: m.y};
+    try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(err){}
+  }
+  renderSceneView();
+}
+function sceneMove(e){
+  if(!cDrag || e.pointerId !== cDrag.id || cSel < 0 || !cSceneRect) return;
+  const m = curPanel().cast[cSel];
+  m.x = clamp(cDrag.mx + (e.clientX - cDrag.x0) / cSceneRect.w, 0, 1);
+  m.y = clamp(cDrag.my + (e.clientY - cDrag.y0) / cSceneRect.h, 0, 1);
+  drawSceneView();
+}
+function sceneUp(e){
+  if(!cDrag || e.pointerId !== cDrag.id) return;
+  cDrag = null;
+  if(cSel >= 0){ const m = curPanel().cast[cSel]; m.y = restY(m); }    // let go: it lands on the floor, as it will when it plays
+  saveComics(); drawSceneView();
+}
+function changeSel(fn){
+  if(cSel < 0) return;
+  const m = curPanel().cast[cSel];
+  fn(m);
+  m.y = restY(m);
+  saveComics(); renderSceneView();
+}
+const sizeStep = (m, d) => { const i = SIZES.indexOf(m.size); m.size = SIZES[clamp((i < 0 ? 3 : i) + d, 0, SIZES.length - 1)]; };
+
+/* ---- playback: one panel at a time, full screen ---- */
+const playList = c => c.pages.flatMap((pg, a) => pg.panels.map((p, b) => [a, b]));
+function startPlay(list, i, back){
+  if(!list.length) return;
+  cPlay = {list, i, back};
+  showCView("cPlayView");
+  $("cEnd").hidden = true;
+  showPlayPanel();
+}
+function showPlayPanel(){
+  const [a, b] = cPlay.list[cPlay.i], pg = cComic.pages[a];
+  enterScene(pg, pg.panels[b]);
+  // page buttons: where you are, and a way to jump
+  const dots = $("cDots"), pages = [...new Set(cPlay.list.map(q => q[0]))];
+  dots.textContent = "";
+  if(pages.length > 1) for(const pi of pages){
+    const d = document.createElement("button");
+    d.textContent = pi + 1; d.setAttribute("aria-label", "Page " + (pi + 1));
+    d.setAttribute("aria-current", String(pi === a));
+    d.addEventListener("click", e => { e.stopPropagation(); cPlay.i = cPlay.list.findIndex(q => q[0] === pi); $("cEnd").hidden = true; showPlayPanel(); });
+    dots.appendChild(d);
+  }
+  $("cPrev").disabled = cPlay.i === 0;
+  drawStage();
+}
+function playNext(){
+  if(!cPlay || !$("cEnd").hidden) return;
+  if(cPlay.i < cPlay.list.length - 1){ cPlay.i++; showPlayPanel(); }
+  else $("cEnd").hidden = false;
+}
+function playPrev(){
+  if(!cPlay || cPlay.i === 0) return;
+  $("cEnd").hidden = true;
+  cPlay.i--; showPlayPanel();
+}
+function stopPlay(show = true){
+  leaveScene();
+  const back = cPlay && cPlay.back;
+  cPlay = null;
+  if(show && comicsOpen) showCView(back === "scene" ? "cScene" : back === "page" ? "cPage" : "cShelf");
+}
+
+/* ---- wiring ---- */
+$("comicsBtn").addEventListener("click", openComics);
+$("cClose").addEventListener("click", closeComics);
+$("cPageBack").addEventListener("click", () => { cComic = null; showCView("cShelf"); });
+$("cName").addEventListener("input", () => { if(cComic){ cComic.name = cleanName($("cName").value); saveComics(); } });
+$("cPlay").addEventListener("click", () => startPlay(playList(cComic), 0, "page"));
+for(const n of Object.keys(PANEL_LAYOUTS)){
+  const b = document.createElement("button");
+  b.dataset.panels = n; b.setAttribute("aria-label", n + (n === "1" ? " panel" : " panels"));
+  b.innerHTML = '<svg viewBox="0 0 75 100"><rect x="1.5" y="1.5" width="72" height="97" rx="3" stroke-width="2"/>' +
+    PANEL_LAYOUTS[n].map(([x, y, w, h]) => `<rect x="${x * 75 + 2}" y="${y * 100 + 2}" width="${w * 75 - 4}" height="${h * 100 - 4}"/>`).join("") + "</svg>";
+  b.addEventListener("click", () => setLayout(n));
+  $("cLayoutBtns").appendChild(b);
+}
+$("cPageCv").addEventListener("click", e => {
+  const pg = cComic && cComic.pages[cPageI];
+  if(!pg || !cPageRect) return;
+  const i = panelAt(e, cPageRect, pg);
+  if(i >= 0) openScene(i);
+});
+{
+  // remove a page or a whole comic: the button itself says "again"
+  const twice = (id, label, act) => {
+    let armed = 0;
+    $(id).addEventListener("click", () => {
+      if(Date.now() < armed){ armed = 0; $(id).textContent = label; $(id).classList.remove("armed"); act(); return; }
+      armed = Date.now() + 3000;
+      $(id).textContent = "Tap again to remove"; $(id).classList.add("armed");
+      setTimeout(() => { if(Date.now() >= armed){ $(id).textContent = label; $(id).classList.remove("armed"); } }, 3100);
+    });
+  };
+  twice("cPageDel", "Remove this page", () => {
+    if(!cComic || cComic.pages.length < 2) return;
+    cComic.pages.splice(cPageI, 1); cPageI = Math.min(cPageI, cComic.pages.length - 1); saveComics(); renderPageView();
+  });
+  twice("cComicDel", "Remove this comic", () => {
+    comics = comics.filter(c => c !== cComic); cComic = null; saveComics(); showCView("cShelf");
+  });
+}
+$("cSceneBack").addEventListener("click", () => showCView("cPage"));
+$("cTry").addEventListener("click", () => startPlay([[cPageI, cPanelI]], 0, "scene"));
+$("cAdd").addEventListener("click", () => openBook(addCast));
+$("cDraw").addEventListener("click", () => {
+  openCard();
+  cardFor = addCast;
+  $("cardTitle").textContent = "Drawing someone for your comic";
+  $("done").textContent = "Put it in";
+});
+$("cSceneCv").addEventListener("pointerdown", sceneDown);
+$("cSceneCv").addEventListener("pointermove", sceneMove);
+$("cSceneCv").addEventListener("pointerup", sceneUp);
+$("cSceneCv").addEventListener("pointercancel", sceneUp);
+$("cFlip").addEventListener("click", () => changeSel(m => { m.facing = -m.facing; }));
+$("cSmaller").addEventListener("click", () => changeSel(m => sizeStep(m, -1)));
+$("cBigger").addEventListener("click", () => changeSel(m => sizeStep(m, 1)));
+$("cOut").addEventListener("click", () => {
+  if(cSel < 0) return;
+  curPanel().cast.splice(cSel, 1); cSel = -1; saveComics(); renderSceneView();
+});
+$("comicStage").addEventListener("click", playNext);
+$("cPrev").addEventListener("click", playPrev);
+$("cStop").addEventListener("click", () => stopPlay());
+$("cEndDone").addEventListener("click", () => stopPlay());
+$("cAgain").addEventListener("click", () => { $("cEnd").hidden = true; cPlay.i = 0; showPlayPanel(); });
+window.addEventListener("resize", () => {
+  if(!comicsOpen) return;
+  if(!$("cPage").hidden) drawPageView();
+  if(!$("cScene").hidden) drawSceneView();
+});
+
 /* ---------------------------------------------------------------- run */
 
 book = loadBook();
+comics = loadComics();
 loadSq();
 loadPrefs(); syncLock(); syncTilt();
 restore(load());
@@ -4122,6 +4793,7 @@ let last = 0, acc = 0, sinceSave = 0;
 function frame(t){
   const dt = last ? Math.min(.05, (t - last) / 1000) : STEP;
   last = t;
+  if(scene){ sceneFrame(dt); requestAnimationFrame(frame); return; }
   acc += dt;
   let n = 0;
   while(!paused && acc >= STEP && n < 4){ tick(STEP); acc -= STEP; n++; }
@@ -4138,7 +4810,7 @@ function frame(t){
     letGo(null);
     openWho(c);
   }
-  if(updateReady && !cardOpen && !bookOpen && !whoChar && !sqOpen && !grab){ save(); updateReady = false; try{ location.reload(); }catch(e){} }
+  if(updateReady && !cardOpen && !bookOpen && !whoChar && !sqOpen && !grab && !comicsOpen){ save(); updateReady = false; try{ location.reload(); }catch(e){} }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

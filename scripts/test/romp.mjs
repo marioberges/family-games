@@ -1060,6 +1060,95 @@ if (await g.ev(`(() => { try{ return !!document.createElement("canvas").getConte
 }
 g.close();
 
+/* ---- Comics, made by hand ---- */
+const COMICS = "romp:comics:v1";
+g = await boot(FILE);
+await g.ev("paused = true");
+await g.ev(`(() => { book = []; window.__bob = keepInBook(${J(D.stick)}, "Bob"); window.__ann = keepInBook(${J(D.ball)}, "Ann"); return true; })()`);
+await g.click("#comicsBtn");
+ok(await g.ev("comicsOpen && !document.getElementById('comics').hidden && !document.getElementById('cShelf').hidden"), "Comics opens on its shelf");
+await g.click("#cNew");
+eq(await g.ev("[comics.length, !document.getElementById('cPage').hidden, !document.getElementById('cLayouts').hidden]"), [1, true, true],
+   "New comic: one empty page, asking how many panels");
+await g.click('[data-panels="3"]');
+eq(await g.ev("cComic.pages[0].panels.map(p => [p.x, p.y, p.w, p.h].every(v => v >= 0 && v <= 1) && p.seed > 0)"), [true, true, true],
+   "a three-panel page, each panel on the page with its own seed");
+await g.ev("openScene(0)");
+await g.click("#cAdd");
+ok(await g.ev("bookOpen && document.getElementById('book').classList.contains('picking')"), "+ From my book opens the book to pick from");
+await g.click('#shelf .dcard[data-id="' + await g.ev("__bob.id") + '"] .thumb');
+eq(await g.ev("[bookOpen, chars.length, curPanel().cast.length, curPanel().cast[0].doodle === __bob.id, cSel]"), [false, 0, 1, true, 0],
+   "picking Bob puts him in the panel (not in the world), chosen");
+await g.ev("addCast(__ann)");
+const two = await g.ev("curPanel().cast.map(m => [m.x, m.y, m.size, m.facing])");
+ok(two[1][0] > two[0][0], "the next one stands to the right of the last");
+await g.ev("cSel = 1"); await g.click("#cFlip"); await g.click("#cBigger");
+eq(await g.ev("[curPanel().cast[1].facing, curPanel().cast[1].size]"), [-1, 1.25], "Flip and Bigger change the chosen one");
+// Draw someone: the drawing card, kept in the book and put in the panel
+await g.click("#cDraw");
+eq(await g.ev("[cardOpen, document.getElementById('done').textContent]"), [true, "Put it in"], "+ Draw someone opens the drawing card");
+await g.ev(`(() => { strokes = ${J(D.mouse)}; syncCard(); letItGo(); })()`);
+eq(await g.ev("[cardOpen, book.length, chars.length, curPanel().cast.length, curPanel().cast[2].doodle === book[2].id]"), [false, 3, 0, 3, true],
+   "a doodle drawn for a comic goes in the book and the panel, and not into the world");
+const cSaved = await g.ev(`JSON.parse(localStorage.getItem("${COMICS}"))`);
+eq([cSaved.v, cSaved.comics.length, cSaved.comics[0].pages[0].panels[0].cast.length], [1, 1, 3], "the comic is saved under its own key, versioned");
+// mirroring: twice is no change; fills stay on the grid
+eq(await g.ev(`(() => { const f = {c: 2, f: [10, 3, 40, 11, 0, 249]}, s = ${J(D.stick)}.concat([f]), h = [[300, 400], [600, 500, 1]];
+  const a = mirrorDoodle(s, h), b = mirrorDoodle(a.strokes, a.hinges);
+  return [JSON.stringify(b.strokes) === JSON.stringify(s), JSON.stringify(b.hinges) === JSON.stringify(h), a.strokes[a.strokes.length - 1].f, a.hinges[1]]; })()`),
+   [true, true, [10, 209, 246, 11, 0, 249], [400, 500, 1]], "facing the other way mirrors lines, fills and hinges, and twice is no change");
+// the book's Remove names the comic first
+await g.ev(`document.getElementById("cName").value = "Bob's day"; document.getElementById("cName").dispatchEvent(new Event("input"))`);
+await g.ev("openBook()");
+await g.click('#shelf .dcard[data-id="' + await g.ev("__bob.id") + '"] .remove');
+eq(await g.ev(`document.querySelector('#shelf .dcard[data-id="' + __bob.id + '"] .remove').textContent`), "In “Bob's day”. Tap again to remove",
+   "removing a doodle that's in a comic names the comic first");
+await g.ev("closeBook()");
+
+/* a panel alive: Romp's world set aside and put back exactly */
+await g.ev(`(() => { closeComics(); goTo("gap"); spawn(${J(D.ball)}); spawn(${J(D.worm)}); for(let i = 0; i < 30; i++) tick(STEP); return true; })()`);
+await g.ev(`(() => { window.__w = world; window.__cs = chars.slice(); window.__rnd = Math.random;
+  localStorage.setItem("${KEY}", "untouched"); return [layoutId, W, H, chars.length]; })()`);
+await g.ev("openComics(); openComic(comics[0]); startPlay(playList(cComic), 0, 'page')");
+const inScene = await g.ev(`(() => { save(); return [layoutId, W === scene.Ws, H, chars.length, world !== __w, Math.random !== __rnd,
+  localStorage.getItem("${KEY}"), chars.map(c => c.home && true)]; })()`);
+eq(inScene, ["panel", true, 720, 3, true, true, "untouched", [true, true, true]],
+   "a playing panel is its own world with its cast at home, and Romp's world isn't saved over meanwhile");
+// idle: they stay near their spots and inside the panel; the same seed plays the same way
+const idle = `(() => { for(let i = 0; i < 60 * 8; i++) tick(STEP);
+  return chars.map(c => { const p = c.body.getPosition(), x = toU(p.x), y = toU(p.y);
+    return {near: Math.abs(x - c.home[0]) < Math.max(25, c.traits.w * .35) + 140, inside: x > 0 && x < W && y > 0 && y < H, x: Math.round(x), y: Math.round(y)}; }); })()`;
+const run1 = await g.ev(idle);
+eq(run1.map(r => r.near && r.inside), [true, true, true], "after 8 seconds everyone is still near their spot, inside the panel: " + J(run1.map(r => [r.x, r.y])));
+await g.ev("showPlayPanel()");
+const run2 = await g.ev(idle);
+eq(run2.map(r => [r.x, r.y]), run1.map(r => [r.x, r.y]), "played again, the panel plays out the same (its seed)");
+await g.click("#comicStage");
+eq(await g.ev("[cPlay.i, scene.panel === cComic.pages[0].panels[1]]"), [1, true], "a tap moves on to the next panel");
+await g.click("#cPrev");
+eq(await g.ev("cPlay.i"), 0, "Back goes to the one before");
+await g.ev("cPlay.i = cPlay.list.length - 1; showPlayPanel()");
+await g.click("#comicStage");
+ok(await g.ev("!document.getElementById('cEnd').hidden"), "after the last panel: The end");
+await g.click("#cEndDone");
+eq(await g.ev(`[scene, layoutId, W, H, world === __w, chars.length === __cs.length && chars.every((c, i) => c === __cs[i]), Math.random === __rnd, !document.getElementById("cPage").hidden]`),
+   [null, "gap", 1600, 1000, true, true, true, true], "stopping puts Romp's world back exactly as it was, and returns to the page");
+await g.ev("closeComics(); save()");
+ok(await g.ev(`localStorage.getItem("${KEY}") !== "untouched"`), "and Romp saves again once the comic stops");
+const kept = await g.ev(`localStorage.getItem("${COMICS}")`);
+g.close();
+
+g = await boot(FILE, {storage: {[COMICS]: kept, [BOOK_KEY]: JSON.stringify({v: 4, doodles: []})}});
+eq(await g.ev("[comics.length, comics[0].name, comics[0].pages[0].panels.length, comics[0].pages[0].panels[0].cast.length]"), [1, "Bob's day", 3, 3],
+   "a saved comic comes back after a restart");
+eq(await g.ev("(() => { openComics(); openComic(comics[0]); openScene(0); return document.getElementById('cTry').disabled; })()"), true,
+   "with its doodles gone from the book, a panel keeps their places but has no one to play");
+g.close();
+g = await boot(FILE, {storage: {[COMICS]: JSON.stringify({v: 99, comics: []})}});
+eq(await g.ev("(() => { comicsReadOnly && openComics(); newComic(); return [comicsReadOnly, comics.length, localStorage.getItem('" + COMICS + "').includes('99')]; })()"),
+   [true, 0, true], "comics saved by a newer build are left alone");
+g.close();
+
 /* ---- zoom lock and rotation ---- */
 g = await boot(FILE);
 await checkZoomLock(g, DIR, {ok, eq});
