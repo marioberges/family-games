@@ -136,6 +136,18 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
 #morePal{position:absolute;left:10px;right:10px;top:10px;background:var(--paper);border-radius:18px;padding:12px 14px 14px;
   box-shadow:0 10px 30px rgba(11,30,45,.28);z-index:2}
 #morePal[hidden]{display:none}
+/* a photo to trace over: Photo on the card, and a bar on the pad while it is moved into place */
+#photoBtn{display:flex;align-items:center;gap:6px}
+#photoBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#photoBar{position:absolute;left:8px;right:8px;top:8px;display:flex;align-items:center;gap:6px;
+  background:var(--paper);border-radius:16px;padding:6px 6px 6px 12px;box-shadow:0 6px 20px rgba(11,30,45,.18);
+  font-weight:600;font-size:14px;line-height:1.2}
+#photoBar .tool{padding:8px 11px;font-size:14px;white-space:nowrap;flex:none}
+#photoBar[hidden]{display:none}
+#photoBar .spacer{flex:1}
+#photoBar .go{background:var(--gold)}
+#card.photo .padwrap{box-shadow:inset 0 0 0 3px #4FA9E0}
+#card.tinker #photoBtn, #card.sq #photoBtn{display:none}
 .palhead{font-weight:700;font-size:16px;margin:0 2px 10px;display:flex;align-items:center}
 .palhead .spacer{flex:1}
 .palgrid{display:grid;grid-template-columns:repeat(6, 44px);gap:10px;justify-content:center}
@@ -259,6 +271,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
   .pill{padding:10px}
   #bar{gap:6px}
   #clear{padding:10px 12px}
+  #photoSay{display:none}
 }
 
 #fail{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:30px;font-size:20px}
@@ -347,6 +360,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
       <button class="sw more" id="moreBtn" aria-label="More colours" aria-pressed="false" aria-expanded="false"></button>
       <button class="tool" id="eraser" aria-pressed="false">Eraser</button>
       <button class="tool" id="fillBtn" aria-pressed="false">Fill</button>
+      <button class="tool" id="photoBtn" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3.5 8.5h3.5l2-3h6l2 3h3.5v11h-17z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>Photo</span></button>
       <div id="tinkerTools"><div class="seg tseg" role="group" aria-label="Tinker tools">
           <button data-tt="hinge" aria-pressed="true">Hinge</button><button data-tt="muscle" aria-pressed="false">Muscle</button><button data-tt="spring" aria-pressed="false">Springy ink</button></div>
         <button class="tool" id="wiggleBtn" disabled>Wiggle</button></div>
@@ -357,7 +371,11 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
     </div>
     <div class="padwrap"><canvas id="pad"></canvas><p id="padHint">Draw someone!<br>Pencil or finger.</p>
       <div id="morePal" hidden><div class="palhead">More colours<span class="spacer"></span><button class="tool" id="palClose">Done</button></div>
-        <div class="palgrid" id="palGrid"></div></div></div>
+        <div class="palgrid" id="palGrid"></div></div>
+      <div id="photoBar" hidden><span id="photoSay">Drag and pinch to fit.</span><span class="spacer"></span>
+        <button class="tool" id="photoNew">New photo</button><button class="tool" id="photoOff">No photo</button>
+        <button class="tool go" id="photoDone">Trace it!</button></div></div>
+    <input type="file" id="photoIn" accept="image/*" hidden>
     <div class="actions">
       <button class="btn ghost" id="cancel">Not now</button>
       <button class="btn ghost" id="sqNew">New squiggle</button>
@@ -2128,6 +2146,8 @@ canvas.addEventListener("pointercancel", letGo);
 const pad = $("pad");
 const pctx = pad.getContext && pad.getContext("2d");
 let cardOpen = false;
+let tracePic = null, traceAt = {x: 0, y: 0, s: 1}, photoMode = false;   // a photo to trace over (below)
+const photoPts = new Map();
 let strokes = [];
 let cur = null, curId = null, penSeen = false, colorIdx = 0, padPx = 600;
 
@@ -2195,6 +2215,7 @@ function pickColor(i){
   colorIdx = i;
   syncColors();
   setEraser(false);
+  setPhotoMode(false);
 }
 function syncColors(){
   for(const s of swatches.children) s.setAttribute("aria-pressed", String(s === swatches.children[colorIdx]));
@@ -2210,6 +2231,177 @@ function toPad(e){
   const w = r.width || padPx, h = r.height || padPx;
   return [clamp((e.clientX - r.left) / w * PAD, 0, PAD), clamp((e.clientY - r.top) / h * PAD, 0, PAD)];
 }
+/* ---- a photo to trace over ----
+   Photo puts a picture of a drawing on paper under the pad, faint, and you
+   draw over it with the usual pens and fills. Only the lines you draw are
+   kept: the photo lives while the card is open and is dropped when it closes.
+   Paper in a photo is never white, and the light falls across it unevenly, so
+   the picture is cleaned first: the paper's own brightness is measured in
+   blocks across the page, and only what is darker or more colourful than the
+   paper around it stays; the paper goes clear. Then the pad zooms onto the
+   ink, so a small drawing on a big page fills the pad. Drag and pinch to fix. */
+const PHOTO_MAX = 1600;              // longest side kept, in pixels
+const PHOTO_FAINT = .45, PHOTO_MOVING = .8;
+const PHOTO_FILL = .8;               // the ink's box fills this much of the pad
+
+/* RGBA pixels in, a per-pixel ink amount (0..255) out, with the box round the
+   ink, [x0, y0, x1, y1] in pixels, or null for a page with nothing on it. */
+function inkOfPhoto(d, W, H){
+  const B = Math.max(12, Math.round(Math.max(W, H) / 40));
+  const bw = Math.ceil(W / B), bh = Math.ceil(H / B);
+  let blk = new Float32Array(bw * bh);
+  // the paper in each block: its brightest grey pixels (a bright crayon isn't paper)
+  for(let by = 0; by < bh; by++) for(let bx = 0; bx < bw; bx++){
+    let m = 0;
+    for(let y = by * B, ye = Math.min(H, y + B); y < ye; y += 2) for(let x = bx * B, xe = Math.min(W, x + B); x < xe; x += 2){
+      const i = (y * W + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2];
+      if(Math.max(r, g, b) - Math.min(r, g, b) > 40) continue;
+      const L = .299 * r + .587 * g + .114 * b;
+      if(L > m) m = L;
+    }
+    blk[by * bw + bx] = m;
+  }
+  // a block covered in ink has no paper in it: borrow its neighbours', then smooth
+  const pass = (fn, r) => {
+    const out = new Float32Array(bw * bh);
+    for(let by = 0; by < bh; by++) for(let bx = 0; bx < bw; bx++){
+      let a = 0, n = 0;
+      for(let y = Math.max(0, by - r); y <= Math.min(bh - 1, by + r); y++)
+        for(let x = Math.max(0, bx - r); x <= Math.min(bw - 1, bx + r); x++){
+          const v = blk[y * bw + x];
+          if(fn === "max"){ if(v > a) a = v; } else { a += v; n++; }
+        }
+      out[by * bw + bx] = fn === "max" ? a : a / n;
+    }
+    blk = out;
+  };
+  pass("max", 2); pass("mean", 1);
+  const paper = (x, y) => {     // between block centres
+    const fx = clamp(x / B - .5, 0, bw - 1), fy = clamp(y / B - .5, 0, bh - 1);
+    const x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(bw - 1, x0 + 1), y1 = Math.min(bh - 1, y0 + 1);
+    const tx = fx - x0, ty = fy - y0;
+    const top = blk[y0 * bw + x0] * (1 - tx) + blk[y0 * bw + x1] * tx;
+    const bot = blk[y1 * bw + x0] * (1 - tx) + blk[y1 * bw + x1] * tx;
+    return top * (1 - ty) + bot * ty;
+  };
+  const ink = new Uint8ClampedArray(W * H);
+  const cols = new Uint32Array(W), rows = new Uint32Array(H);
+  const mx = Math.round(W * .02), my = Math.round(H * .02);   // the photo's edges: shadows, the table
+  let total = 0;
+  for(let y = 0; y < H; y++){
+    for(let x = 0; x < W; x++){
+      const i = (y * W + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2];
+      const L = .299 * r + .587 * g + .114 * b, P = Math.max(paper(x, y), 40);
+      const dark = (P - L) / P, chroma = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
+      const k = Math.max(dark * 1.4, chroma * 1.2 - .12);
+      const t = clamp((k - .1) / .22, 0, 1), a = t * t * (3 - 2 * t);
+      ink[y * W + x] = Math.round(a * 255);
+      if(a > .5 && x >= mx && x < W - mx && y >= my && y < H - my){ cols[x]++; rows[y]++; total++; }
+    }
+  }
+  if(total < W * H * .0005) return {ink, box: null};
+  // the box holds all but a sliver of the ink, so a stray speck doesn't stretch it
+  const ends = (c, n) => {
+    const cut = total * .004;
+    let a = 0, s = 0; while(a < n - 1 && s + c[a] <= cut) s += c[a++];
+    let b = n - 1; s = 0; while(b > a && s + c[b] <= cut) s += c[b--];
+    return [a, b + 1];
+  };
+  const [x0, x1] = ends(cols, W), [y0, y1] = ends(rows, H);
+  return {ink, box: [x0, y0, x1, y1]};
+}
+
+/* Any picture (an <img>, a canvas) in: the cleaned picture on a canvas, fitted
+   so its ink fills the pad. False if there's no canvas to do it with. */
+function setPhoto(src, w, h){
+  if(!cardOpen || !(w > 0 && h > 0)) return false;
+  const k = Math.min(1, PHOTO_MAX / Math.max(w, h));
+  const W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
+  let cv, g, im;
+  try{
+    cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    g = cv.getContext("2d");
+    if(!g) return false;
+    g.drawImage(src, 0, 0, W, H);
+    im = g.getImageData(0, 0, W, H);
+  }catch(e){ return false; }
+  const {ink, box} = inkOfPhoto(im.data, W, H);
+  const d = im.data;
+  for(let i = 0; i < ink.length; i++) d[i * 4 + 3] = ink[i];
+  g.putImageData(im, 0, 0);
+  tracePic = cv;
+  const [x0, y0, x1, y1] = box || [0, 0, W, H];
+  const s = PHOTO_FILL * PAD / Math.max(x1 - x0, y1 - y0, 1);
+  traceAt = {x: PAD / 2 - (x0 + x1) / 2 * s, y: PAD / 2 - (y0 + y1) / 2 * s, s};
+  setEraser(false); setFill(false); showMore(false);
+  setPhotoMode(true);
+  $("photoSay").textContent = box ? "Drag and pinch to fit." : "No drawing found. Drag and pinch to fit.";
+  redrawPad(); syncCard();
+  return true;
+}
+function setPhotoMode(on){
+  photoMode = !!(on && tracePic && cardOpen);
+  photoPts.clear();
+  $("photoBar").hidden = !photoMode;
+  $("card").classList.toggle("photo", photoMode);
+  $("photoBtn").setAttribute("aria-pressed", String(!!tracePic));
+  if(!photoMode) $("photoSay").textContent = "Drag and pinch to fit.";
+  if(pctx && cardOpen) redrawPad();
+}
+function pickPhoto(){
+  const inp = $("photoIn");
+  try{ inp.value = ""; inp.click(); }catch(e){}
+}
+function loadPhoto(file){
+  if(!file) return;
+  let url;
+  try{ url = URL.createObjectURL(file); }catch(e){ return; }
+  const img = new Image();
+  img.onload = () => {
+    const done = setPhoto(img, img.naturalWidth, img.naturalHeight);
+    URL.revokeObjectURL(url);
+    if(!done && cardOpen) nudge($("photoBtn"));
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); if(cardOpen) nudge($("photoBtn")); };
+  img.src = url;
+}
+function nudge(b){ b.classList.remove("nudge"); void b.offsetWidth; b.classList.add("nudge"); }
+$("photoBtn").addEventListener("animationend", () => $("photoBtn").classList.remove("nudge"));
+$("photoIn").addEventListener("change", e => loadPhoto(e.target.files && e.target.files[0]));
+$("photoBtn").addEventListener("click", () => tracePic ? setPhotoMode(!photoMode) : pickPhoto());
+$("photoNew").addEventListener("click", pickPhoto);
+$("photoOff").addEventListener("click", () => { tracePic = null; setPhotoMode(false); syncCard(); });
+$("photoDone").addEventListener("click", () => setPhotoMode(false));
+
+/* moving the photo: one finger drags it, two pinch it, about their middle */
+function padXY(e){
+  const r = pad.getBoundingClientRect();
+  const w = r.width || padPx, h = r.height || padPx;
+  return [(e.clientX - r.left) / w * PAD, (e.clientY - r.top) / h * PAD];
+}
+function photoDown(e){
+  if(e.preventDefault) e.preventDefault();
+  if(photoPts.size >= 2) return;
+  try{ pad.setPointerCapture(e.pointerId); }catch(err){}
+  photoPts.set(e.pointerId, padXY(e));
+}
+function photoMove(e){
+  if(!photoPts.has(e.pointerId) || !tracePic) return;
+  const [a0, b0] = [...photoPts.values()];
+  photoPts.set(e.pointerId, padXY(e));
+  const [a1, b1] = [...photoPts.values()];
+  const t = traceAt;
+  if(!b0){ t.x += a1[0] - a0[0]; t.y += a1[1] - a0[1]; }
+  else {
+    const m0 = [(a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2], m1 = [(a1[0] + b1[0]) / 2, (a1[1] + b1[1]) / 2];
+    const big = Math.max(tracePic.width, tracePic.height);
+    const s = clamp(t.s * Math.hypot(b1[0] - a1[0], b1[1] - a1[1]) / Math.max(Math.hypot(b0[0] - a0[0], b0[1] - a0[1]), 1),
+                    PAD * .15 / big, PAD * 12 / big);
+    t.x = m1[0] - (m0[0] - t.x) * s / t.s; t.y = m1[1] - (m0[1] - t.y) * s / t.s; t.s = s;
+  }
+  redrawPad();
+}
+
 function widthFor(e){
   if(e.pointerType === "pen"){
     const pr = e.pressure > 0 ? e.pressure : .5;
@@ -2236,7 +2428,7 @@ function stepBack(){
 let erasing = false, eraseMark = null, erasedAny = false;
 function setEraser(on){
   erasing = !!on;
-  if(erasing) setFill(false);
+  if(erasing){ setFill(false); setPhotoMode(false); }
   $("eraser").setAttribute("aria-pressed", String(erasing));
 }
 $("eraser").addEventListener("click", () => setEraser(!erasing));
@@ -2248,6 +2440,7 @@ $("eraser").addEventListener("click", () => setEraser(!erasing));
 let filling = false;
 function setFill(on){
   filling = !!on;
+  if(filling) setPhotoMode(false);
   if(filling && erasing){ erasing = false; $("eraser").setAttribute("aria-pressed", "false"); }
   $("fillBtn").setAttribute("aria-pressed", String(filling));
 }
@@ -2445,6 +2638,7 @@ $("penLock").addEventListener("animationend", () => $("penLock").classList.remov
 let curPen = false;          // is the line being drawn the Pencil's?
 function padDown(e){
   if(!cardOpen) return;
+  if(photoMode){ photoDown(e); return; }
   if(moreOpen){ showMore(false); return; }      // a tap off the palette just closes it
   const pen = e.pointerType === "pen";
   if(pen){
@@ -2496,6 +2690,7 @@ function padDown(e){
   syncCard();
 }
 function padMove(e){
+  if(photoMode){ photoMove(e); return; }
   if(e.pointerId !== curId) return;
   const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
   const list = evs && evs.length ? evs : [e];
@@ -2515,6 +2710,7 @@ function padMove(e){
   }
 }
 function padUp(e){
+  if(photoPts.has(e.pointerId)){ photoPts.delete(e.pointerId); return; }
   if(e.pointerId !== curId) return;
   if(erasing){
     if(!erasedAny) history.pop();      // a swipe that rubbed out nothing isn't a step
@@ -2606,6 +2802,11 @@ function redrawPad(){
   pctx.setTransform(1, 0, 0, 1, 0, 0);
   pctx.clearRect(0, 0, pad.width, pad.height);
   pctx.setTransform(f, 0, 0, f, 0, 0);
+  if(tracePic && !tinkering && !sqMode && !sqMake){
+    pctx.globalAlpha = photoMode ? PHOTO_MOVING : PHOTO_FAINT;
+    pctx.drawImage(tracePic, traceAt.x, traceAt.y, tracePic.width * traceAt.s, tracePic.height * traceAt.s);
+    pctx.globalAlpha = 1;
+  }
   if(!sqMode && !sqMake) drawGuide(pctx);
   drawFills(pctx, strokes);
   if(sqMode) drawSqBase(pctx, sqBase, sqReveal ? Math.min(1, (performance.now() - sqReveal) / SQ_REVEAL_MS) : 1, COLORS[SQ_INK]);
@@ -2692,7 +2893,7 @@ function syncCard(){
   $("wipe").disabled = tinkering ? !hinges.length : !strokes.length;
   $("tinkerBtn").disabled = !strokes.length || curId !== null;
   $("done").disabled = !strokes.length || curId !== null;
-  $("padHint").style.display = strokes.length ? "none" : "";
+  $("padHint").style.display = strokes.length || tracePic ? "none" : "";
 }
 /* `edit` (optional): {strokes, name, bookId, charId} — change a kept doodle,
    or one that's in the world, starting from its drawing. */
@@ -2708,6 +2909,7 @@ function openCard(edit){
   strokes = editing ? clone(editing.strokes) : []; cur = null; curId = null;
   hinges = editing ? cleanHinges(editing.hinges) : [];
   history = []; eraseMark = null; setEraser(false); setFill(false); setTinker(false);
+  tracePic = null; setPhotoMode(false);
   const L = LAYOUTS[layoutId];
   const title = $("cardTitle");
   title.textContent = "";
@@ -2731,6 +2933,7 @@ function closeCard(){
   endMake();
   cardOpen = false; curId = null; cur = null; curPen = false; editing = null; sqMode = false;
   showMore(false); setTinker(false);
+  tracePic = null; setPhotoMode(false);       // the photo is only a guide: never kept
   try{ $("nameIn").blur(); }catch(e){}
   $("card").hidden = true;
 }
@@ -2839,7 +3042,7 @@ function setTinker(on){
   if(on && (!strokes.length || sqMode || sqMake)) on = false;
   if(!on) stopWiggle();
   tinkering = !!on;
-  if(tinkering){ setEraser(false); setFill(false); showMore(false); setTinkerTool("hinge"); }
+  if(tinkering){ setEraser(false); setFill(false); showMore(false); setPhotoMode(false); setTinkerTool("hinge"); }
   $("card").classList.toggle("tinker", tinkering);
   $("tinkerBtn").setAttribute("aria-pressed", String(tinkering));
   $("wipe").textContent = tinkering ? "No hinges" : "Start over";

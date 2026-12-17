@@ -971,6 +971,95 @@ g = await boot(FILE, {storage: {[SQ_KEY]: v1sq}});
 eq(await g.ev("[sqReadOnly, sqData.drawings[0].by, sqData.drawings[0].name]"), [false, null, "Old"], "a v1 gallery loads, every squiggle the game's");
 g.close();
 
+/* ---- tracing a photo: the spike for Comics ---- */
+g = await boot(FILE);
+await g.ev("paused = true");
+ok(await g.ev("!!document.getElementById('photoBtn') && !!document.getElementById('photoIn') && document.getElementById('photoIn').accept === 'image/*'"),
+   "the drawing card has a Photo button, which asks for a picture");
+/* the clean-up, on made-up pixels: paper lit unevenly (dim on the left, bright
+   on the right), a dark ring, a yellow crayon square, and a speck */
+eq(await g.ev(`(() => {
+  const W = 400, H = 300, d = new Uint8ClampedArray(W * H * 4);
+  const put = (x, y, r, g, b) => { const i = (y * W + x) * 4; d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255; };
+  for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){ const L = Math.round(140 + 100 * x / W); put(x, y, L, L, L - 6); }
+  for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
+    const r = Math.hypot(x - 300, y - 100); if(r > 27 && r < 31) put(x, y, 40, 40, 45);
+    if(x >= 60 && x < 100 && y >= 180 && y < 220) put(x, y, 255, 220, 0);
+  }
+  put(200, 290, 30, 30, 30);
+  const {ink, box} = inkOfPhoto(d, W, H);
+  const at = (x, y) => ink[y * W + x];
+  let paper = 0;
+  for(let y = 0; y < H; y += 5) for(let x = 0; x < W; x += 5){
+    const r = Math.hypot(x - 300, y - 100), sq = x >= 56 && x < 104 && y >= 176 && y < 224, speck = Math.abs(x - 200) < 3 && Math.abs(y - 290) < 3;
+    if((r < 25 || r > 33) && !sq && !speck) paper = Math.max(paper, ink[y * W + x]);
+  }
+  const blank = inkOfPhoto(new Uint8ClampedArray(W * H * 4).fill(200), W, H);
+  return {paper, ring: [at(271, 100), at(329, 100), at(300, 71)], dimSide: at(272, 100) > 200, crayon: at(80, 200),
+          box: !!box && [60, 69, 332, 220].every((v, i) => Math.abs(box[i] - v) <= 2),
+          blank: blank.box, blankInk: Math.max(...blank.ink)};
+})()`), {paper: 0, ring: [255, 255, 255], dimSide: true, crayon: 255, box: true, blank: null, blankInk: 0},
+   "a photo is cleaned: paper goes clear in dim light and bright, ink and crayon stay, and the box round the drawing skips a speck");
+
+/* the photo itself needs a canvas: the browser rig has one, jsdom doesn't */
+if (await g.ev(`(() => { try{ return !!document.createElement("canvas").getContext("2d"); }catch(e){ return false; } })()`)) {
+  eq(await g.ev(`(() => { const c = document.createElement("canvas"); c.width = 80; c.height = 60; return setPhoto(c, 80, 60); })()`), false,
+     "no photo goes anywhere while the card is shut");
+  await g.ev("openCard()");
+  // a phone photo of a small figure on a big page: 1200 x 900, a ring 160 across at (900, 300)
+  eq(await g.ev(`(() => {
+    const c = document.createElement("canvas"); c.width = 1200; c.height = 900;
+    const x = c.getContext("2d"), gr = x.createLinearGradient(0, 0, 1200, 0);
+    gr.addColorStop(0, "#9a9a94"); gr.addColorStop(1, "#f2f2ec"); x.fillStyle = gr; x.fillRect(0, 0, 1200, 900);
+    x.strokeStyle = "#222"; x.lineWidth = 10; x.beginPath(); x.arc(900, 300, 75, 0, Math.PI * 2); x.stroke();
+    return setPhoto(c, 1200, 900);
+  })()`), true, "a picture goes under the pad");
+  const fit = await g.ev(`(() => { const t = traceAt, k = 1200 / tracePic.width;   // the cleaned copy can be smaller
+    const cx = t.x + 900 / k * t.s, cy = t.y + 300 / k * t.s, size = 160 / k * t.s;
+    return [Math.round(cx), Math.round(cy), Math.round(size), photoMode, !document.getElementById("photoBar").hidden,
+            document.getElementById("padHint").style.display, tracePic.width <= 1600]; })()`);
+  ok(Math.abs(fit[0] - 500) < 15 && Math.abs(fit[1] - 500) < 15 && Math.abs(fit[2] - 800) < 30,
+     "the pad zooms onto the drawing, not the page: ring centred at " + fit[0] + "," + fit[1] + ", " + fit[2] + " across");
+  eq(fit.slice(3), [true, true, "none", true], "the photo opens ready to move, with its bar up and the 'Draw someone!' hint gone");
+  // one finger drags it; two pinch it about their middle; neither draws
+  const moved = await g.ev(`(() => { const r = pad.getBoundingClientRect(), w = r.width || padPx, h = r.height || padPx;
+    const at = (id, x, y) => ({pointerId: id, pointerType: "touch", clientX: r.left + x / PAD * w, clientY: r.top + y / PAD * h, preventDefault(){}});
+    const t0 = {...traceAt};
+    padDown(at(1, 400, 400)); padMove(at(1, 500, 450)); padUp(at(1, 500, 450));
+    const dragged = [Math.round(traceAt.x - t0.x), Math.round(traceAt.y - t0.y)];
+    const t1 = {...traceAt};
+    padDown(at(2, 400, 500)); padDown(at(3, 600, 500));
+    padMove(at(2, 300, 500)); padMove(at(3, 700, 500));
+    padUp(at(2, 300, 500)); padUp(at(3, 700, 500));
+    // the middle of the pad stays put while the photo doubles round it
+    const mid = [(500 - t1.x) / t1.s, (500 - t1.y) / t1.s];
+    return {dragged, grew: +(traceAt.s / t1.s).toFixed(2), still: [Math.round(traceAt.x + mid[0] * traceAt.s), Math.round(traceAt.y + mid[1] * traceAt.s)],
+            lines: strokes.length, left: photoPts.size}; })()`);
+  eq(moved, {dragged: [100, 50], grew: 2, still: [500, 500], lines: 0, left: 0}, "one finger drags the photo, two pinch it, and neither leaves a line");
+  await g.click("#photoDone");
+  eq(await g.ev(`[photoMode, !!tracePic, document.getElementById("photoBar").hidden, document.getElementById("photoBtn").getAttribute("aria-pressed")]`),
+     [false, true, true, "true"], "'Trace it!' puts the bar away and leaves the photo faint under the pad");
+  await g.ev(drag(5, "touch", ring(500, 500, 300)));
+  eq(await g.ev("strokes.length"), 1, "then the pad draws over it as usual");
+  await g.click("#photoBtn");
+  ok(await g.ev("photoMode"), "Photo again: back to moving it");
+  await g.click("#fillBtn");
+  eq(await g.ev("[photoMode, filling, !!tracePic]"), [false, true, true], "picking Fill (or the eraser, or a colour) goes back to drawing");
+  await g.ev("setFill(false); setTinker(true)");
+  const hidden = await g.ev(`getComputedStyle(document.getElementById("photoBtn")).display`);
+  if (await g.ev(`document.documentElement.getBoundingClientRect().width > 0`)) eq(hidden, "none", "Tinker has no Photo button");
+  await g.ev("setTinker(false)");
+  await g.ev(`(() => { document.getElementById("nameIn").value = "Traced"; letItGo(); })()`);
+  const page = await g.ev(`(() => { const p = book.find(b => b.name === "Traced"); return p && {keys: Object.keys(p).sort(), lines: p.strokes.length}; })()`);
+  ok(page && page.lines === 1 && !page.keys.some(k => /photo|pic|image/i.test(k)), "the traced doodle is kept as lines alone: " + (page && page.keys.join(",")));
+  ok(!(await g.ev(`JSON.stringify(localStorage).includes("data:image")`)), "and no picture is saved anywhere");
+  eq(await g.ev("[tracePic, photoMode]"), [null, false], "the photo is gone once the card closes");
+  await g.ev("openCard()");
+  eq(await g.ev(`[tracePic, document.getElementById("padHint").style.display]`), [null, ""], "a new drawing starts without it");
+  await g.ev("closeCard()");
+}
+g.close();
+
 /* ---- zoom lock and rotation ---- */
 g = await boot(FILE);
 await checkZoomLock(g, DIR, {ok, eq});
