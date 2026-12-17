@@ -270,6 +270,36 @@ it can use the same drawing pad.
   place. Renaming it in the gallery renames its page. If the page is later
   removed from the book, it can be sent again.
 
+## Comics
+
+**Comics** on the top bar makes comics out of doodles from the book: pages of
+panels, each panel a scene with a cast, played one panel at a time, full
+screen. Design: the "Romp Comics" design doc.
+
+- **A comic** is pages; a new page asks how many panels (1–4, laid out like
+  a comic page). Tap a panel to open it.
+- **A panel** gets its cast from the book (*+ From my book*) or a new drawing
+  (*+ Draw someone*, which keeps it in the book too). Drag someone to move
+  them; let go and they land on the floor, as they will when it plays. *Flip*
+  mirrors the whole doodle (lines, fills, hinges); *Smaller*/*Bigger* step
+  through seven sizes. Up to six in a panel.
+- **Playing.** Each panel is a small Romp world of its own: its bottom is the
+  floor, its top and sides are walls, and it is 720 world units tall, so a
+  doodle that filled the pad stands nearly half as tall as the panel. The
+  cast hop, wobble and say hello like anywhere in Romp, but stay near their
+  spots (a brain mood, `home`, with the odd short stroll). Tap for the next
+  panel; Back; page buttons to jump; The end, Play again. *Try it* plays one
+  panel. Tilt is off.
+- **The same each time.** Each panel keeps a seed, and while it plays
+  `Math.random` is a generator seeded from it, so a panel plays out the same
+  way every time.
+- **One world at a time.** A playing panel borrows Romp's machinery: the
+  world, its characters and settings are set aside and put back exactly when
+  it stops. Nothing of Romp's is saved while a panel plays.
+- **It lives in Romp's page**, as Squiggle does, not a page of its own: only
+  one panel is ever alive, so it can use Romp's world directly instead of
+  splitting Romp's code into a shared file.
+
 ## Saved data
 
 Four keys, each with a `v` inside and each going read-only when it meets data
@@ -300,6 +330,12 @@ stroke is `{c, p: [x, y, w10, ...]}`; a fill is `{c, f: [row, from, to, ...]}`
 on the 4-unit grid. A build from before fills meets a newer version number
 and goes read-only, rather than dropping a drawing it can't read.
 Sprites and colliders are rebuilt from strokes on load.
+
+`romp:comics:v1` holds the comics: `{v: 1, comics: [{id, name, made, pages:
+[{aspect, panels: [{x, y, w, h, seed, cast: [{doodle, x, y, size, facing}],
+beats: []}]}]}]}`. Page and panel positions are fractions; `doodle` is a book
+page's id. A doodle removed from the book leaves an empty place in its panels
+(the book's Remove names the comic first). Newer data: read-only.
 
 ## Tests
 
