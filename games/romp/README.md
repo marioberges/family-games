@@ -112,6 +112,29 @@ The finished doodle is cut out as a sticker: the strokes are painted into a
 grid, the outside is flood-filled, and whatever the flood can't reach is body
 — so a drawn circle becomes a solid ball, and a stick figure stays spindly.
 
+### Tracing a photo
+
+**Photo** on the drawing card brings in a character drawn on paper: take a
+picture (or pick one) and it goes under the pad, faint, to draw over with the
+usual pens and fills. It is the first step towards Comics (see the design doc
+"Romp Comics").
+
+- **Cleaned before it shows.** Paper in a photo is grey and lit unevenly, so
+  the paper's brightness is measured block by block across the picture (the
+  brightest grey pixels in each, spread into blocks that are all ink, then
+  smoothed), and only what is darker or more colourful than the paper around
+  it is kept. The paper goes clear. The picture is cut to 1600 pixels on its
+  long side first.
+- **Zoomed onto the drawing.** The pad fits the box round the ink, so a small
+  drawing on a big page fills it. Specks and the photo's edges (shadows, the
+  table) don't count towards the box.
+- **Moved by hand.** While the photo's bar is up, one finger drags the photo
+  and two pinch it; nothing draws. *Trace it!* (or picking a colour, the
+  eraser or Fill) goes back to drawing; *Photo* again brings the bar back;
+  *New photo* and *No photo* do what they say. Tinker hides the photo.
+- **Never kept.** Only the lines drawn over it are saved, as an ordinary
+  doodle. The photo is dropped when the card closes.
+
 ## Tinker: doodles you design to move
 
 **Tinker** (added 2 Dec 2026) is a mode on the drawing card, entered with the
