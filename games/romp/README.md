@@ -302,6 +302,31 @@ screen. Design: the "Romp Comics" design doc.
   the script is still going starts the next step (ending any bubble up), or
   finishes the steps already going; once it's all done, a tap turns to the
   next panel. *Shake it up* gives the panel a new seed and plays it.
+- **From a photo.** *📷 From a photo* on a comic's page reads a picture of
+  a page drawn on paper, and asks first whether it's a whole page or one
+  panel. Then:
+  1. *The panels* (a whole page only): the paper is found on the table
+     (rows and columns that are mostly grey, ink included; wood is too
+     colourful), cleaned as Photo does, and read at 500 across. A row is a
+     border when its long, nearly unbroken pieces (each a fifth of the page
+     or more, smeared ±1.8% up and down for a slanted or wavy hand-drawn line)
+     add up to 74% of the width: on the reference page borders cover 81–85%,
+     a desk drawn inside a panel 62–66%. The tall gaps between borders are
+     panels; a vertical line down 90% of one splits it into panels side by
+     side, and the outermost verticals near the ends trim it. Drag a corner
+     or the middle to fix one; *+ Panel*, *Remove panel*.
+  2. *Who's who*: blobs of ink in each panel are suggested as spots (a
+     slight smear joins one figure's strokes; blobs whose ink lies along their
+     own edges are leftovers of a border and are dropped). Drag a box round
+     anyone missed. For each spot: *Trace it* (the drawing card with that
+     part of the photo under the pad), *From my book*, *Draw new*, *= Bob*
+     (the same as someone already chosen in this photo), *Words* (pick who in
+     that panel says them, type them) or *Skip*.
+  3. *Make the page*: the panels where they were drawn, on a page the photo's
+     shape; each chosen spot stands where it was drawn, at the size nearest
+     to how tall it was drawn; words become *say* steps in reading order.
+     An empty page is filled; otherwise the page is added. The photo itself
+     is never kept.
 - **The same each time.** Each panel keeps a seed, and while it plays
   `Math.random` is a generator seeded from it, so a panel plays out the same
   way every time.
