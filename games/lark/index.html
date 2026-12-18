@@ -373,6 +373,7 @@ dl.diag dd{margin:0;font-family:var(--mono);font-size:13px}
 .gpic{background:var(--paper);border:1px solid var(--rule-2);border-radius:10px;margin:0 0 14px;padding:8px}
 .gpic svg{display:block;width:100%;height:auto;max-height:320px}
 .gpic.narrow{max-width:320px}
+.gpic.narrow svg{max-height:480px}
 .gact{margin-top:6px}
 .gsounds{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:0 0 14px}
 .gsnd{appearance:none;border:2px solid var(--pc);background:var(--paper);border-radius:14px;padding:10px;display:flex;flex-direction:column;
@@ -413,6 +414,7 @@ dl.diag dd{margin:0;font-family:var(--mono);font-size:13px}
 .covers svg{width:56px;height:56px;display:block}
 .present{display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:center;margin-top:16px;border:2px dashed var(--rule-2);border-radius:16px;padding:12px 14px;background:var(--paper)}
 .present.ready{border:2px solid var(--gold-deep);background:#FFF6DD}
+.present.later.shown{border:2px solid #2B78B5;background:#EEF6FC}
 .present svg{width:110px;height:110px;display:block}
 .present .kid{margin-bottom:6px}
 @media (max-width:520px){.present{grid-template-columns:80px 1fr}.present svg{width:80px;height:80px}}
@@ -4163,7 +4165,7 @@ const GTUNES = ["seesaw", "rain", "rocket", "buns", "twinkle", "jacques"];
    adventures. */
 const STAGES = [
   {n:1, name:"The drum machine", gear:"PO-12",     color:"#FFD36E"},
-  {n:2, name:"The synth",        gear:"FM-1",      color:"#9FE0C8", hint:"It plays melodies, and it has keys like a piano."},
+  {n:2, name:"The synth",        gear:"FM-1",      color:"#9FE0C8", hint:"It plays melodies. Its buttons are laid out like a piano's keys."},
   {n:3, name:"The big keys",     gear:"MiniLab 3", color:"#C7B8FF", hint:"It has big keys, but no voice of its own."},
 ];
 const ADV = [
@@ -4204,13 +4206,14 @@ const MISSIONS = {
       ["Pattern 7 might not be empty. To clear it, pick it and press FUNCT + PATTERN. That deletes it for good."])],
   fm: [
     S("fm-wake", "Switch on, turn down",
-      ["Press a key. Hear it?", "The FM-1 has its own little speaker."],
+      ["The long buttons at the bottom are its keys. Press one. Hear it?", "The FM-1 has its own little speaker."],
       ["Charge the FM-1 with its USB-C cable first.",
        "Switch it on and turn the volume low. The screen says Volume while it changes.",
        "FM-1 menus depend on its firmware, so Lark never asks for a menu. No firmware changes during lessons."],
       {pic:"fm1"}),
     S("fm-c", "Find C",
-      ["The keys are like a piano's.", "Find two black keys side by side. The white key just left of them is C.",
+      ["The buttons are laid out like a piano. The bottom row are the white keys. The top row are the black keys.",
+       "Find OP4 on the top row. The bottom button just below it, on the left, is C.",
        "Press OCT− and OCT+ together. That puts the keys back to normal.", "Play C, then E, then G. They go up like stairs."],
       [], {pic:"ceg"}),
     S("fm-hunt", "Sound hunt",
@@ -4320,7 +4323,7 @@ function gSave(now){
 function renderStageMic(){
   const el = $("#gStageMic"); if(!el) return;
   const have = STAGES.filter(s => s.n <= gear.stage).map(s => s.gear).join(", "), nx = nextStage();
-  el.textContent = `Instruments unwrapped: ${have}.` + (nx ? ` Next present: the ${nx.gear}${presentReady() ? " (earned, ready to unwrap)" : ""}.` : " All of them.");
+  el.textContent = `Instruments unwrapped: ${have}.` + (nx ? ` Next present: the ${nx.gear}${presentReady() ? " (earned, ready to unwrap)" : ""}.` : ` All of them. After that, the computer and GarageBand${laterShown() ? " (shown to the child: every adventure is done)" : ""}: not built yet.`);
   const um = $("#gUnwrapMic"), wm = $("#gWrapMic");
   if(um) um.disabled = !nx; if(wm) wm.disabled = gear.stage <= 1;
 }
@@ -4371,19 +4374,40 @@ function poKeys(x0, y0, size, lit, color, o){
   }
   return s;
 }
-/* the whole PO-12: its screen and two knobs along the top, the sixteen keys */
+/* the whole PO-12, as Teenage Engineering draws it (guide checked 18 Dec 2026):
+   a black board with its hanger, a wide screen across the top, then sound,
+   pattern, bpm and the two green knobs A and B in one row; keys 1-16 in four
+   rows of four, and funct, FX, play and write down the right. 23 buttons,
+   each a grey square with a round cap in a green ring, its name printed below. */
+const PO_BOARD = "#191B1C", PO_GREEN = "#35B567", PO_INK = "#E9E4D4";
+function poButton(cx, cy, u, label, fill){
+  let s = `<circle cx="${cx}" cy="${cy}" r="${u * 0.4}" fill="none" stroke="${PO_GREEN}" stroke-width="${u * 0.07}"/>`;
+  s += `<rect x="${cx - u * 0.29}" y="${cy - u * 0.29}" width="${u * 0.58}" height="${u * 0.58}" rx="${u * 0.1}" fill="${fill || "#8D9295"}"/>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="${u * 0.19}" fill="${fill ? "#FFFFFF" : "#B9BEC0"}" opacity="${fill ? 0.35 : 1}"/>`;
+  if(label) s += `<text x="${cx}" y="${cy + u * 0.68}" text-anchor="middle" font-size="${u * (label.length > 3 ? 0.23 : 0.27)}" font-weight="600" fill="${fill || PO_INK}">${label}</text>`;
+  return s;
+}
 function po12Svg(lit, color){
-  const W = 300, H = 344;
-  let s = svgOpen(W, H, "Drawing of the PO-12: a screen, knobs A and B, and keys 1 to 16");
-  s += `<rect x="6" y="6" width="${W - 12}" height="${H - 12}" rx="14" fill="#2F3B36"/>`;
-  s += `<rect x="24" y="22" width="130" height="62" rx="6" fill="#B9C9A8" stroke="#1D2622" stroke-width="2"/>`;
-  s += `<text x="89" y="59" text-anchor="middle" font-size="14" fill="#33402F" font-family="ui-monospace,monospace">screen</text>`;
-  for(const [x, n] of [[196, "A"], [252, "B"]]){
-    s += `<circle cx="${x}" cy="53" r="20" fill="#DDE3DF" stroke="#1D2622" stroke-width="2"/><line x1="${x}" y1="36" x2="${x}" y2="47" stroke="#1D2622" stroke-width="3"/>`;
-    s += `<text x="${x}" y="94" text-anchor="middle" font-size="13" fill="#DDE3DF">knob ${n}</text>`;
+  const u = 54, gap = u * 1.24, W = 5 * u + 40, H = Math.round(188 + u * 0.62 + 4 * gap + u * 0.95);
+  let s = svgOpen(W, H, "Drawing of the PO-12: a wide screen at the top; then sound, pattern, bpm and knobs A and B in a row; keys 1 to 16 in four rows; funct, FX, play and write down the right side");
+  s += `<rect x="${W / 2 - 62}" y="6" width="124" height="48" rx="24" fill="none" stroke="${PO_BOARD}" stroke-width="12"/>`;
+  s += `<text x="${W / 2}" y="21" text-anchor="middle" font-size="9" fill="#F2A33A">pocket operator</text>`;
+  s += `<rect x="6" y="44" width="${W - 12}" height="${H - 50}" rx="12" fill="${PO_BOARD}"/>`;
+  s += `<text x="22" y="72" font-size="17" font-weight="600" fill="${PO_GREEN}">rhythm</text>`;
+  s += `<rect x="20" y="84" width="${W - 40}" height="104" rx="4" fill="#C9CDC4" stroke="#55605A" stroke-width="2"/>`;
+  s += `<text x="${W / 2}" y="142" text-anchor="middle" font-size="14" fill="#4A544E" font-family="ui-monospace,monospace">screen</text>`;
+  const x0 = 20 + u / 2, y0 = 188 + u * 0.62, col = c => x0 + c * u, row = r => y0 + r * gap;
+  [["sound", 0], ["pattern", 1], ["bpm", 2]].forEach(([n, c]) => { s += poButton(col(c), row(0), u, n); });
+  for(const [c, n] of [[3, "A"], [4, "B"]]){
+    s += `<circle cx="${col(c)}" cy="${row(0)}" r="${u * 0.36}" fill="${PO_GREEN}" stroke="#1F7A44" stroke-width="2"/>`;
+    s += `<line x1="${col(c)}" y1="${row(0) - u * 0.3}" x2="${col(c)}" y2="${row(0) - u * 0.12}" stroke="${PO_BOARD}" stroke-width="3.5" stroke-linecap="round"/>`;
+    s += `<text x="${col(c)}" y="${row(0) + u * 0.66}" text-anchor="middle" font-size="${u * 0.3}" font-weight="700" fill="${PO_INK}">${n}</text>`;
   }
-  s += `<rect x="30" y="106" width="240" height="222" rx="10" fill="#26302C"/>`;
-  s += poKeys(46, 113, 52, lit, color || "#E8505B");
+  for(let k = 0; k < 16; k++){
+    const on = lit && lit[k] === "1";
+    s += poButton(col(k % 4), row(1 + Math.floor(k / 4)), u, String(k + 1), on ? (color || "#E8505B") : null);
+  }
+  ["funct", "FX", "play", "write"].forEach((n, r) => { s += poButton(col(4), row(1 + r), u, n); });
   return s + `</svg>`;
 }
 /* one card per sound: which keys to light, as on the PO-12 */
@@ -4397,8 +4421,8 @@ function poCardSvg(id, pattern, slot, o){
   s += poKeys(25, 44, 50, pattern, p.color, o);
   return s + `</svg>`;
 }
-/* a stretch of piano keys, C4 to E5, with some marked (as on the FM-1 and
-   the MiniLab: both are laid out like a piano) */
+/* a stretch of piano keys, C4 to E5, with some marked, as on the MiniLab
+   (the FM-1 has buttons instead: fm1KeysSvg) */
 function keysSvg(marks, o){
   o = o || {};
   const whites = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76], blacks = [61, 63, 66, 68, 70, 73, 75];
@@ -4417,21 +4441,76 @@ function keysSvg(marks, o){
   }
   return s + `</svg>`;
 }
-/* the FM-1, drawn simply: its screen, OCT− and OCT+, and its piano keys */
-function fm1Svg(){
-  const W = 520, H = 250;
-  let s = svgOpen(W, H, "Drawing of the FM-1: a screen, OCT− and OCT+ buttons, and piano keys");
-  s += `<rect x="6" y="6" width="${W - 12}" height="${H - 12}" rx="18" fill="#3A4A6B"/>`;
-  s += `<rect x="28" y="24" width="120" height="74" rx="6" fill="#0B1E2D" stroke="#A9D3F5" stroke-width="2"/>`;
-  s += `<text x="88" y="66" text-anchor="middle" font-size="14" fill="#A9D3F5" font-family="ui-monospace,monospace">screen</text>`;
-  for(const [x, n] of [[180, "OCT−"], [250, "OCT+"]]){
-    s += `<rect x="${x}" y="40" width="58" height="34" rx="8" fill="#E7ECE8"/><text x="${x + 29}" y="62" text-anchor="middle" font-size="14" font-weight="700" fill="#0B1E2D">${n}</text>`;
+/* the FM-1 as it really is (photos checked 18 Dec 2026): no piano keys but 27
+   rubbery pill buttons, each with a light stripe, in two rows laid out like a
+   piano. The bottom row of 16 are the white keys, F to G; the top row of 11
+   sit between them like black keys, in groups of 3, 2, 3, 2 and 1, labelled
+   OP1-OP6, PIT, GLO, MONO and POLY. Small dots mark the gaps where a piano
+   has no black key. The tunes start on the bottom row's first C (the fifth
+   button), so Lark counts that as C4. */
+const FM1_LOW = [53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79];
+const FM1_HIGH = [[54, "OP1"], [56, "OP2"], [58, "OP3"], [61, "OP4"], [63, "OP5"], [66, "OP6"], [68, "PIT"], [70, "GLO"], [73, "MONO"], [75, "POLY"], [78, ""]];
+const FM1_DOTS = [59, 64, 71, 76];   /* after these bottom buttons: B-C and E-F */
+const FM1_BODY = "#24282D", FM1_PANEL = "#16191C", FM1_PILL = "#33383E", FM1_LED = "#9ED8F2", FM1_INK = "#C9D2D8";
+/* the two rows of buttons, from (x0, y0), each bottom button `kw` across; marks as in keysSvg */
+function fm1Pills(x0, y0, kw, marks){
+  const mk = m => marks && marks[m];
+  const kOf = m => mk(m) || null;
+  const pw = kw * 0.8, ph = kw * 1.95, uh = kw * 1.55, uy = y0, ly = y0 + uh + kw * 0.22;
+  let s = "";
+  const pill = (cx, y, h, m, label) => {
+    const k = kOf(m), w = pw, x = cx - w / 2;
+    let t = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w / 2}" fill="${k ? PC_COLORS[m % 12] : FM1_PILL}" stroke="${k ? "#FFFFFF" : "#0E1012"}" stroke-width="${k ? 2.5 : 1}"/>`;
+    const sy = y + w * 0.45, sh = label ? h - w * 0.45 - kw * 0.7 : h - w * 0.9;
+    if(k){
+      t += `<text x="${cx}" y="${y + (label ? h * 0.5 : h * 0.56)}" text-anchor="middle" font-size="${kw * 0.5}" font-weight="800" fill="#FFFFFF">${esc(LETTERS[m % 12])}</text>`;
+      if(k !== true) t += `<text x="${cx}" y="${y + h + kw * 0.55}" text-anchor="middle" font-size="${kw * 0.42}" font-weight="700" fill="${PC_COLORS[m % 12]}">${esc(String(k))}</text>`;
+    } else t += `<rect x="${cx - kw * 0.06}" y="${sy}" width="${kw * 0.12}" height="${Math.max(4, sh)}" rx="${kw * 0.06}" fill="${FM1_LED}"/>`;
+    if(label) t += `<text x="${cx}" y="${y + h - kw * 0.22}" text-anchor="middle" font-size="${kw * (label.length > 3 ? 0.24 : 0.3)}" font-weight="600" fill="${k ? "#FFFFFF" : FM1_INK}">${label}</text>`;
+    return t;
+  };
+  FM1_LOW.forEach((m, i) => {
+    const cx = x0 + kw * (i + 0.5);
+    s += pill(cx, ly, ph, m, "");
+    if(FM1_DOTS.includes(m)) s += `<circle cx="${cx + kw / 2}" cy="${ly - kw * 0.12}" r="${kw * 0.05}" fill="${FM1_INK}" opacity=".7"/>`;
+  });
+  for(const [m, label] of FM1_HIGH){
+    const left = FM1_LOW.indexOf(m - 1), cx = x0 + kw * (left + 1);
+    s += pill(cx, uy, uh, m, label);
   }
-  s += `<text x="${W - 30}" y="62" text-anchor="end" font-size="13" fill="#E7ECE8">knobs and buttons</text>`;
-  const n = 16, kw = (W - 56) / n;
-  for(let i = 0; i < n; i++) s += `<rect x="${28 + i * kw}" y="118" width="${kw - 3}" height="104" rx="5" fill="#F4F6F5"/>`;
-  for(let i = 0; i < n - 1; i++) if([0, 1, 3, 4, 5].includes(i % 7)) s += `<rect x="${28 + (i + 1) * kw - kw * 0.3}" y="118" width="${kw * 0.55}" height="60" rx="4" fill="#0B1E2D"/>`;
-  s += `<text x="${W / 2}" y="${H - 8}" text-anchor="middle" font-size="12" fill="#E7ECE8">27 keys like a piano's (a few drawn here)</text>`;
+  return s;
+}
+/* the whole FM-1, as seen from above: knobs, screen, function buttons, keys */
+function fm1Svg(marks){
+  const W = 620, H = 372;
+  let s = svgOpen(W, H, "Drawing of the FM-1: four knobs and OCT− OCT+ on the left, a square screen, four more knobs and twelve buttons on the right, and two rows of long rubber buttons laid out like piano keys");
+  s += `<rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="26" fill="${FM1_BODY}"/>`;
+  const knob = (x, y, label) => `<text x="${x}" y="${y - 22}" text-anchor="middle" font-size="10.5" font-weight="600" fill="${FM1_INK}" letter-spacing=".04em">${label}</text>
+    <circle cx="${x}" cy="${y}" r="13" fill="#0E1012" stroke="#4A5057" stroke-width="2"/><line x1="${x}" y1="${y - 11}" x2="${x}" y2="${y - 5}" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>`;
+  s += knob(52, 62, "MASTER") + knob(116, 62, "SELECT") + knob(52, 124, "PRESETS") + knob(116, 124, "ALGORITHM");
+  s += `<rect x="30" y="160" width="108" height="34" rx="7" fill="${FM1_PANEL}"/>`;
+  for(const [x, n] of [[36, "OCT−"], [88, "OCT+"]]) s += `<rect x="${x}" y="165" width="44" height="24" rx="6" fill="${FM1_PILL}"/><text x="${x + 22}" y="181" text-anchor="middle" font-size="10.5" font-weight="700" fill="${FM1_INK}">${n}</text>`;
+  s += `<rect x="158" y="28" width="144" height="146" rx="14" fill="#0E1012"/><rect x="172" y="42" width="116" height="118" rx="5" fill="#BFE3F2"/>`;
+  s += `<text x="230" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="#0B1E2D">001 PIANO</text><text x="230" y="110" text-anchor="middle" font-size="11" fill="#3B4B47">screen</text>`;
+  [344, 414, 484, 554].forEach((x, i) => { s += knob(x, 62, "KNOB" + (i + 1)); });
+  s += `<rect x="322" y="98" width="254" height="96" rx="10" fill="${FM1_PANEL}"/>`;
+  const fn = [["FX", "SEL", "ENV", "LFO", "EDIT", "GLO"], ["HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC"]];
+  fn.forEach((row, r) => row.forEach((n, c) => {
+    const x = 330 + c * 40.5, y = 106 + r * 44;
+    s += `<rect x="${x}" y="${y}" width="34" height="36" rx="7" fill="${FM1_PILL}"/><text x="${x + 17}" y="${y + (n === "PLAY" ? 17 : 22)}" text-anchor="middle" font-size="${n.length > 3 ? 8.5 : 10}" font-weight="700" fill="${FM1_INK}">${n}</text>`;
+    if(n === "PLAY") s += `<text x="${x + 17}" y="${y + 28}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${FM1_INK}">STOP</text>`;
+  }));
+  s += `<rect x="20" y="212" width="${W - 40}" height="140" rx="18" fill="${FM1_PANEL}"/>`;
+  s += fm1Pills(34, 222, (W - 68) / 16, marks);
+  return s + `</svg>`;
+}
+/* just the FM-1's buttons, big, with some marked: for C E G and the tunes */
+function fm1KeysSvg(marks, o){
+  o = o || {};
+  const kw = 40, W = kw * 16 + 28, H = Math.round(kw * 3.95) + (Object.values(marks || {}).some(v => v && v !== true) ? 30 : 16);
+  let s = svgOpen(W, H, o.label || "The FM-1's buttons");
+  s += `<rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="16" fill="${FM1_PANEL}"/>`;
+  s += fm1Pills(14, 10, kw, marks);
   return s + `</svg>`;
 }
 /* boxes and arrows for the wiring pictures */
@@ -4555,10 +4634,11 @@ function gMapHtml(){
     }
     h += `</div>`;
   }
-  h += presentHtml() + `</div></section>
+  h += presentHtml() + laterHtml() + `</div></section>
   <section class="plate"><div class="plate-head"><span>Sticker wall</span><span class="small">one for each adventure · gold when Lark heard it all</span></div><div class="body"><div class="wall">`;
   open.forEach(a => { h += `<div class="stk">${stickerSvg(a, ADV.indexOf(a), advProgress(a))}<span>${esc(a.name)}</span></div>`; });
   if(nextStage()) h += `<div class="stk">${presentSvg(presentReady())}<span>${presentReady() ? "Ready to unwrap!" : "A surprise"}</span></div>`;
+  else h += `<div class="stk">${laterSvg(laterShown())}<span>${laterShown() ? "The computer: later" : "One day…"}</span></div>`;
   h += `</div></div></section>
   <div class="row lnfoot"><button class="btn" type="button" data-g="grown">Grown-ups: setup and wiring</button></div>`;
   return h;
@@ -4577,6 +4657,37 @@ function presentHtml(){
       <p class="kid">Get a sticker for ${left.length === 1 ? "one more adventure" : `${left.length} more adventures`} to open it: ${esc(left.map(a => a.name).join(", "))}.</p>`;
   }
   return h + `</div></div>`;
+}
+/* after the last present, the computer: pointed at, not built. Its adventures
+   (GarageBand, the MiniLab into the Mac, recording the PO-12 and FM-1) come in
+   a later update, so there is nothing to unwrap (Mario, 18 Dec 2026) */
+const laterShown = () => !nextStage() && stageDone(gear.stage);
+function laterHtml(){
+  if(nextStage()) return "";
+  const left = stageAdvs(gear.stage).filter(a => !advProgress(a).sticker);
+  let h = `<div class="present later${left.length ? "" : " shown"}">${laterSvg(!left.length)}<div>`;
+  if(left.length){
+    h += `<p class="kid"><b>One more surprise, one day.</b> It can record all your instruments, one after another, and play them back together.</p>
+      <p class="kid">Get a sticker for ${left.length === 1 ? "one more adventure" : `${left.length} more adventures`} to find out what it is: ${esc(left.map(a => a.name).join(", "))}.</p>`;
+  } else {
+    h += `<p class="kid big">You did every adventure!</p>
+      <p class="kid">The next present is the computer. It has a whole studio inside, called GarageBand. Your drum machine, your synth and your big keys can all go into it, and you can build a song one part at a time.</p>
+      <p class="kid">It isn't ready to unwrap yet. Ask your grown-up!</p>
+      <div class="grown"><b>Grown-up</b><ul><li>The computer adventures aren't in Lark yet. They come in a later update. See "What comes next" on the Grown-ups page.</li></ul></div>`;
+  }
+  return h + `</div></div>`;
+}
+/* the computer's present: dashed until it's shown, then a laptop where the ? was */
+function laterSvg(shown){
+  let s = svgOpen(120, 120, shown ? "The next present: a computer, coming later" : "One more surprise, one day");
+  s += `<rect x="18" y="46" width="84" height="62" rx="8" fill="${shown ? "#A9D3F5" : "#FFFFFF"}" stroke="#0B1E2D" stroke-width="3" stroke-dasharray="6 5"/>`;
+  s += `<rect x="12" y="32" width="96" height="20" rx="6" fill="${shown ? "#2B78B5" : "#FFFFFF"}" stroke="#0B1E2D" stroke-width="3" stroke-dasharray="6 5"/>`;
+  s += `<rect x="54" y="32" width="12" height="76" fill="${shown ? "#2B78B5" : "#D9E0DD"}"/>`;
+  s += `<path d="M60 32 C44 10 26 20 40 32 M60 32 C76 10 94 20 80 32" fill="none" stroke="#0B1E2D" stroke-width="3"/>`;
+  s += `<circle cx="60" cy="80" r="17" fill="#FFFFFF" stroke="#0B1E2D" stroke-width="2"/>`;
+  s += shown ? `<rect x="49" y="71" width="22" height="14" rx="2" fill="#0B1E2D"/><rect x="52" y="74" width="16" height="8" fill="#A9D3F5"/><path d="M45 87h30l-3 4H48z" fill="#0B1E2D"/>`
+    : `<text x="60" y="88" text-anchor="middle" font-size="22" font-weight="800" fill="#0B1E2D">?</text>`;
+  return s + `</svg>`;
 }
 function advHtml(){
   const a = advById(gcur.adv), list = MISSIONS[a.id], m = list[gcur.mi], i = ADV.indexOf(a);
@@ -4612,7 +4723,7 @@ function stepsBody(m){
   let pic = "", extra = "";
   if(m.pic === "po12") pic = `<div class="gpic narrow">${po12Svg(null)}</div>`;
   else if(m.pic === "fm1") pic = `<div class="gpic">${fm1Svg()}</div>`;
-  else if(m.pic === "ceg"){ pic = `<div class="gpic">${keysSvg({60:true, 64:true, 67:true}, {label:"C, E and G marked on the keys"})}</div>`; extra = `<button class="btn" type="button" data-g="hearceg">▶ Hear C, E, G</button>`; }
+  else if(m.pic === "ceg"){ pic = `<div class="gpic">${fm1KeysSvg({60:true, 64:true, 67:true}, {label:"The FM-1's buttons, with C, E and G marked"})}</div>`; extra = `<button class="btn" type="button" data-g="hearceg">▶ Hear C, E, G</button>`; }
   else if(m.pic === "cable") pic = `<div class="gpic">${PIC.cable()}</div>`;
   else if(m.pic === "sounds"){
     pic = `<div class="gsounds">${["kick", "snare", "hat", "open", "clap", "tom"].map(id => `<button class="gsnd" type="button" data-g="drum" data-d="${id}" style="--pc:${PO[id].color}"><b>${PO[id].n}</b><span>${esc(PO[id].name)}</span><i>${esc(PO[id].say)}</i></button>`).join("")}</div>`;
@@ -4654,7 +4765,7 @@ function tuneBody(m){
   let h = known ? `<p class="kid moved">You know this one from Learn. Now play it on real keys!</p>` : "";
   h += kidList([`Tap ▶ and watch the notes. Then play them on ${where}.`, "Start on the first key, then follow the dots.", "Lark can listen: tap Lark, listen, then play."]);
   h += `<div class="drawing" id="gTune">${tuneSvg(ms, levelOf(Math.max(learn.maxStop, 2)), {active:gview.note, label:t.name})}</div>`;
-  h += `<div class="gpic">${keysSvg(marks, {label:`The keys for ${t.name}`})}</div>`;
+  h += `<div class="gpic">${m.via === "big" ? keysSvg(marks, {label:`The MiniLab's keys for ${t.name}`}) : fm1KeysSvg(marks, {label:`The FM-1's buttons for ${t.name}`})}</div>`;
   return h + earArea(m) + doneRow(m, `<button class="btn" type="button" data-g="heartune">▶ Hear it</button>`);
 }
 function checkBody(m){
@@ -4675,7 +4786,8 @@ function shipBody(m){
 }
 
 function grownHtml(){
-  /* only what the instruments unwrapped so far need: nothing here names the next present */
+  /* only what the instruments unwrapped so far need: nothing here names the next present
+     (the computer shows up only once the map has shown it to the child) */
   const on = gearVisible(), st = gear.stage;
   return `<div class="row lnback"><button class="btn small" type="button" data-g="map">◀ All adventures</button><span class="small">For grown-ups</span></div>
   <section class="plate"><div class="plate-head"><span>Christmas morning</span></div><div class="body">
@@ -4710,6 +4822,15 @@ function grownHtml(){
       <li>After Lark listens, "Grown-up: send this take" shares the raw recording as a sound file. Send a few to the Lark chat after Christmas morning, and Lark's ear can be tuned to your real instruments.</li>
       <li>Done is always there. A mission done by hand counts; one Lark heard can also be gold.</li>
     </ul></div></section>
+  ${laterShown() ? `<section class="plate"><div class="plate-head"><span>What comes next · the computer</span><span class="small">not built yet</span></div><div class="body">
+    <p>Every adventure is done, and the map now points to the computer. Lark's computer adventures aren't written yet. This is the idea:</p>
+    <ul class="gsteps plain">
+      <li><b>GarageBand</b> on the MacBook: free from Apple (the App Store asks for a recent macOS, 15.6 or later as of December 2026).</li>
+      <li><b>The MiniLab 3</b> plugs into the Mac by USB-C and plays GarageBand's instruments. Its pads could play GarageBand's drums; check what they send before writing steps for them.</li>
+      <li><b>The PO-12 and FM-1</b> recorded into GarageBand one track at a time, through an audio interface (the Fast Track Pro, if the Mac still recognises it). Some FM-1 firmware also sends its sound over USB-C.</li>
+      <li><b>Lark's own songs</b>: takes sent with "Grown-up: send this take" can be dropped into GarageBand as a first track.</li>
+      <li>When the Mac is ready, ask for the computer adventures. They become the fourth present.</li>
+    </ul></div></section>` : ""}
   ${st >= 2 ? `<section class="plate"><div class="plate-head"><span>FM-1 firmware</span></div><div class="body">
     <p>Lark never asks for an FM-1 menu, because menus change with the firmware. Please don't change firmware during lessons. To keep a note of the version:</p>
     <div class="prow"><input class="pname" id="gFw" type="text" maxlength="40" placeholder="Firmware version, if the screen shows one" value="${esc(gear.fw)}" aria-label="FM-1 firmware version"></div>
