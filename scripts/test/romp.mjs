@@ -971,6 +971,343 @@ g = await boot(FILE, {storage: {[SQ_KEY]: v1sq}});
 eq(await g.ev("[sqReadOnly, sqData.drawings[0].by, sqData.drawings[0].name]"), [false, null, "Old"], "a v1 gallery loads, every squiggle the game's");
 g.close();
 
+/* ---- tracing a photo: the spike for Comics ---- */
+g = await boot(FILE);
+await g.ev("paused = true");
+ok(await g.ev("!!document.getElementById('photoBtn') && !!document.getElementById('photoIn') && document.getElementById('photoIn').accept === 'image/*'"),
+   "the drawing card has a Photo button, which asks for a picture");
+/* the clean-up, on made-up pixels: paper lit unevenly (dim on the left, bright
+   on the right), a dark ring, a yellow crayon square, and a speck */
+eq(await g.ev(`(() => {
+  const W = 400, H = 300, d = new Uint8ClampedArray(W * H * 4);
+  const put = (x, y, r, g, b) => { const i = (y * W + x) * 4; d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255; };
+  for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){ const L = Math.round(140 + 100 * x / W); put(x, y, L, L, L - 6); }
+  for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
+    const r = Math.hypot(x - 300, y - 100); if(r > 27 && r < 31) put(x, y, 40, 40, 45);
+    if(x >= 60 && x < 100 && y >= 180 && y < 220) put(x, y, 255, 220, 0);
+  }
+  put(200, 290, 30, 30, 30);
+  const {ink, box} = inkOfPhoto(d, W, H);
+  const at = (x, y) => ink[y * W + x];
+  let paper = 0;
+  for(let y = 0; y < H; y += 5) for(let x = 0; x < W; x += 5){
+    const r = Math.hypot(x - 300, y - 100), sq = x >= 56 && x < 104 && y >= 176 && y < 224, speck = Math.abs(x - 200) < 3 && Math.abs(y - 290) < 3;
+    if((r < 25 || r > 33) && !sq && !speck) paper = Math.max(paper, ink[y * W + x]);
+  }
+  const blank = inkOfPhoto(new Uint8ClampedArray(W * H * 4).fill(200), W, H);
+  return {paper, ring: [at(271, 100), at(329, 100), at(300, 71)], dimSide: at(272, 100) > 200, crayon: at(80, 200),
+          box: !!box && [60, 69, 332, 220].every((v, i) => Math.abs(box[i] - v) <= 2),
+          blank: blank.box, blankInk: Math.max(...blank.ink)};
+})()`), {paper: 0, ring: [255, 255, 255], dimSide: true, crayon: 255, box: true, blank: null, blankInk: 0},
+   "a photo is cleaned: paper goes clear in dim light and bright, ink and crayon stay, and the box round the drawing skips a speck");
+
+/* the photo itself needs a canvas: the browser rig has one, jsdom doesn't */
+if (await g.ev(`(() => { try{ return !!document.createElement("canvas").getContext("2d"); }catch(e){ return false; } })()`)) {
+  eq(await g.ev(`(() => { const c = document.createElement("canvas"); c.width = 80; c.height = 60; return setPhoto(c, 80, 60); })()`), false,
+     "no photo goes anywhere while the card is shut");
+  await g.ev("openCard()");
+  // a phone photo of a small figure on a big page: 1200 x 900, a ring 160 across at (900, 300)
+  eq(await g.ev(`(() => {
+    const c = document.createElement("canvas"); c.width = 1200; c.height = 900;
+    const x = c.getContext("2d"), gr = x.createLinearGradient(0, 0, 1200, 0);
+    gr.addColorStop(0, "#9a9a94"); gr.addColorStop(1, "#f2f2ec"); x.fillStyle = gr; x.fillRect(0, 0, 1200, 900);
+    x.strokeStyle = "#222"; x.lineWidth = 10; x.beginPath(); x.arc(900, 300, 75, 0, Math.PI * 2); x.stroke();
+    return setPhoto(c, 1200, 900);
+  })()`), true, "a picture goes under the pad");
+  const fit = await g.ev(`(() => { const t = traceAt, k = 1200 / tracePic.width;   // the cleaned copy can be smaller
+    const cx = t.x + 900 / k * t.s, cy = t.y + 300 / k * t.s, size = 160 / k * t.s;
+    return [Math.round(cx), Math.round(cy), Math.round(size), photoMode, !document.getElementById("photoBar").hidden,
+            document.getElementById("padHint").style.display, tracePic.width <= 1600]; })()`);
+  ok(Math.abs(fit[0] - 500) < 15 && Math.abs(fit[1] - 500) < 15 && Math.abs(fit[2] - 800) < 30,
+     "the pad zooms onto the drawing, not the page: ring centred at " + fit[0] + "," + fit[1] + ", " + fit[2] + " across");
+  eq(fit.slice(3), [true, true, "none", true], "the photo opens ready to move, with its bar up and the 'Draw someone!' hint gone");
+  // one finger drags it; two pinch it about their middle; neither draws
+  const moved = await g.ev(`(() => { const r = pad.getBoundingClientRect(), w = r.width || padPx, h = r.height || padPx;
+    const at = (id, x, y) => ({pointerId: id, pointerType: "touch", clientX: r.left + x / PAD * w, clientY: r.top + y / PAD * h, preventDefault(){}});
+    const t0 = {...traceAt};
+    padDown(at(1, 400, 400)); padMove(at(1, 500, 450)); padUp(at(1, 500, 450));
+    const dragged = [Math.round(traceAt.x - t0.x), Math.round(traceAt.y - t0.y)];
+    const t1 = {...traceAt};
+    padDown(at(2, 400, 500)); padDown(at(3, 600, 500));
+    padMove(at(2, 300, 500)); padMove(at(3, 700, 500));
+    padUp(at(2, 300, 500)); padUp(at(3, 700, 500));
+    // the middle of the pad stays put while the photo doubles round it
+    const mid = [(500 - t1.x) / t1.s, (500 - t1.y) / t1.s];
+    return {dragged, grew: +(traceAt.s / t1.s).toFixed(2), still: [Math.round(traceAt.x + mid[0] * traceAt.s), Math.round(traceAt.y + mid[1] * traceAt.s)],
+            lines: strokes.length, left: photoPts.size}; })()`);
+  eq(moved, {dragged: [100, 50], grew: 2, still: [500, 500], lines: 0, left: 0}, "one finger drags the photo, two pinch it, and neither leaves a line");
+  await g.click("#photoDone");
+  eq(await g.ev(`[photoMode, !!tracePic, document.getElementById("photoBar").hidden, document.getElementById("photoBtn").getAttribute("aria-pressed")]`),
+     [false, true, true, "true"], "'Trace it!' puts the bar away and leaves the photo faint under the pad");
+  await g.ev(drag(5, "touch", ring(500, 500, 300)));
+  eq(await g.ev("strokes.length"), 1, "then the pad draws over it as usual");
+  await g.click("#photoBtn");
+  ok(await g.ev("photoMode"), "Photo again: back to moving it");
+  await g.click("#fillBtn");
+  eq(await g.ev("[photoMode, filling, !!tracePic]"), [false, true, true], "picking Fill (or the eraser, or a colour) goes back to drawing");
+  await g.ev("setFill(false); setTinker(true)");
+  const hidden = await g.ev(`getComputedStyle(document.getElementById("photoBtn")).display`);
+  if (await g.ev(`document.documentElement.getBoundingClientRect().width > 0`)) eq(hidden, "none", "Tinker has no Photo button");
+  await g.ev("setTinker(false)");
+  await g.ev(`(() => { document.getElementById("nameIn").value = "Traced"; letItGo(); })()`);
+  const page = await g.ev(`(() => { const p = book.find(b => b.name === "Traced"); return p && {keys: Object.keys(p).sort(), lines: p.strokes.length}; })()`);
+  ok(page && page.lines === 1 && !page.keys.some(k => /photo|pic|image/i.test(k)), "the traced doodle is kept as lines alone: " + (page && page.keys.join(",")));
+  ok(!(await g.ev(`JSON.stringify(localStorage).includes("data:image")`)), "and no picture is saved anywhere");
+  eq(await g.ev("[tracePic, photoMode]"), [null, false], "the photo is gone once the card closes");
+  await g.ev("openCard()");
+  eq(await g.ev(`[tracePic, document.getElementById("padHint").style.display]`), [null, ""], "a new drawing starts without it");
+  await g.ev("closeCard()");
+}
+g.close();
+
+/* ---- Comics, made by hand ---- */
+const COMICS = "romp:comics:v1";
+g = await boot(FILE);
+await g.ev("paused = true");
+await g.ev(`(() => { book = []; window.__bob = keepInBook(${J(D.stick)}, "Bob"); window.__ann = keepInBook(${J(D.ball)}, "Ann"); return true; })()`);
+await g.click("#comicsBtn");
+ok(await g.ev("comicsOpen && !document.getElementById('comics').hidden && !document.getElementById('cShelf').hidden"), "Comics opens on its shelf");
+await g.click("#cNew");
+eq(await g.ev("[comics.length, !document.getElementById('cPage').hidden, !document.getElementById('cLayouts').hidden]"), [1, true, true],
+   "New comic: one empty page, asking how many panels");
+await g.click('[data-panels="3"]');
+eq(await g.ev("cComic.pages[0].panels.map(p => [p.x, p.y, p.w, p.h].every(v => v >= 0 && v <= 1) && p.seed > 0)"), [true, true, true],
+   "a three-panel page, each panel on the page with its own seed");
+await g.ev("openScene(0)");
+await g.click("#cAdd");
+ok(await g.ev("bookOpen && document.getElementById('book').classList.contains('picking')"), "+ From my book opens the book to pick from");
+await g.click('#shelf .dcard[data-id="' + await g.ev("__bob.id") + '"] .thumb');
+eq(await g.ev("[bookOpen, chars.length, curPanel().cast.length, curPanel().cast[0].doodle === __bob.id, cSel]"), [false, 0, 1, true, 0],
+   "picking Bob puts him in the panel (not in the world), chosen");
+await g.ev("addCast(__ann)");
+const two = await g.ev("curPanel().cast.map(m => [m.x, m.y, m.size, m.facing])");
+ok(two[1][0] > two[0][0], "the next one stands to the right of the last");
+await g.ev("cSel = 1"); await g.click("#cFlip"); await g.click("#cBigger");
+eq(await g.ev("[curPanel().cast[1].facing, curPanel().cast[1].size]"), [-1, 1.25], "Flip and Bigger change the chosen one");
+// Draw someone: the drawing card, kept in the book and put in the panel
+await g.click("#cDraw");
+eq(await g.ev("[cardOpen, document.getElementById('done').textContent]"), [true, "Put it in"], "+ Draw someone opens the drawing card");
+await g.ev(`(() => { strokes = ${J(D.mouse)}; syncCard(); letItGo(); })()`);
+eq(await g.ev("[cardOpen, book.length, chars.length, curPanel().cast.length, curPanel().cast[2].doodle === book[2].id]"), [false, 3, 0, 3, true],
+   "a doodle drawn for a comic goes in the book and the panel, and not into the world");
+const cSaved = await g.ev(`JSON.parse(localStorage.getItem("${COMICS}"))`);
+eq([cSaved.v, cSaved.comics.length, cSaved.comics[0].pages[0].panels[0].cast.length], [1, 1, 3], "the comic is saved under its own key, versioned");
+// mirroring: twice is no change; fills stay on the grid
+eq(await g.ev(`(() => { const f = {c: 2, f: [10, 3, 40, 11, 0, 249]}, s = ${J(D.stick)}.concat([f]), h = [[300, 400], [600, 500, 1]];
+  const a = mirrorDoodle(s, h), b = mirrorDoodle(a.strokes, a.hinges);
+  return [JSON.stringify(b.strokes) === JSON.stringify(s), JSON.stringify(b.hinges) === JSON.stringify(h), a.strokes[a.strokes.length - 1].f, a.hinges[1]]; })()`),
+   [true, true, [10, 209, 246, 11, 0, 249], [400, 500, 1]], "facing the other way mirrors lines, fills and hinges, and twice is no change");
+// the book's Remove names the comic first
+await g.ev(`document.getElementById("cName").value = "Bob's day"; document.getElementById("cName").dispatchEvent(new Event("input"))`);
+await g.ev("openBook()");
+await g.click('#shelf .dcard[data-id="' + await g.ev("__bob.id") + '"] .remove');
+eq(await g.ev(`document.querySelector('#shelf .dcard[data-id="' + __bob.id + '"] .remove').textContent`), "In “Bob's day”. Tap again to remove",
+   "removing a doodle that's in a comic names the comic first");
+await g.ev("closeBook()");
+
+/* a panel alive: Romp's world set aside and put back exactly */
+await g.ev(`(() => { closeComics(); goTo("gap"); spawn(${J(D.ball)}); spawn(${J(D.worm)}); for(let i = 0; i < 30; i++) tick(STEP); return true; })()`);
+await g.ev(`(() => { window.__w = world; window.__cs = chars.slice(); window.__rnd = Math.random;
+  localStorage.setItem("${KEY}", "untouched"); return [layoutId, W, H, chars.length]; })()`);
+await g.ev("openComics(); openComic(comics[0]); startPlay(playList(cComic), 0, 'page')");
+const inScene = await g.ev(`(() => { save(); return [layoutId, W === scene.Ws, H, chars.length, world !== __w, Math.random !== __rnd,
+  localStorage.getItem("${KEY}"), chars.map(c => c.home && true)]; })()`);
+eq(inScene, ["panel", true, 720, 3, true, true, "untouched", [true, true, true]],
+   "a playing panel is its own world with its cast at home, and Romp's world isn't saved over meanwhile");
+// idle: they stay near their spots and inside the panel; the same seed plays the same way
+const idle = `(() => { for(let i = 0; i < 60 * 8; i++) tick(STEP);
+  return chars.map(c => { const p = c.body.getPosition(), x = toU(p.x), y = toU(p.y);
+    return {near: Math.abs(x - c.home[0]) < Math.max(25, c.traits.w * .35) + 140, inside: x > 0 && x < W && y > 0 && y < H, x: Math.round(x), y: Math.round(y)}; }); })()`;
+const run1 = await g.ev(idle);
+eq(run1.map(r => r.near && r.inside), [true, true, true], "after 8 seconds everyone is still near their spot, inside the panel: " + J(run1.map(r => [r.x, r.y])));
+await g.ev("showPlayPanel()");
+const run2 = await g.ev(idle);
+eq(run2.map(r => [r.x, r.y]), run1.map(r => [r.x, r.y]), "played again, the panel plays out the same (its seed)");
+await g.click("#comicStage");
+eq(await g.ev("[cPlay.i, scene.panel === cComic.pages[0].panels[1]]"), [1, true], "a tap moves on to the next panel");
+await g.click("#cPrev");
+eq(await g.ev("cPlay.i"), 0, "Back goes to the one before");
+await g.ev("cPlay.i = cPlay.list.length - 1; showPlayPanel()");
+await g.click("#comicStage");
+ok(await g.ev("!document.getElementById('cEnd').hidden"), "after the last panel: The end");
+await g.click("#cEndDone");
+eq(await g.ev(`[scene, layoutId, W, H, world === __w, chars.length === __cs.length && chars.every((c, i) => c === __cs[i]), Math.random === __rnd, !document.getElementById("cPage").hidden]`),
+   [null, "gap", 1600, 1000, true, true, true, true], "stopping puts Romp's world back exactly as it was, and returns to the page");
+await g.ev("closeComics(); save()");
+ok(await g.ev(`localStorage.getItem("${KEY}") !== "untouched"`), "and Romp saves again once the comic stops");
+const kept = await g.ev(`localStorage.getItem("${COMICS}")`);
+g.close();
+
+g = await boot(FILE, {storage: {[COMICS]: kept, [BOOK_KEY]: JSON.stringify({v: 4, doodles: []})}});
+eq(await g.ev("[comics.length, comics[0].name, comics[0].pages[0].panels.length, comics[0].pages[0].panels[0].cast.length]"), [1, "Bob's day", 3, 3],
+   "a saved comic comes back after a restart");
+eq(await g.ev("(() => { openComics(); openComic(comics[0]); openScene(0); return document.getElementById('cTry').disabled; })()"), true,
+   "with its doodles gone from the book, a panel keeps their places but has no one to play");
+g.close();
+g = await boot(FILE, {storage: {[COMICS]: JSON.stringify({v: 99, comics: []})}});
+eq(await g.ev("(() => { comicsReadOnly && openComics(); newComic(); return [comicsReadOnly, comics.length, localStorage.getItem('" + COMICS + "').includes('99')]; })()"),
+   [true, 0, true], "comics saved by a newer build are left alone");
+g.close();
+
+/* ---- Comics: walking, talking, and the script ---- */
+g = await boot(FILE);
+await g.ev("paused = true");
+await g.ev(`(() => { book = []; window.__bob = keepInBook(${J(D.stick)}, "Bob"); window.__ann = keepInBook(${J(D.ball)}, "Ann");
+  openComics(); newComic(); setLayout(2); openScene(0); addCast(__bob); addCast(__ann); return true; })()`);
+eq(await g.ev(`cleanPanel({x: .1, y: .1, w: .5, h: .5, cast: [{doodle: "a", x: .2, y: .7}], beats: [
+  {who: 0, do: "walk", to: 3, when: "later"}, {who: 1, do: "say", text: "hi"}, {who: 0, do: "say", text: "  "}, {who: -1, do: "walk", to: .5},
+  {who: 0, do: "dance"}, {who: 0, do: "say", text: "  hello  ", when: "tap"}]}).beats`),
+   [{who: 0, do: "walk", to: 1, when: "after"}, {who: 0, do: "say", text: "hello", when: "tap"}],
+   "a saved script is checked: unknown steps, empty words and missing people are dropped");
+// making the script in the editor
+await g.ev("cSel = 0; renderSceneView()");
+await g.click("#cWalk");
+ok(await g.ev("cAim && !document.getElementById('cAim').hidden && document.getElementById('cAim').textContent === 'Tap where Bob walks to'"), "Walk asks where to");
+await g.ev(`(() => { const cv = document.getElementById("cSceneCv"), r = cv.getBoundingClientRect(), R = cSceneRect;
+  sceneDown({currentTarget: cv, pointerId: 1, clientX: r.left + R.x + R.w * .8, clientY: r.top + R.y + R.h * .9}); return true; })()`);
+eq(await g.ev("[cAim, curPanel().beats.length, curPanel().beats[0].do, Math.round(curPanel().beats[0].to * 10), curPanel().beats[0].when]"),
+   [false, 1, "walk", 8, "open"], "a tap on the panel sets where; the first step starts as the panel opens");
+await g.click("#cSay");
+ok(await g.ev("!document.getElementById('cSayRow').hidden"), "Say asks for the words");
+await g.ev(`document.getElementById("cSayIn").value = "Hi   Ann!"`);
+await g.click("#cSayOk");
+await g.ev("cSel = 1; renderSceneView()");
+await g.click("#cSay");
+await g.ev(`document.getElementById("cSayIn").value = "Not now"`);
+await g.click("#cSayOk");
+eq(await g.ev("curPanel().beats.map(b => [b.who, b.do, b.text || '', b.when])"),
+   [[0, "walk", "", "open"], [0, "say", "Hi Ann!", "after"], [1, "say", "Not now", "after"]], "each new step comes after the one before");
+eq(await g.ev("[...document.querySelectorAll('#cBeats .what')].map(e => e.textContent)"),
+   ["1. Bob walks →", "2. Bob says “Hi Ann!”", "3. Ann says “Not now”"], "the script reads as a list");
+await g.ev(`(() => { const sel = document.querySelectorAll("#cBeats select")[2]; sel.value = "with"; sel.dispatchEvent(new Event("change")); return true; })()`);
+eq(await g.ev("curPanel().beats[2].when"), "with", "a step's timing is picked from its list");
+await g.ev(`document.querySelectorAll("#cBeats .tool")[4].click()`);   // step 3's ↑
+eq(await g.ev("curPanel().beats.map(b => b.who)"), [0, 1, 0], "↑ moves a step earlier");
+await g.ev(`document.querySelectorAll("#cBeats .tool")[4].click()`);
+eq(await g.ev("curPanel().beats.map(b => b.who)"), [0, 0, 1], "and back");
+// playing it out, in order
+const steps = await g.ev(`(() => { startPlay([[0, 0]], 0, "scene"); const at = [];
+  for(let i = 0; i < 60 * 20; i++){ sceneTick(STEP); const st = scene.beats.map(s => s.state).join("");
+    if(at[at.length - 1]?.[1] !== st) at.push([+scene.t.toFixed(2), st]); }
+  return at; })()`);
+eq(steps.map(q => q[1]), ["000", "100", "210", "211", "222"].filter(q => steps.some(r => r[1] === q)).length >= 4 ? steps.map(q => q[1]) : ["?"],
+   "the steps start in order: " + J(steps));
+ok(steps.some(q => q[1] === "211") && !steps.some(q => q[1] === "201" || q[1] === "001"), "Ann answers with Bob's line, not before it");
+ok(steps[steps.length - 1][1] === "222", "and every step finishes");
+const walk = await g.ev(`(() => { const c = scene.cast[0]; return [Math.round(toU(c.body.getPosition().x)), Math.round(scene.Ws * .8)]; })()`);
+ok(Math.abs(walk[0] - walk[1]) < 120, "Bob walked over there: at " + walk[0] + " of " + walk[1]);
+// a tap while the script runs moves the script on, not the page
+await g.ev(`(() => { curPanel().beats[1].when = "tap"; return true; })()`);
+const tapped = await g.ev(`(() => { startPlay([[0, 0], [0, 1]], 0, "scene"); for(let i = 0; i < 60 * 15; i++) sceneTick(STEP);
+  const held = scene.beats.map(s => s.state).join("");
+  document.getElementById("comicStage").click();
+  const after = [cPlay.i, scene.beats.map(s => s.state).join(""), !!scene.cast[0].say];
+  for(let i = 0; i < 60 * 15; i++) sceneTick(STEP);
+  document.getElementById("comicStage").click();
+  return [held, after, cPlay.i]; })()`);
+eq(tapped, ["200", [0, "210", true], 1], "a step held for a tap waits for it; the tap starts it (still the same panel); once all is done, a tap goes on");
+// taking someone out takes their steps too
+await g.ev("stopPlay(); openScene(0); cSel = 0; renderSceneView()");
+await g.click("#cOut");
+eq(await g.ev("curPanel().beats.map(b => [b.who, b.text])"), [[0, "Not now"]], "taking Bob out takes his steps, and Ann's step follows her new place");
+const seed0 = await g.ev("curPanel().seed");
+await g.click("#cShake");
+ok(await g.ev(`curPanel().seed !== ${seed0} && !!scene`), "Shake it up: a new seed, and it plays");
+await g.ev("stopPlay()");
+// bubbles keep out of each other's way (needs text measuring)
+if (await g.ev(`(() => { try{ return !!document.createElement("canvas").getContext("2d").measureText; }catch(e){ return false; } })()`)) {
+  eq(await g.ev(`(() => { openScene(0); addCast(__bob); curPanel().cast[0].x = .45; curPanel().cast[1].x = .55;
+    startPlay([[0, 0]], 0, "scene");
+    const g2 = document.createElement("canvas").getContext("2d"), placed = [];
+    scene.cast.forEach((c, i) => c.say = {text: i ? "A much longer line, to take up some room" : "Hello there you", t0: -1});
+    scene.t = 1;
+    for(const c of chars) drawBubble(g2, c, placed);
+    const [a, b] = placed;
+    const apart = !(a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y);
+    stopPlay();
+    return [placed.length, apart, placed.every(r => r.x >= 0 && r.x + r.w <= W && r.y >= 0)]; })()`), [2, true, true],
+     "two bubbles at once don't cover each other, and stay in the panel");
+}
+g.close();
+
+/* ---- Comics: a page from a photo (needs a canvas: browser rig only) ---- */
+g = await boot(FILE);
+await g.ev("paused = true");
+if (await g.ev(`(() => { try{ return !!document.createElement("canvas").getContext("2d"); }catch(e){ return false; } })()`)) {
+  // a made-up photo: a wooden table, a sheet lit unevenly, a wide panel over two side by side, three stick people
+  await g.ev(`(() => { const c = document.createElement("canvas"); c.width = 1000; c.height = 1400; const x = c.getContext("2d");
+    x.fillStyle = "#B0753E"; x.fillRect(0, 0, 1000, 1400);
+    const gr = x.createLinearGradient(60, 0, 940, 0); gr.addColorStop(0, "#9d9d98"); gr.addColorStop(1, "#efeee8");
+    x.fillStyle = gr; x.fillRect(60, 50, 880, 1300);
+    x.strokeStyle = "#2a2a2a"; x.lineWidth = 6;
+    x.strokeRect(100, 150, 800, 450); x.strokeRect(100, 650, 380, 600); x.strokeRect(520, 650, 380, 600);
+    const person = (px, py, s) => { x.lineWidth = 5; x.beginPath(); x.arc(px, py, 26 * s, 0, 7); x.moveTo(px, py + 26 * s); x.lineTo(px, py + 130 * s);
+      x.moveTo(px - 45 * s, py + 70 * s); x.lineTo(px + 45 * s, py + 70 * s); x.moveTo(px, py + 130 * s); x.lineTo(px - 35 * s, py + 210 * s);
+      x.moveTo(px, py + 130 * s); x.lineTo(px + 35 * s, py + 210 * s); x.stroke(); };
+    person(300, 330, 1); person(290, 880, 1.4); person(710, 980, 1);
+    x.lineWidth = 4; x.beginPath(); x.ellipse(560, 300, 110, 50, 0, 0, 7); x.stroke();      // a speech balloon
+    window.__photo = c; return true; })()`);
+  await g.ev(`(() => { book = []; window.__bob = keepInBook(${J(D.stick)}, "Bob"); window.__ann = keepInBook(${J(D.ball)}, "Ann");
+    openComics(); newComic(); startImport(__photo, 1000, 1400); return true; })()`);
+  ok(await g.ev("!document.getElementById('cImport').hidden && !document.getElementById('cImpKind').hidden"), "From a photo first asks what the photo holds");
+  await g.click("#cImpPage");
+  const read = await g.ev(`(() => { const [x, y, w, h] = imp.read.crop; return {crop: [x, y, w, h].map(Math.round), panels: imp.panels.map(p => [p.x, p.y, p.w, p.h].map(v => +v.toFixed(2)))}; })()`);
+  ok(Math.abs(read.crop[0] - 60) < 15 && Math.abs(read.crop[1] - 50) < 15 && Math.abs(read.crop[2] - 880) < 25 && Math.abs(read.crop[3] - 1300) < 25,
+     "the sheet is found on the table: " + J(read.crop));
+  const want = [[40, 100, 800, 450], [40, 600, 380, 600], [460, 600, 380, 600]].map(([x, y, w, h]) => [x / 880, y / 1300, w / 880, h / 1300]);
+  ok(read.panels.length === 3 && read.panels.every((p, i) => p.every((v, j) => Math.abs(v - want[i][j]) < .035)),
+     "the three panels are found, in reading order: " + J(read.panels));
+  await g.click("#cImpNext");
+  const spots = await g.ev("imp.spots.map(s => s.panel)");
+  ok(spots.filter(i => i === 0).length >= 1 && spots.includes(1) && spots.includes(2), "a spot for someone in each panel: " + J(spots));
+  // a box dragged round someone missed is a new spot; a tap picks the smallest spot under it
+  const n0 = spots.length;
+  await g.ev(`(() => { const r = document.getElementById("cImpCv").getBoundingClientRect(), R = impRect;
+    const at = (fx, fy) => ({pointerId: 7, clientX: r.left + R.x + fx * R.w, clientY: r.top + R.y + fy * R.h});
+    impDown(at(.12, .55)); impMove(at(.3, .75)); impUp(at(.3, .75)); return true; })()`);
+  eq(await g.ev(`[imp.spots.length, imp.sel === imp.spots.length - 1, imp.spots[imp.spots.length - 1].panel]`), [n0 + 1, true, 1], "a box dragged round someone makes a spot, in its panel");
+  // who's who: Bob from the book, the same Bob again, Ann, and words
+  const pick = await g.ev(`(() => { const s = i => imp.spots.findIndex(q => q.panel === i);
+    imp.sel = s(0); renderImport(); setSpot(imp.spots[s(0)], __bob);
+    imp.sel = s(1); renderImport();
+    const same = [...document.querySelectorAll("#cImpTools .tool")].map(b => b.textContent);
+    [...document.querySelectorAll("#cImpTools .tool")].find(b => b.textContent === "= Bob").click();
+    imp.sel = s(2); renderImport(); setSpot(imp.spots[s(2)], __ann);
+    const extra = imp.spots.length - 1; imp.sel = extra; renderImport();
+    [...document.querySelectorAll("#cImpTools .tool")].find(b => b.textContent === "💬 Words").click();
+    const who = [...document.querySelectorAll("#cImpWho .tool")].map(b => b.textContent);
+    document.getElementById("cImpText").value = "Hi  there"; document.getElementById("cImpSayOk").click();
+    return {same, who, kinds: imp.spots.map(q => q.kind)}; })()`);
+  ok(pick.same.includes("= Bob"), "once Bob is chosen, any other spot can be 'the same as Bob'");
+  eq(pick.who, ["Bob"], "words are said by someone already in that panel");
+  // Trace it: the drawing card, with that bit of the photo under the pad
+  await g.ev(`(() => { const r = document.getElementById("cImpCv").getBoundingClientRect(), R = impRect;
+    const at = (fx, fy) => ({pointerId: 8, clientX: r.left + R.x + fx * R.w, clientY: r.top + R.y + fy * R.h});
+    impDown(at(.6, .55)); impMove(at(.75, .7)); impUp(at(.75, .7));
+    traceSpot(imp.spots[imp.sel]); return true; })()`);
+  eq(await g.ev("[cardOpen, !!tracePic, photoMode, document.getElementById('done').textContent]"), [true, true, true, "Put it in"],
+     "Trace it opens the drawing card with that spot of the photo under the pad");
+  await g.ev(`(() => { strokes = ${J(D.mouse)}; document.getElementById("nameIn").value = "Mo"; syncCard(); letItGo(); return true; })()`);
+  eq(await g.ev("[cardOpen, tracePic, book.length, imp.spots.filter(q => q.kind === 'cast').length]"), [false, null, 3, 4],
+     "the traced doodle goes in the book and fills the spot; the photo is dropped");
+  await g.click("#cImpNext");
+  const made = await g.ev(`(() => { const pg = cComic.pages[cPageI]; return {pages: cComic.pages.length, aspect: +pg.aspect.toFixed(2),
+    cast: pg.panels.map(p => p.cast.map(m => bookEntry(m.doodle).name)), beats: pg.panels.map(p => p.beats),
+    sizes: pg.panels[1].cast.map(m => m.size), view: !document.getElementById("cPage").hidden, imp}; })()`);
+  eq([made.pages, made.aspect, made.view, made.imp], [1, .68, true, null], "Make the page: the comic's empty first page becomes the photo's page");
+  ok(made.cast[0][0] === "Bob" && made.cast[1].includes("Bob") && made.cast[2].includes("Ann") && made.cast.flat().includes("Mo"),
+     "everyone stands in the panel they were drawn in: " + J(made.cast));
+  eq(made.beats[1], [{who: made.cast[1].indexOf("Bob"), do: "say", text: "Hi there", when: "open"}], "the words become a step, said by Bob");
+  ok(made.sizes[made.cast[1].indexOf("Bob")] > 1, "someone drawn big on the page is big in the panel: " + J(made.sizes));
+  // one panel: the whole photo is one scene
+  await g.ev("startImport(__photo, 1000, 1400)");
+  await g.click("#cImpOne");
+  eq(await g.ev("[imp.step, imp.panels.length]"), ["spots", 1], "One panel: straight to who's who, with the photo as the panel");
+  await g.click("#cImpBack");
+  eq(await g.ev("[imp, !document.getElementById('cPage').hidden, cComic.pages.length]"), [null, true, 1], "Back leaves without changing the comic");
+}
+g.close();
+
 /* ---- zoom lock and rotation ---- */
 g = await boot(FILE);
 await checkZoomLock(g, DIR, {ok, eq});

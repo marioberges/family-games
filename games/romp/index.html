@@ -136,6 +136,71 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
 #morePal{position:absolute;left:10px;right:10px;top:10px;background:var(--paper);border-radius:18px;padding:12px 14px 14px;
   box-shadow:0 10px 30px rgba(11,30,45,.28);z-index:2}
 #morePal[hidden]{display:none}
+/* a photo to trace over: Photo on the card, and a bar on the pad while it is moved into place */
+#photoBtn{display:flex;align-items:center;gap:6px}
+#photoBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#photoBar{position:absolute;left:8px;right:8px;top:8px;display:flex;align-items:center;gap:6px;
+  background:var(--paper);border-radius:16px;padding:6px 6px 6px 12px;box-shadow:0 6px 20px rgba(11,30,45,.18);
+  font-weight:600;font-size:14px;line-height:1.2}
+#photoBar .tool{padding:8px 11px;font-size:14px;white-space:nowrap;flex:none}
+#photoBar[hidden]{display:none}
+#photoBar .spacer{flex:1}
+#photoBar .go{background:var(--gold)}
+#card.photo .padwrap{box-shadow:inset 0 0 0 3px #4FA9E0}
+#card.tinker #photoBtn, #card.sq #photoBtn{display:none}
+
+/* Comics: a shelf of comics, a page of panels, one panel's scene, and playback */
+#comics{position:absolute;inset:0;background:var(--paper);display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#comics[hidden], #comics [hidden]{display:none !important}
+.cview{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;padding:14px}
+.chead{display:flex;align-items:center;gap:10px}
+.chead h2{margin:0;font-size:26px}
+.chead .name{flex:1;min-width:0;max-width:420px}
+.chead #cSceneTitle{font-size:18px}
+.crow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.crow.center{justify-content:center}
+.spacer{flex:1}
+.tool.go{background:var(--gold)}
+.csay{margin:0;color:var(--soft);font-size:15px}
+.cbody{flex:1;min-height:0;position:relative}
+.cbody canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.cshelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;overflow-y:auto;padding:2px 2px 6px}
+.cshelf .thumb{aspect-ratio:3/4}
+.ctabs{display:flex;gap:6px;flex-wrap:wrap}
+.ctabs button{min-width:44px}
+#cLayouts{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+#cLayouts p{margin:0;font-size:20px;font-weight:700}
+#cLayoutBtns button{width:96px;height:124px;padding:8px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 2px rgba(11,30,45,.1)}
+#cLayoutBtns svg{width:100%;height:100%;fill:none;stroke:var(--ink);stroke-width:3}
+#cPlayView{position:absolute;inset:0;background:#18232C}
+#comicStage{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.cplaybar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;
+  padding:10px calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 12px)}
+.cplaybar .tool{background:rgba(255,255,255,.85)}
+#cDots button{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.25);color:#fff;font-weight:700}
+#cDots button[aria-current="true"]{background:#fff;color:var(--ink)}
+#cEnd{position:absolute;inset:0;display:grid;place-items:center;background:rgba(11,30,45,.35)}
+#cEnd h2{margin:0 0 4px;text-align:center;font-size:30px}
+#book.picking .drow, #book.picking .remove{display:none}
+#cImpKind{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  background:rgba(255,253,245,.75)}
+#cImpKind p{margin:0;font-size:22px;font-weight:700}
+#cImpKind .btn{flex:none;padding:15px 26px}
+#cImpSayRow .name{flex:1;min-width:160px}
+#cImpWho .tool[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.cscene{flex:1;min-height:0;display:flex;gap:12px}
+.cscene .cbody{flex:1}
+.cscript{width:290px;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+.cscript ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.beat{background:#fff;border-radius:14px;padding:8px 10px;box-shadow:inset 0 0 0 2px rgba(11,30,45,.07);display:grid;
+  grid-template-columns:1fr auto auto;gap:4px 6px;align-items:center;font-size:15px}
+.beat .what{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.beat select{grid-column:1 / -1;font:inherit;font-size:14px;padding:6px;border-radius:10px;border:2px solid rgba(11,30,45,.12);background:#fff}
+.beat .tool{padding:5px 9px;font-size:14px}
+#cAim{position:absolute;left:0;right:0;top:12px;margin:0;text-align:center;font-weight:700;font-size:17px;pointer-events:none}
+#cSayRow .name{flex:1}
+@media (max-width:760px){ .cscene{flex-direction:column} .cscript{width:auto;max-height:34vh} }
 .palhead{font-weight:700;font-size:16px;margin:0 2px 10px;display:flex;align-items:center}
 .palhead .spacer{flex:1}
 .palgrid{display:grid;grid-template-columns:repeat(6, 44px);gap:10px;justify-content:center}
@@ -259,6 +324,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
   .pill{padding:10px}
   #bar{gap:6px}
   #clear{padding:10px 12px}
+  #photoSay{display:none}
 }
 
 #fail{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:30px;font-size:20px}
@@ -325,6 +391,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
   <div class="spacer"></div>
   <button id="tiltBtn" class="pill" aria-label="Tilt" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><rect x="6.5" y="3.5" width="11" height="17" rx="2" transform="rotate(-18 12 12)"/><path d="M3 18.5c.6 1.4 1.6 2.4 3 3M21 5.5c-.6-1.4-1.6-2.4-3-3"/></svg><span>Tilt</span></button>
   <button id="sqBtn" class="pill" aria-label="Squiggle"><svg viewBox="0 0 24 24"><path d="M3 15c2-6 5-8 6-5s-3 7 0 8 4-9 7-9 1 6 3 6 2-3 2-3"/></svg><span>Squiggle</span></button>
+  <button id="comicsBtn" class="pill" aria-label="Comics"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 12h18M11 4v8M14 12v8"/></svg><span>Comics</span></button>
   <button id="bookBtn" class="pill" aria-label="My doodles"><svg viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7.5h6"/></svg><span>My doodles</span></button>
   <button id="clear">Clear</button>
 </div>
@@ -332,6 +399,61 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
 <p id="hint" class="gone"></p>
 
 <button id="drawBtn" aria-label="Draw a character"><svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.8L16 4.4a2 2 0 0 1 2.8 0l.8.8a2 2 0 0 1 0 2.8L8.8 18.8z"/><path d="M14.5 6l3.5 3.5"/></svg></button>
+
+<div id="comics" hidden>
+  <div class="cview" id="cShelf">
+    <div class="chead"><h2>Comics</h2><span class="sub" id="cSub"></span><span class="spacer"></span><button class="tool" id="cClose">Done</button></div>
+    <div class="cshelf" id="cList"></div>
+  </div>
+  <div class="cview" id="cPage" hidden>
+    <div class="chead"><button class="tool" id="cPageBack">‹ Comics</button>
+      <input id="cName" class="name" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Name your comic">
+      <button class="tool" id="cFromPhoto">📷 From a photo</button><button class="tool go" id="cPlay">▶ Play</button></div>
+    <div class="ctabs" id="cTabs"></div>
+    <div class="cbody" id="cPageBody"><canvas id="cPageCv" aria-label="The page: tap a panel to fill it"></canvas>
+      <div id="cLayouts" hidden><p>How many panels on this page?</p><div class="crow center" id="cLayoutBtns"></div></div></div>
+    <div class="crow"><p class="csay" id="cPageSay">Tap a panel to put someone in it.</p><span class="spacer"></span>
+      <button class="remove" id="cPageDel">Remove this page</button><button class="remove" id="cComicDel">Remove this comic</button></div>
+  </div>
+  <div class="cview" id="cScene" hidden>
+    <div class="chead"><button class="tool" id="cSceneBack">‹ Page</button><b id="cSceneTitle"></b><span class="spacer"></span>
+      <button class="tool" id="cShake">🎲 Shake it up</button><button class="tool go" id="cTry">▶ Try it</button></div>
+    <div class="cscene">
+      <div class="cbody" id="cSceneBody"><canvas id="cSceneCv" aria-label="The panel: drag someone to move them"></canvas>
+        <p id="cAim" hidden></p></div>
+      <div class="cscript"><b>What happens</b><ol id="cBeats"></ol><p class="csay" id="cNoBeats">Pick someone in the panel, then <b>Walk</b> or <b>Say</b>.</p></div>
+    </div>
+    <div class="crow" id="cSayRow" hidden><input id="cSayIn" class="name" maxlength="80" autocomplete="off" placeholder="What do they say?">
+      <button class="tool go" id="cSayOk">Add</button><button class="tool" id="cSayNo">Not now</button></div>
+    <div class="crow" id="cTools">
+      <button class="tool" id="cAdd">+ From my book</button><button class="tool" id="cDraw">+ Draw someone</button>
+      <span class="spacer"></span>
+      <span class="crow" id="cSel" hidden><button class="tool go" id="cWalk">Walk</button><button class="tool go" id="cSay">Say</button>
+        <button class="tool" id="cFlip">Flip</button><button class="tool" id="cSmaller">Smaller</button>
+        <button class="tool" id="cBigger">Bigger</button><button class="tool" id="cOut">Take out</button></span>
+    </div>
+  </div>
+  <div class="cview" id="cImport" hidden>
+    <div class="chead"><button class="tool" id="cImpBack">‹ Back</button><b id="cImpTitle"></b><span class="spacer"></span>
+      <button class="tool go" id="cImpNext">Next ›</button></div>
+    <p class="csay" id="cImpSay"></p>
+    <div class="cbody"><canvas id="cImpCv" aria-label="The photo of the page"></canvas>
+      <div id="cImpKind" hidden><p>What's in this photo?</p><div class="crow center">
+        <button class="btn go" id="cImpPage">A whole page</button><button class="btn go" id="cImpOne">One panel</button></div></div></div>
+    <div class="crow" id="cImpTools"></div>
+    <div class="crow" id="cImpSayRow" hidden><span id="cImpWho" class="crow"></span>
+      <input id="cImpText" class="name" maxlength="80" autocomplete="off" placeholder="What do they say?">
+      <button class="tool go" id="cImpSayOk">Add</button></div>
+  </div>
+  <input type="file" id="cPhotoIn" accept="image/*" hidden>
+  <div id="cPlayView" hidden>
+    <canvas id="comicStage" aria-label="The comic: tap for the next panel"></canvas>
+    <div class="cplaybar"><button class="tool" id="cPrev">‹ Back</button><div class="crow" id="cDots"></div><span class="spacer"></span>
+      <button class="tool" id="cStop" aria-label="Stop">✕</button></div>
+    <div id="cEnd" hidden><div class="panel small"><h2>The end</h2>
+      <div class="actions"><button class="btn ghost" id="cEndDone">Done</button><button class="btn go" id="cAgain">Play again</button></div></div></div>
+  </div>
+</div>
 
 <div id="card" hidden>
   <div class="sheet" role="dialog" aria-label="Draw a character">
@@ -347,6 +469,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
       <button class="sw more" id="moreBtn" aria-label="More colours" aria-pressed="false" aria-expanded="false"></button>
       <button class="tool" id="eraser" aria-pressed="false">Eraser</button>
       <button class="tool" id="fillBtn" aria-pressed="false">Fill</button>
+      <button class="tool" id="photoBtn" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3.5 8.5h3.5l2-3h6l2 3h3.5v11h-17z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>Photo</span></button>
       <div id="tinkerTools"><div class="seg tseg" role="group" aria-label="Tinker tools">
           <button data-tt="hinge" aria-pressed="true">Hinge</button><button data-tt="muscle" aria-pressed="false">Muscle</button><button data-tt="spring" aria-pressed="false">Springy ink</button></div>
         <button class="tool" id="wiggleBtn" disabled>Wiggle</button></div>
@@ -357,7 +480,11 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
     </div>
     <div class="padwrap"><canvas id="pad"></canvas><p id="padHint">Draw someone!<br>Pencil or finger.</p>
       <div id="morePal" hidden><div class="palhead">More colours<span class="spacer"></span><button class="tool" id="palClose">Done</button></div>
-        <div class="palgrid" id="palGrid"></div></div></div>
+        <div class="palgrid" id="palGrid"></div></div>
+      <div id="photoBar" hidden><span id="photoSay">Drag and pinch to fit.</span><span class="spacer"></span>
+        <button class="tool" id="photoNew">New photo</button><button class="tool" id="photoOff">No photo</button>
+        <button class="tool go" id="photoDone">Trace it!</button></div></div>
+    <input type="file" id="photoIn" accept="image/*" hidden>
     <div class="actions">
       <button class="btn ghost" id="cancel">Not now</button>
       <button class="btn ghost" id="sqNew">New squiggle</button>
@@ -368,7 +495,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
 
 <div id="book" class="overlay" hidden>
   <div class="panel" role="dialog" aria-label="My doodles">
-    <div class="panelhead"><h2>My doodles</h2><span class="sub" id="bookSub"></span><div class="spacer"></div>
+    <div class="panelhead"><h2 id="bookTitle">My doodles</h2><span class="sub" id="bookSub"></span><div class="spacer"></div>
       <button class="tool" id="bookClose">Done</button></div>
     <p class="empty" id="bookEmpty">Doodles you give a name to are kept here, ready to drop into any place.
       To keep one that's already romping about, press and hold it.</p>
@@ -455,7 +582,7 @@ const DATA_V = 5;              // v2: a character may point at its page in the b
 const BOOK_KEY = "romp:book:v1";  // the doodles a family keeps, apart from any one world
 const BOOK_V = 4;              // v2: drawings may hold fills; v3: `hinges` beside the lines (Tinker); v4: muscle hinges, springy ink
 const MAX_BOOK = 60;
-const W = 1600, H = 1000;
+let W = 1600, H = 1000;            // the world, in world units; a comic panel sets its own while it plays
 const PPM = 50;
 const PAD = 1000;
 const PAD_TO_WORLD = 0.32;
@@ -703,7 +830,7 @@ function polyPerimeter(poly){
 }
 
 /* Everything the game knows about a doodle comes out of here. */
-function analyse(strokes){
+function analyse(strokes, scale = 1){
   const b = strokeBounds(strokes);
   const margin = STICKER + CELL * 2;
   const gx = b.x0 - margin, gy = b.y0 - margin;
@@ -755,8 +882,8 @@ function analyse(strokes){
     hx0 = Math.min(hx0, p[0]); hx1 = Math.max(hx1, p[0]);
     hy0 = Math.min(hy0, p[1]); hy1 = Math.max(hy1, p[1]);
   }
-  const big = Math.max(hx1 - hx0, hy1 - hy0) * PAD_TO_WORLD;
-  const k = PAD_TO_WORLD * (big < MIN_SIZE ? MIN_SIZE / Math.max(1, big) : 1);   // pad units → world units
+  const big = Math.max(hx1 - hx0, hy1 - hy0) * PAD_TO_WORLD * scale;
+  const k = PAD_TO_WORLD * scale * (big < MIN_SIZE ? MIN_SIZE / Math.max(1, big) : 1);   // pad units → world units
 
   const per = polyPerimeter(hull);
   const traits = {
@@ -1064,7 +1191,7 @@ function movesFor(t){
    ================================================================= */
 
 function makeChar(strokes, opts = {}){
-  const shape = analyse(strokes);
+  const shape = analyse(strokes, opts.scale || 1);
   const hinges = cleanHinges(opts.hinges);
   const c = {
     id: opts.id || nextId++,
@@ -1390,6 +1517,12 @@ const normAngle = a => { a = (a + Math.PI) % (2 * Math.PI); if(a < 0) a += 2 * M
 
 function nextMood(c){
   const r = Math.random();
+  // in a comic panel: stay near your spot, with now and then a little stroll
+  if(c.home){
+    if(r < .55) c.mood = {kind: "home", t: rand(1.5, 3.5)};
+    else { c.dir = Math.random() < .5 ? -1 : 1; c.mood = {kind: "stroll", t: rand(.5, 1.2)}; }
+    return;
+  }
   const others = chars.filter(o => o !== c);
   if(r < .12) c.mood = {kind: "rest", t: rand(1, 2.4)};
   else if(r < .62 && star.visible) c.mood = {kind: "seek", t: rand(6, 12)};
@@ -1402,6 +1535,11 @@ function nextMood(c){
 
 function wantDir(c, pos){
   const md = c.mood;
+  if(c.home){
+    const d = c.home[0] - toU(pos.x), R = Math.max(25, c.traits.w * .35);
+    if(Math.abs(d) > R) return Math.sign(d);
+    return md.kind === "stroll" ? c.dir : 0;
+  }
   if(md.kind === "rest") return 0;
   if(md.kind === "seek"){
     const d = toU(along({x: toM(star.x) - pos.x, y: toM(star.y) - pos.y}));
@@ -1497,7 +1635,7 @@ function think(c, dt){
   }
   else if(c.grounded && c.hopT <= 0){
     if(dir){
-      jump(c, mv.hop * rand(.8, 1.15), dir * mv.walk + va * .2);
+      jump(c, mv.hop * rand(.8, 1.15), dir * mv.walk * (c.mood.kind === "go" ? 1.5 : 1) + va * .2);   // walking somewhere on purpose: brisker
       c.hopT = rand(.22, .55) + (mv.style === "jumper" ? .2 : 0);
     } else {
       jump(c, mv.hop * .45, va * .5);   // a little bounce on the spot
@@ -1746,6 +1884,10 @@ function draw(){
   const order = chars.slice().sort((a, b) => (a.held ? 1 : 0) - (b.held ? 1 : 0));
   for(const c of order) drawChar(g, c);
 
+  drawParticles(g);
+  g.restore();
+}
+function drawParticles(g){
   for(const q of particles){
     const a = clamp(q.life / q.max, 0, 1);
     g.globalAlpha = a;
@@ -1753,7 +1895,6 @@ function draw(){
     else { g.beginPath(); g.arc(q.x, q.y, q.r * (1.4 - a * .4), 0, Math.PI * 2); g.fillStyle = q.color; g.fill(); }
   }
   g.globalAlpha = 1;
-  g.restore();
 }
 
 function drawChar(g, c){
@@ -2128,6 +2269,8 @@ canvas.addEventListener("pointercancel", letGo);
 const pad = $("pad");
 const pctx = pad.getContext && pad.getContext("2d");
 let cardOpen = false;
+let tracePic = null, traceAt = {x: 0, y: 0, s: 1}, photoMode = false;   // a photo to trace over (below)
+const photoPts = new Map();
 let strokes = [];
 let cur = null, curId = null, penSeen = false, colorIdx = 0, padPx = 600;
 
@@ -2195,6 +2338,7 @@ function pickColor(i){
   colorIdx = i;
   syncColors();
   setEraser(false);
+  setPhotoMode(false);
 }
 function syncColors(){
   for(const s of swatches.children) s.setAttribute("aria-pressed", String(s === swatches.children[colorIdx]));
@@ -2210,6 +2354,177 @@ function toPad(e){
   const w = r.width || padPx, h = r.height || padPx;
   return [clamp((e.clientX - r.left) / w * PAD, 0, PAD), clamp((e.clientY - r.top) / h * PAD, 0, PAD)];
 }
+/* ---- a photo to trace over ----
+   Photo puts a picture of a drawing on paper under the pad, faint, and you
+   draw over it with the usual pens and fills. Only the lines you draw are
+   kept: the photo lives while the card is open and is dropped when it closes.
+   Paper in a photo is never white, and the light falls across it unevenly, so
+   the picture is cleaned first: the paper's own brightness is measured in
+   blocks across the page, and only what is darker or more colourful than the
+   paper around it stays; the paper goes clear. Then the pad zooms onto the
+   ink, so a small drawing on a big page fills the pad. Drag and pinch to fix. */
+const PHOTO_MAX = 1600;              // longest side kept, in pixels
+const PHOTO_FAINT = .45, PHOTO_MOVING = .8;
+const PHOTO_FILL = .8;               // the ink's box fills this much of the pad
+
+/* RGBA pixels in, a per-pixel ink amount (0..255) out, with the box round the
+   ink, [x0, y0, x1, y1] in pixels, or null for a page with nothing on it. */
+function inkOfPhoto(d, W, H){
+  const B = Math.max(8, Math.round(Math.max(W, H) / 90));     // small, so a sharp shadow's edge stays sharp
+  const bw = Math.ceil(W / B), bh = Math.ceil(H / B);
+  let blk = new Float32Array(bw * bh);
+  // the paper in each block: its brightest grey pixels (a bright crayon isn't paper)
+  for(let by = 0; by < bh; by++) for(let bx = 0; bx < bw; bx++){
+    let m = 0;
+    for(let y = by * B, ye = Math.min(H, y + B); y < ye; y += 2) for(let x = bx * B, xe = Math.min(W, x + B); x < xe; x += 2){
+      const i = (y * W + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2];
+      if(Math.max(r, g, b) - Math.min(r, g, b) > 40) continue;
+      const L = .299 * r + .587 * g + .114 * b;
+      if(L > m) m = L;
+    }
+    blk[by * bw + bx] = m;
+  }
+  // a block covered in ink has no paper in it: borrow its neighbours', then smooth
+  const pass = (fn, r) => {
+    const out = new Float32Array(bw * bh);
+    for(let by = 0; by < bh; by++) for(let bx = 0; bx < bw; bx++){
+      let a = 0, n = 0;
+      for(let y = Math.max(0, by - r); y <= Math.min(bh - 1, by + r); y++)
+        for(let x = Math.max(0, bx - r); x <= Math.min(bw - 1, bx + r); x++){
+          const v = blk[y * bw + x];
+          if(fn === "max"){ if(v > a) a = v; } else { a += v; n++; }
+        }
+      out[by * bw + bx] = fn === "max" ? a : a / n;
+    }
+    blk = out;
+  };
+  pass("max", 1); pass("mean", 1);
+  const paper = (x, y) => {     // between block centres
+    const fx = clamp(x / B - .5, 0, bw - 1), fy = clamp(y / B - .5, 0, bh - 1);
+    const x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(bw - 1, x0 + 1), y1 = Math.min(bh - 1, y0 + 1);
+    const tx = fx - x0, ty = fy - y0;
+    const top = blk[y0 * bw + x0] * (1 - tx) + blk[y0 * bw + x1] * tx;
+    const bot = blk[y1 * bw + x0] * (1 - tx) + blk[y1 * bw + x1] * tx;
+    return top * (1 - ty) + bot * ty;
+  };
+  const ink = new Uint8ClampedArray(W * H);
+  const cols = new Uint32Array(W), rows = new Uint32Array(H);
+  const mx = Math.round(W * .02), my = Math.round(H * .02);   // the photo's edges: shadows, the table
+  let total = 0;
+  for(let y = 0; y < H; y++){
+    for(let x = 0; x < W; x++){
+      const i = (y * W + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2];
+      const L = .299 * r + .587 * g + .114 * b, P = Math.max(paper(x, y), 40);
+      const dark = (P - L) / P, chroma = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
+      const k = Math.max(dark * 1.4, chroma * 1.2 - .12);
+      const t = clamp((k - .16) / .2, 0, 1), a = t * t * (3 - 2 * t);    // paper's own grain and shadow stay clear
+      ink[y * W + x] = Math.round(a * 255);
+      if(a > .5 && x >= mx && x < W - mx && y >= my && y < H - my){ cols[x]++; rows[y]++; total++; }
+    }
+  }
+  if(total < W * H * .0005) return {ink, box: null};
+  // the box holds all but a sliver of the ink, so a stray speck doesn't stretch it
+  const ends = (c, n) => {
+    const cut = total * .004;
+    let a = 0, s = 0; while(a < n - 1 && s + c[a] <= cut) s += c[a++];
+    let b = n - 1; s = 0; while(b > a && s + c[b] <= cut) s += c[b--];
+    return [a, b + 1];
+  };
+  const [x0, x1] = ends(cols, W), [y0, y1] = ends(rows, H);
+  return {ink, box: [x0, y0, x1, y1]};
+}
+
+/* Any picture (an <img>, a canvas) in: the cleaned picture on a canvas, fitted
+   so its ink fills the pad. False if there's no canvas to do it with. */
+function setPhoto(src, w, h){
+  if(!cardOpen || !(w > 0 && h > 0)) return false;
+  const k = Math.min(1, PHOTO_MAX / Math.max(w, h));
+  const W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
+  let cv, g, im;
+  try{
+    cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    g = cv.getContext("2d");
+    if(!g) return false;
+    g.drawImage(src, 0, 0, W, H);
+    im = g.getImageData(0, 0, W, H);
+  }catch(e){ return false; }
+  const {ink, box} = inkOfPhoto(im.data, W, H);
+  const d = im.data;
+  for(let i = 0; i < ink.length; i++) d[i * 4 + 3] = ink[i];
+  g.putImageData(im, 0, 0);
+  tracePic = cv;
+  const [x0, y0, x1, y1] = box || [0, 0, W, H];
+  const s = PHOTO_FILL * PAD / Math.max(x1 - x0, y1 - y0, 1);
+  traceAt = {x: PAD / 2 - (x0 + x1) / 2 * s, y: PAD / 2 - (y0 + y1) / 2 * s, s};
+  setEraser(false); setFill(false); showMore(false);
+  setPhotoMode(true);
+  $("photoSay").textContent = box ? "Drag and pinch to fit." : "No drawing found. Drag and pinch to fit.";
+  redrawPad(); syncCard();
+  return true;
+}
+function setPhotoMode(on){
+  photoMode = !!(on && tracePic && cardOpen);
+  photoPts.clear();
+  $("photoBar").hidden = !photoMode;
+  $("card").classList.toggle("photo", photoMode);
+  $("photoBtn").setAttribute("aria-pressed", String(!!tracePic));
+  if(!photoMode) $("photoSay").textContent = "Drag and pinch to fit.";
+  if(pctx && cardOpen) redrawPad();
+}
+function pickPhoto(){
+  const inp = $("photoIn");
+  try{ inp.value = ""; inp.click(); }catch(e){}
+}
+function loadPhoto(file){
+  if(!file) return;
+  let url;
+  try{ url = URL.createObjectURL(file); }catch(e){ return; }
+  const img = new Image();
+  img.onload = () => {
+    const done = setPhoto(img, img.naturalWidth, img.naturalHeight);
+    URL.revokeObjectURL(url);
+    if(!done && cardOpen) nudge($("photoBtn"));
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); if(cardOpen) nudge($("photoBtn")); };
+  img.src = url;
+}
+function nudge(b){ b.classList.remove("nudge"); void b.offsetWidth; b.classList.add("nudge"); }
+$("photoBtn").addEventListener("animationend", () => $("photoBtn").classList.remove("nudge"));
+$("photoIn").addEventListener("change", e => loadPhoto(e.target.files && e.target.files[0]));
+$("photoBtn").addEventListener("click", () => tracePic ? setPhotoMode(!photoMode) : pickPhoto());
+$("photoNew").addEventListener("click", pickPhoto);
+$("photoOff").addEventListener("click", () => { tracePic = null; setPhotoMode(false); syncCard(); });
+$("photoDone").addEventListener("click", () => setPhotoMode(false));
+
+/* moving the photo: one finger drags it, two pinch it, about their middle */
+function padXY(e){
+  const r = pad.getBoundingClientRect();
+  const w = r.width || padPx, h = r.height || padPx;
+  return [(e.clientX - r.left) / w * PAD, (e.clientY - r.top) / h * PAD];
+}
+function photoDown(e){
+  if(e.preventDefault) e.preventDefault();
+  if(photoPts.size >= 2) return;
+  try{ pad.setPointerCapture(e.pointerId); }catch(err){}
+  photoPts.set(e.pointerId, padXY(e));
+}
+function photoMove(e){
+  if(!photoPts.has(e.pointerId) || !tracePic) return;
+  const [a0, b0] = [...photoPts.values()];
+  photoPts.set(e.pointerId, padXY(e));
+  const [a1, b1] = [...photoPts.values()];
+  const t = traceAt;
+  if(!b0){ t.x += a1[0] - a0[0]; t.y += a1[1] - a0[1]; }
+  else {
+    const m0 = [(a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2], m1 = [(a1[0] + b1[0]) / 2, (a1[1] + b1[1]) / 2];
+    const big = Math.max(tracePic.width, tracePic.height);
+    const s = clamp(t.s * Math.hypot(b1[0] - a1[0], b1[1] - a1[1]) / Math.max(Math.hypot(b0[0] - a0[0], b0[1] - a0[1]), 1),
+                    PAD * .15 / big, PAD * 12 / big);
+    t.x = m1[0] - (m0[0] - t.x) * s / t.s; t.y = m1[1] - (m0[1] - t.y) * s / t.s; t.s = s;
+  }
+  redrawPad();
+}
+
 function widthFor(e){
   if(e.pointerType === "pen"){
     const pr = e.pressure > 0 ? e.pressure : .5;
@@ -2236,7 +2551,7 @@ function stepBack(){
 let erasing = false, eraseMark = null, erasedAny = false;
 function setEraser(on){
   erasing = !!on;
-  if(erasing) setFill(false);
+  if(erasing){ setFill(false); setPhotoMode(false); }
   $("eraser").setAttribute("aria-pressed", String(erasing));
 }
 $("eraser").addEventListener("click", () => setEraser(!erasing));
@@ -2248,6 +2563,7 @@ $("eraser").addEventListener("click", () => setEraser(!erasing));
 let filling = false;
 function setFill(on){
   filling = !!on;
+  if(filling) setPhotoMode(false);
   if(filling && erasing){ erasing = false; $("eraser").setAttribute("aria-pressed", "false"); }
   $("fillBtn").setAttribute("aria-pressed", String(filling));
 }
@@ -2445,6 +2761,7 @@ $("penLock").addEventListener("animationend", () => $("penLock").classList.remov
 let curPen = false;          // is the line being drawn the Pencil's?
 function padDown(e){
   if(!cardOpen) return;
+  if(photoMode){ photoDown(e); return; }
   if(moreOpen){ showMore(false); return; }      // a tap off the palette just closes it
   const pen = e.pointerType === "pen";
   if(pen){
@@ -2496,6 +2813,7 @@ function padDown(e){
   syncCard();
 }
 function padMove(e){
+  if(photoMode){ photoMove(e); return; }
   if(e.pointerId !== curId) return;
   const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
   const list = evs && evs.length ? evs : [e];
@@ -2515,6 +2833,7 @@ function padMove(e){
   }
 }
 function padUp(e){
+  if(photoPts.has(e.pointerId)){ photoPts.delete(e.pointerId); return; }
   if(e.pointerId !== curId) return;
   if(erasing){
     if(!erasedAny) history.pop();      // a swipe that rubbed out nothing isn't a step
@@ -2606,6 +2925,11 @@ function redrawPad(){
   pctx.setTransform(1, 0, 0, 1, 0, 0);
   pctx.clearRect(0, 0, pad.width, pad.height);
   pctx.setTransform(f, 0, 0, f, 0, 0);
+  if(tracePic && !tinkering && !sqMode && !sqMake){
+    pctx.globalAlpha = photoMode ? PHOTO_MOVING : PHOTO_FAINT;
+    pctx.drawImage(tracePic, traceAt.x, traceAt.y, tracePic.width * traceAt.s, tracePic.height * traceAt.s);
+    pctx.globalAlpha = 1;
+  }
   if(!sqMode && !sqMake) drawGuide(pctx);
   drawFills(pctx, strokes);
   if(sqMode) drawSqBase(pctx, sqBase, sqReveal ? Math.min(1, (performance.now() - sqReveal) / SQ_REVEAL_MS) : 1, COLORS[SQ_INK]);
@@ -2692,13 +3016,15 @@ function syncCard(){
   $("wipe").disabled = tinkering ? !hinges.length : !strokes.length;
   $("tinkerBtn").disabled = !strokes.length || curId !== null;
   $("done").disabled = !strokes.length || curId !== null;
-  $("padHint").style.display = strokes.length ? "none" : "";
+  $("padHint").style.display = strokes.length || tracePic ? "none" : "";
 }
 /* `edit` (optional): {strokes, name, bookId, charId} — change a kept doodle,
    or one that's in the world, starting from its drawing. */
 let editing = null;
+let cardFor = null;      // a doodle drawn for a comic: kept in the book and handed to it, never dropped in the world
 function openCard(edit){
   if(grab) letGo(null);
+  cardFor = null;
   editing = edit && edit.strokes ? edit : null;
   sqMode = false; sqBase = []; endMake();
   $("card").classList.remove("sq");
@@ -2708,6 +3034,7 @@ function openCard(edit){
   strokes = editing ? clone(editing.strokes) : []; cur = null; curId = null;
   hinges = editing ? cleanHinges(editing.hinges) : [];
   history = []; eraseMark = null; setEraser(false); setFill(false); setTinker(false);
+  tracePic = null; setPhotoMode(false);
   const L = LAYOUTS[layoutId];
   const title = $("cardTitle");
   title.textContent = "";
@@ -2729,8 +3056,9 @@ function openCard(edit){
 function closeCard(){
   if(sqMode){ sqCurrent.name = $("nameIn").value; saveSq(); }
   endMake();
-  cardOpen = false; curId = null; cur = null; curPen = false; editing = null; sqMode = false;
+  cardOpen = false; curId = null; cur = null; curPen = false; editing = null; sqMode = false; cardFor = null;
   showMore(false); setTinker(false);
+  tracePic = null; setPhotoMode(false);       // the photo is only a guide: never kept
   try{ $("nameIn").blur(); }catch(e){}
   $("card").hidden = true;
 }
@@ -2762,6 +3090,14 @@ function letItGo(){
   if(!strokes.length) return;
   if(sqMake) return passItOn();
   if(sqMode) return finishSquiggle();
+  if(cardFor){
+    const cb = cardFor, s = strokes, hs = cleanHinges(hinges), name = cleanName($("nameIn").value);
+    closeCard();
+    strokes = []; hinges = [];
+    const page = keepInBook(s, name, hs);
+    if(page) cb(page);
+    return;
+  }
   const s = strokes, hs = cleanHinges(hinges), name = cleanName($("nameIn").value), ed = editing;
   closeCard();
   strokes = []; hinges = [];
@@ -2839,7 +3175,7 @@ function setTinker(on){
   if(on && (!strokes.length || sqMode || sqMake)) on = false;
   if(!on) stopWiggle();
   tinkering = !!on;
-  if(tinkering){ setEraser(false); setFill(false); showMore(false); setTinkerTool("hinge"); }
+  if(tinkering){ setEraser(false); setFill(false); showMore(false); setPhotoMode(false); setTinkerTool("hinge"); }
   $("card").classList.toggle("tinker", tinkering);
   $("tinkerBtn").setAttribute("aria-pressed", String(tinkering));
   $("wipe").textContent = tinkering ? "No hinges" : "Start over";
@@ -3038,17 +3374,22 @@ function drawThumb(cv, page, css){
 }
 
 let bookOpen = false;
-function openBook(){
+let bookPick = null;     // a comic asking for someone: a tap on a doodle hands it over
+function openBook(pick){
   if(grab) letGo(null);
   bookOpen = true;
+  bookPick = typeof pick === "function" ? pick : null;
+  $("book").classList.toggle("picking", !!bookPick);
+  $("bookTitle").textContent = bookPick ? "Who's in this panel?" : "My doodles";
   renderShelf();
   $("book").hidden = false;
   $("hint").classList.add("gone");
 }
 function closeBook(){
-  bookOpen = false;
+  bookOpen = false; bookPick = null;
+  $("book").classList.remove("picking");
   $("book").hidden = true;
-  showHint(chars.length ? "" : undefined);
+  if(!comicsOpen) showHint(chars.length ? "" : undefined);
 }
 function renderShelf(){
   const shelf = $("shelf");
@@ -3081,7 +3422,12 @@ function renderShelf(){
     shelf.appendChild(card);
     drawThumb(cv, page, 156);
 
-    const dropIn = () => { closeBook(); spawn(clone(page.strokes), {bookId: page.id, hinges: page.hinges}); };
+    const dropIn = () => {
+      const pick = bookPick;
+      closeBook();
+      if(pick) pick(page);
+      else spawn(clone(page.strokes), {bookId: page.id, hinges: page.hinges});
+    };
     thumb.addEventListener("click", dropIn);
     drop.addEventListener("click", dropIn);
     edit.addEventListener("click", () => {
@@ -3092,7 +3438,10 @@ function renderShelf(){
     rm.addEventListener("click", () => {
       if(Date.now() < armed){ removeFromBook(page.id); renderShelf(); return; }
       armed = Date.now() + 3000;
-      rm.textContent = "Tap again to remove"; rm.classList.add("armed");
+      // a doodle in a comic: say which, so nobody empties a panel by accident
+      const used = comicsUsing(page.id);
+      rm.textContent = used.length ? "In “" + used[0] + "”" + (used.length > 1 ? " and more" : "") + ". Tap again to remove" : "Tap again to remove";
+      rm.classList.add("armed");
       setTimeout(() => { if(Date.now() >= armed){ rm.textContent = "Remove from book"; rm.classList.remove("armed"); } }, 3100);
     });
   }
@@ -3103,7 +3452,7 @@ function removeFromBook(id){
   for(const c of chars) if(c.bookId === id) c.bookId = null;   // still in the world, just not kept
   saveBook(); dirty = true; save();
 }
-$("bookBtn").addEventListener("click", openBook);
+$("bookBtn").addEventListener("click", () => openBook());
 $("bookClose").addEventListener("click", closeBook);
 
 /* Press and hold a character: its own card. Keep it, name it, change it,
@@ -3865,7 +4214,7 @@ function snapshot(){
   };
 }
 function save(){
-  if(readOnly) return;
+  if(readOnly || scene) return;      // a comic panel is playing: Romp's world is set aside, untouched
   try{ localStorage.setItem(KEY, JSON.stringify(snapshot())); dirty = false; }catch(e){}
 }
 function load(){
@@ -3904,9 +4253,1247 @@ function restore(d){
   }
 }
 
+/* =================================================================
+   Comics
+   A comic is pages of panels, and each panel is a scene: a cast of doodles
+   from the book, each with its spot, size and the way it faces. Playing shows
+   one panel at a time, full screen, as a small Romp world of its own: the
+   panel's bottom is the floor, its sides are walls, and the cast hop about
+   near where they were put. Only one panel is ever alive, so a playing panel
+   borrows Romp's own world machinery: Romp's world is set aside while it
+   plays, untouched and unsaved, and put back when it stops. Tilt is off.
+   Saved under its own key; a cast member points at a book page by id, so a
+   character drawn once can be in every panel.
+   ================================================================= */
+const COMICS_KEY = "romp:comics:v1";   // never changes; `v` inside does
+const COMICS_V = 1;
+const MAX_COMICS = 40, MAX_PAGES = 24, MAX_CAST = 6, MAX_BEATS = 12;
+const PANEL_H = 720;                   // every panel is this many world units tall (a doodle that fills the pad: 45%); its width follows its shape
+const PAGE_ASPECT = .75;               // a new page: upright, like paper
+const SIZES = [.5, .63, .8, 1, 1.25, 1.6, 2];
+const PANEL_LAYOUTS = {
+  1: [[.04, .04, .92, .92]],
+  2: [[.04, .04, .92, .45], [.04, .51, .92, .45]],
+  3: [[.04, .04, .92, .45], [.04, .51, .44, .45], [.52, .51, .44, .45]],
+  4: [[.04, .04, .44, .45], [.52, .04, .44, .45], [.04, .51, .44, .45], [.52, .51, .44, .45]]
+};
+let comics = [], comicsReadOnly = false;
+
+const num01 = v => Number.isFinite(v) ? clamp(v, 0, 1) : null;
+function cleanCast(m){
+  if(!m || typeof m.doodle !== "string") return null;
+  const x = num01(m.x), y = num01(m.y);
+  if(x === null || y === null) return null;
+  const size = Number.isFinite(m.size) ? clamp(m.size, SIZES[0], SIZES[SIZES.length - 1]) : 1;
+  return {...m, x, y, size, facing: m.facing === -1 ? -1 : 1};
+}
+function cleanPanel(p){
+  if(!p) return null;
+  const [x, y, w, h] = [p.x, p.y, p.w, p.h].map(num01);
+  if(x === null || y === null || !(w > .02) || !(h > .02)) return null;
+  const q = {...p, x, y, w, h, seed: (p.seed >>> 0) || newSeed(),
+    cast: (Array.isArray(p.cast) ? p.cast : []).map(cleanCast).filter(Boolean).slice(0, MAX_CAST),
+    beats: (Array.isArray(p.beats) ? p.beats : []).map(cleanBeat).filter(Boolean).slice(0, MAX_BEATS)};
+  q.beats = q.beats.filter(b => b.who < q.cast.length);
+  return q;
+}
+/* A beat: one step of a panel's script. `who` is a cast member by its place
+   in the cast; it walks to `to` (a share of the panel's width) or says `text`.
+   `when`: open (as the panel opens), tap, with (the beat before), after (it). */
+const WHENS = ["open", "tap", "with", "after"];
+function cleanBeat(b){
+  if(!b || !Number.isInteger(b.who) || b.who < 0) return null;
+  const when = WHENS.includes(b.when) ? b.when : "after";
+  if(b.do === "walk" && Number.isFinite(b.to)) return {...b, to: clamp(b.to, 0, 1), when};
+  if(b.do === "say" && typeof b.text === "string" && b.text.trim()) return {...b, text: b.text.trim().slice(0, 80), when};
+  return null;
+}
+function cleanPage(pg){
+  if(!pg) return null;
+  return {...pg, aspect: Number.isFinite(pg.aspect) ? clamp(pg.aspect, .3, 3.5) : PAGE_ASPECT,
+    panels: (Array.isArray(pg.panels) ? pg.panels : []).map(cleanPanel).filter(Boolean)};
+}
+function cleanComic(c){
+  if(!c || typeof c.id !== "string") return null;
+  const pages = (Array.isArray(c.pages) ? c.pages : []).map(cleanPage).filter(Boolean).slice(0, MAX_PAGES);
+  return {...c, name: cleanName(c.name), made: Number.isFinite(c.made) ? c.made : Date.now(),
+    pages: pages.length ? pages : [cleanPage({})]};
+}
+function loadComics(){
+  let raw = null;
+  try{ raw = localStorage.getItem(COMICS_KEY); }catch(e){ return []; }
+  if(!raw) return [];
+  let d;
+  try{ d = JSON.parse(raw); }catch(e){ return []; }
+  if(!d || typeof d !== "object" || !Array.isArray(d.comics)) return [];
+  if((d.v | 0) > COMICS_V) comicsReadOnly = true;   // from a newer build: look, don't touch
+  return d.comics.map(cleanComic).filter(Boolean).slice(0, MAX_COMICS);
+}
+function saveComics(){
+  if(comicsReadOnly) return;
+  try{ localStorage.setItem(COMICS_KEY, JSON.stringify({v: COMICS_V, comics})); }catch(e){}
+}
+/* The names of the comics a book doodle is in (for the book's Remove). */
+function comicsUsing(id){
+  return comics.filter(c => c.pages.some(pg => pg.panels.some(p => p.cast.some(m => m.doodle === id)))).map(c => c.name || "a comic");
+}
+const panelAspect = (pg, p) => p.w * pg.aspect / p.h;     // width over height, on the page
+
+/* Facing the other way: the whole doodle mirrored, lines, fills and hinges. */
+function mirrorDoodle(strokes, hinges){
+  const ms = st => {
+    if(isFill(st)){
+      const f = [];
+      for(let q = 0; q < st.f.length; q += 3) f.push(st.f[q], FG - 1 - st.f[q + 2], FG - 1 - st.f[q + 1]);
+      return {...st, f};
+    }
+    return {...st, p: st.p.map((v, i) => i % 3 === 0 ? PAD - v : v)};
+  };
+  return {strokes: strokes.map(ms), hinges: (hinges || []).map(h => [PAD - h[0], ...h.slice(1)])};
+}
+function castDoodle(m){
+  const page = bookEntry(m.doodle);
+  if(!page) return null;
+  return m.facing < 0 ? mirrorDoodle(page.strokes, page.hinges) : {strokes: page.strokes, hinges: page.hinges || []};
+}
+/* A cast member's sticker at its size and facing, for the page and the editor. */
+const castLooks = new Map();
+function castLook(m){
+  const page = bookEntry(m.doodle);
+  if(!page) return null;
+  const key = [page.id, page.edited || page.made || 0, m.size, m.facing].join(":");
+  let v = castLooks.get(key);
+  if(v === undefined){
+    try{
+      const d = castDoodle(m), shape = analyse(d.strokes, m.size);
+      v = {shape, sprite: makeSprite({shape, strokes: d.strokes})};
+    }catch(e){ v = null; }
+    castLooks.set(key, v);
+  }
+  return v;
+}
+/* Where a cast member's middle is when it stands on the floor, as a share of the panel's height. */
+function restY(m){
+  const v = castLook(m);
+  if(!v) return .7;
+  const s = v.sprite, bottom = s ? s.y + s.h : (Math.max(...v.shape.hull.map(h => h[1])) + STICKER) * v.shape.k;
+  return clamp((PANEL_H - bottom) / PANEL_H, .05, .98);
+}
+
+/* ---- a panel, alive ---- */
+let scene = null;
+function seeded(seed){       // mulberry32: the same seed, the same scene
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function enterScene(pg, panel){
+  leaveScene();
+  if(grab) letGo(null);
+  const Ws = Math.round(PANEL_H * panelAspect(pg, panel));
+  scene = {pg, panel, Ws, acc: 0, aside: {world, ground, ceiling, chars, layoutId, star, particles, springAnim, launches,
+    W, H, clock, nextId, tiltOn, gx: GDIR.x, gy: GDIR.y, random: Math.random}};
+  W = Ws; H = PANEL_H;
+  tiltOn = false; GDIR.x = 0; GDIR.y = 1;
+  Math.random = seeded(panel.seed);
+  // a floor along the bottom, a lid along the top; buildWorld adds the walls
+  LAYOUTS.panel = {name: "", about: "", spawn: [Ws / 2, PANEL_H * .3], star: [-1e4, -1e4], springs: [],
+    solids: [[[-50, PANEL_H], [Ws + 50, PANEL_H], [Ws + 50, PANEL_H + 200], [-50, PANEL_H + 200]],
+             [[-50, -200], [Ws + 50, -200], [Ws + 50, 0], [-50, 0]]]};
+  chars = []; particles = []; launches = []; clock = 0;
+  scene.cast = []; scene.t = 0;
+  scene.beats = panel.beats.map(b => ({b, state: 0, t: 0}));
+  buildWorld("panel");
+  star.visible = false; star.back = Infinity;
+  for(const m of panel.cast){
+    const d = castDoodle(m);
+    if(!d) continue;                     // its doodle left the book
+    try{
+      const c = makeChar(clone(d.strokes), {hinges: d.hinges, scale: m.size});
+      const x = clamp(m.x * Ws, c.traits.w / 2, Ws - c.traits.w / 2);
+      const y = Math.min(m.y * PANEL_H, PANEL_H - c.traits.h / 2 - 4);
+      c.nameT = 0; c.born = -1; c.cast = m;
+      c.home = [x, y]; c.dir = m.facing;
+      scene.cast[panel.cast.indexOf(m)] = c;
+      c.mood = {kind: "home", t: rand(.4, 1.4)};
+      addBody(c, x, y, 0);
+      chars.push(c);
+    }catch(e){ console.warn("Couldn't bring a character into the panel:", e); }
+  }
+}
+function leaveScene(){
+  if(!scene) return;
+  const a = scene.aside;
+  ({world, ground, ceiling, chars, layoutId, star, particles, springAnim, launches, W, H, clock, nextId, tiltOn} = a);
+  GDIR.x = a.gx; GDIR.y = a.gy; Math.random = a.random;
+  delete LAYOUTS.panel;
+  scene = null;
+  for(const b of document.querySelectorAll("[data-layout]")) b.setAttribute("aria-pressed", String(b.dataset.layout === layoutId));
+}
+/* The script: beats start in order, each when its `when` says; a walk is
+   done when it arrives, a bubble when it has been up long enough to read. */
+const sayFor = text => 1.4 + .32 * text.split(/\s+/).length;
+function sceneTick(dt){
+  tick(dt);
+  scene.t += dt;
+  const bs = scene.beats;
+  for(let i = 0; i < bs.length; i++){
+    const s = bs[i];
+    if(s.state) continue;
+    const prev = bs[i - 1], w = s.b.when;
+    const go = w === "tap" ? false
+      : w === "after" && prev ? prev.state === 2
+      : prev ? prev.state > 0
+      : scene.t > .6;               // the first beat: once the panel has settled in
+    if(!go) break;
+    startBeat(s);
+  }
+  for(const s of bs){
+    if(s.state !== 1) continue;
+    s.t += dt;
+    const c = scene.cast[s.b.who];
+    if(!c || !c.body){ s.state = 2; continue; }
+    if(s.b.do === "walk"){
+      // arrived; or someone's in the way and it has stopped getting closer
+      const d = Math.abs(c.home[0] - toU(c.body.getPosition().x));
+      if(d < s.best - 5){ s.best = d; s.stall = 0; s.leapt = 0; } else s.stall += dt;
+      // someone in the way: jump over them (twice at most), then give up there
+      if(s.stall > .7 && (s.leapt | 0) < 2 && c.grounded){
+        const dir = Math.sign(c.home[0] - toU(c.body.getPosition().x));
+        jump(c, Math.max(c.mv.big, c.mv.hop * 1.8), dir * 3.6);
+        c.hopT = .7; s.stall = 0; s.leapt = (s.leapt | 0) + 1;
+      }
+      if(d <= Math.max(25, c.traits.w * .35) || s.stall > 4 || s.t > 15) endBeat(s);
+    } else if(s.t >= sayFor(s.b.text)) endBeat(s);
+  }
+}
+function startBeat(s){
+  s.state = 1; s.t = 0;
+  const c = scene.cast[s.b.who];
+  if(!c || !c.body){ s.state = 2; return; }
+  if(s.b.do === "walk"){
+    c.home = [clamp(s.b.to * scene.Ws, c.traits.w / 2, scene.Ws - c.traits.w / 2), c.home[1]];
+    c.mood = {kind: "go", t: 1e9};
+    c.hopT = Math.min(c.hopT, .1); c.stuckT = 0;
+    s.best = Infinity; s.stall = 0;
+  } else c.say = {text: s.b.text, t0: scene.t, s};
+}
+function endBeat(s){
+  s.state = 2;
+  const c = scene.cast[s.b.who];
+  if(!c) return;
+  if(s.b.do === "walk"){ if(c.mood.kind === "go") c.mood = {kind: "home", t: rand(1, 2)}; }
+  else if(c.say && c.say.s === s) c.say.end = scene.t;
+}
+const scriptDone = () => !scene || scene.beats.every(s => s.state === 2);
+/* A tap while the script is still going: start the next beat now (one held
+   for a tap, or the next in line); with all of them started, finish them. */
+function scriptTap(){
+  if(scriptDone()) return false;
+  const next = scene.beats.find(s => !s.state);
+  if(next){
+    for(const s of scene.beats) if(s.state === 1 && s.b.do === "say") endBeat(s);
+    startBeat(next);
+    return true;
+  }
+  for(const s of scene.beats){
+    if(s.state !== 1) continue;
+    const c = scene.cast[s.b.who];
+    if(s.b.do === "walk" && c && c.body) placeChar(c, c.home[0], toU(c.body.getPosition().y) - 10, 0);
+    endBeat(s);
+  }
+  return true;
+}
+function sceneFrame(dt){
+  scene.acc += dt;
+  let n = 0;
+  while(!paused && scene.acc >= STEP && n < 4){ sceneTick(STEP); scene.acc -= STEP; n++; }
+  if(n === 4 || paused) scene.acc = 0;
+  drawStage();
+}
+
+/* ---- drawing panels: alive on the stage, or still on the page and in the editor ---- */
+function fitCanvas(cv){
+  const r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.round((r.width || 300) * d)), h = Math.max(1, Math.round((r.height || 300) * d));
+  if(cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+  return {w: r.width || 300, h: r.height || 300, d};
+}
+// a rectangle of shape `aspect` (w/h), as big as fits in w x h less a margin
+function fitRect(aspect, w, h, margin){
+  const aw = w - margin * 2, ah = h - margin * 2;
+  const s = Math.min(aw / aspect, ah);
+  return {x: (w - s * aspect) / 2, y: (h - s) / 2, w: s * aspect, h: s};
+}
+function drawStage(){
+  const cv = $("comicStage"), g = cv.getContext && cv.getContext("2d");
+  if(!g || !scene) return;
+  const {w, h, d} = fitCanvas(cv);
+  g.setTransform(d, 0, 0, d, 0, 0);
+  g.fillStyle = "#18232C"; g.fillRect(0, 0, w, h);
+  const r = fitRect(scene.Ws / PANEL_H, w, h - 60, 16), k = r.h / PANEL_H;
+  g.save();
+  g.translate(r.x, r.y); g.scale(k, k);
+  g.fillStyle = "#fff"; g.fillRect(0, 0, scene.Ws, PANEL_H);
+  g.save();
+  g.beginPath(); g.rect(0, 0, scene.Ws, PANEL_H); g.clip();
+  for(const c of chars) drawChar(g, c);
+  drawParticles(g);
+  const placed = [];
+  for(const c of chars) drawBubble(g, c, placed);
+  g.restore();
+  g.lineWidth = 10; g.strokeStyle = "#0B1E2D"; g.strokeRect(0, 0, scene.Ws, PANEL_H);
+  g.restore();
+}
+/* A speech bubble over a character's head: in when its beat starts, out a
+   moment after it ends; its tail follows the character. */
+function drawBubble(g, c, placed = []){
+  const sy = c.say;
+  if(!sy || !c.body) return;
+  const t = scene.t, a = clamp((t - sy.t0) / .2, 0, 1) * (sy.end === undefined ? 1 : clamp(1 - (t - sy.end) / .3, 0, 1));
+  if(a <= 0){ if(sy.end !== undefined) c.say = null; return; }
+  const p = c.body.getPosition(), x = toU(p.x), top = toU(p.y) - c.traits.h / 2;
+  const font = 34, lineH = font * 1.2, maxW = Math.min(420, scene.Ws * .6);
+  g.save();
+  g.globalAlpha = a;
+  g.font = "600 " + font + "px " + fontFamily;
+  const lines = [];
+  for(const word of sy.text.split(/\s+/)){
+    const last = lines[lines.length - 1];
+    if(last && g.measureText(last + " " + word).width <= maxW) lines[lines.length - 1] = last + " " + word;
+    else lines.push(word);
+  }
+  const w = Math.max(...lines.map(l => g.measureText(l).width)) + 44, h = lines.length * lineH + 28;
+  const bx = clamp(x - w / 2, 12, scene.Ws - w - 12);
+  let by = Math.max(12, top - 46 - h);
+  // two talking at once: the later bubble goes above the one in its way
+  for(let k = 0; k < 4; k++){
+    const hit = placed.find(r => bx < r.x + r.w + 8 && bx + w + 8 > r.x && by < r.y + r.h + 8 && by + h + 8 > r.y);
+    if(!hit) break;
+    by = Math.max(12, hit.y - h - 14);
+    if(by === 12) break;
+  }
+  placed.push({x: bx, y: by, w, h});
+  const tx = clamp(x, bx + 26, bx + w - 26);
+  g.beginPath();
+  g.roundRect ? g.roundRect(bx, by, w, h, 26) : g.rect(bx, by, w, h);
+  g.moveTo(tx - 16, by + h - 2); g.lineTo(clamp(x, bx, bx + w), Math.max(by + h + 12, top - 10)); g.lineTo(tx + 16, by + h - 2);
+  g.fillStyle = "#fff"; g.fill();
+  g.lineWidth = 4; g.strokeStyle = "#0B1E2D"; g.lineJoin = "round"; g.stroke();
+  g.fillStyle = "#fff"; g.fillRect(tx - 13, by + h - 6, 26, 6);       // the tail joins the bubble without a seam
+  g.fillStyle = "#0B1E2D"; g.textAlign = "center"; g.textBaseline = "middle";
+  lines.forEach((l, i) => g.fillText(l, bx + w / 2, by + 14 + lineH * (i + .5)));
+  g.restore();
+}
+/* A panel, still: white, its border, its cast standing where they were put. */
+function drawPanelStill(g, pg, p, x, y, w, h, sel){
+  g.save();
+  g.fillStyle = "#fff"; g.fillRect(x, y, w, h);
+  g.beginPath(); g.rect(x, y, w, h); g.clip();
+  const k = h / PANEL_H, Ws = PANEL_H * panelAspect(pg, p);
+  p.cast.forEach((m, i) => {
+    const v = castLook(m), cx = x + m.x * Ws * k, cy = y + m.y * PANEL_H * k;
+    if(v && v.sprite){
+      const s = v.sprite;
+      g.drawImage(s.img, cx + s.x * k, cy + s.y * k, s.w * k, s.h * k);
+    } else {
+      // its doodle is gone from the book: a dashed place for someone
+      g.setLineDash([6, 6]); g.lineWidth = 2; g.strokeStyle = "rgba(11,30,45,.4)";
+      g.strokeRect(cx - 60 * k * m.size, cy - 80 * k * m.size, 120 * k * m.size, 160 * k * m.size); g.setLineDash([]);
+    }
+    if(sel === i && v && v.sprite){
+      const s = v.sprite;
+      g.setLineDash([10, 7]); g.lineWidth = 3; g.strokeStyle = "#FFB612";
+      g.strokeRect(cx + s.x * k - 4, cy + s.y * k - 4, s.w * k + 8, s.h * k + 8); g.setLineDash([]);
+    }
+  });
+  g.restore();
+  g.lineWidth = Math.max(2, h / 140); g.strokeStyle = "#0B1E2D"; g.strokeRect(x, y, w, h);
+}
+function drawPage(g, pg, x, y, w, h){
+  g.save();
+  g.shadowColor = "rgba(11,30,45,.2)"; g.shadowBlur = 14; g.shadowOffsetY = 3;
+  g.fillStyle = "#fff"; g.fillRect(x, y, w, h);
+  g.restore();
+  for(const p of pg.panels) drawPanelStill(g, pg, p, x + p.x * w, y + p.y * h, p.w * w, p.h * h);
+}
+
+/* ---- reading a photo of a comic page ----
+   What a machine can do reliably, it does: find the paper, then the panels
+   (long, roughly straight lines, which is what a hand-drawn border is), then
+   the blobs of ink inside each panel that might be characters. Everything is
+   a suggestion the player fixes by hand. */
+const READ_W = 500;                    // the page is read at this width
+
+/* The paper: rows and columns that are mostly grey, light or dark (a wooden
+   table is neither). [x0, y0, x1, y1] in pixels, or the whole photo. */
+function findPaper(d, W, H){
+  const pale = new Uint8Array(W * H), cols = new Uint32Array(W), rows = new Uint32Array(H);
+  for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
+    const i = (y * W + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2];
+    const mx = Math.max(r, g, b), sat = (mx - Math.min(r, g, b)) / Math.max(1, mx);
+    if(sat < .2 || mx < 70){ pale[y * W + x] = 1; cols[x]++; rows[y]++; }    // grey paper, and the ink on it
+  }
+  const run = (c, n, len) => {
+    let best = [0, n], bl = 0, s = -1;
+    for(let i = 0; i <= n; i++){
+      if(i < n && c[i] > len * .5){ if(s < 0) s = i; }
+      else if(s >= 0){ if(i - s > bl){ bl = i - s; best = [s, i]; } s = -1; }
+    }
+    return bl > n * .3 ? best : [0, n];
+  };
+  const [x0, x1] = run(cols, W, H), [y0, y1] = run(rows, H, W);
+  return [x0, y0, x1, y1];
+}
+
+/* Ink (0..255 a pixel, as inkOfPhoto gives it) squeezed to READ_W across,
+   keeping thin lines: a cell is inked if any pixel in it is. */
+function shrinkInk(ink, W, H){
+  const f = Math.max(1, W / READ_W), bw = Math.max(1, Math.round(W / f)), bh = Math.max(1, Math.round(H / f));
+  const b = new Uint8Array(bw * bh);
+  for(let y = 0; y < H; y++){
+    const by = Math.min(bh - 1, (y / f) | 0);
+    for(let x = 0; x < W; x++) if(ink[y * W + x] > 128) b[by * bw + Math.min(bw - 1, (x / f) | 0)] = 1;
+  }
+  return {b, bw, bh};
+}
+/* The longest run of ink along each row (or column) of a band, smeared
+   across ±r so a slanted or wavy line still counts as one, gaps of a few
+   cells forgiven. */
+function lineRuns(b, bw, bh, r, across, gap = 4, seg = 0){
+  const n = across ? bh : bw, m = across ? bw : bh;      // n lines of length m
+  const at = across ? (i, j) => b[i * bw + j] : (i, j) => b[j * bw + i];
+  // prefix sums along the smear direction
+  const ps = new Uint32Array((n + 1) * m);
+  for(let i = 0; i < n; i++) for(let j = 0; j < m; j++) ps[(i + 1) * m + j] = ps[i * m + j] + at(i, j);
+  const out = [];
+  for(let i = 0; i < n; i++){
+    const lo = Math.max(0, i - r), hi = Math.min(n, i + r + 1);
+    // the longest run; or, with `seg`, all the runs at least that long added up
+    // (panels side by side: each has its own top line, with a gutter between)
+    let best = 0, bs = m, be = 0, s = -1, last = -9;
+    const close = () => { const len = last - s + 1;
+      if(s < 0) return;
+      if(seg ? len >= seg : len > best){ best = seg ? best + len : len; bs = seg ? Math.min(bs, s) : s; be = seg ? last + 1 : last + 1; } };
+    for(let j = 0; j < m; j++){
+      if(ps[hi * m + j] - ps[lo * m + j] > 0){
+        if(j - last > gap){ close(); s = j; }
+        last = j;
+      }
+    }
+    close();
+    out.push([best, bs === m ? 0 : bs, be]);
+  }
+  return out;
+}
+/* Consecutive lines whose run is long enough, grouped: [{a, b, s, e}], the
+   group's rows (less the smear) and the run's extent. */
+function groupLines(runs, min, r){
+  const gs = [];
+  runs.forEach(([len, s, e], i) => {
+    if(len < min) return;
+    const g = gs[gs.length - 1];
+    if(g && i - g.b <= 2){ g.b = i; g.s = Math.min(g.s, s); g.e = Math.max(g.e, e); g.len = Math.max(g.len, len); }
+    else gs.push({a: i, b: i, s, e, len});
+  });
+  return gs.map(g => ({a: Math.min(g.a + r, g.b), b: Math.max(g.b - r, g.a), s: g.s, e: g.e, len: g.len}));
+}
+/* Panels: the tall gaps between long horizontal lines, split by long
+   vertical lines where there are any. Fractions of the page, reading order. */
+function findPanels(b, bw, bh){
+  const r = Math.max(3, Math.round(bh * .018));
+  // a border crosses nearly the whole page, in long, nearly unbroken pieces;
+  // a desk or a floor drawn inside a panel stops well short (about 65%)
+  const hl = groupLines(lineRuns(b, bw, bh, r, true, 3, bw * .2), bw * .74, r);
+  const panels = [];
+  for(let k = 0; k + 1 < hl.length; k++){
+    const top = hl[k].b + 1, bot = hl[k + 1].a - 1;
+    if(bot - top < bh * .07) continue;            // a gutter, or a title's underline
+    // vertical lines across this band
+    const band = b.subarray(top * bw, (bot + 1) * bw), h = bot - top + 1;
+    // a border runs nearly the panel's whole height; a chair leg or a figure doesn't
+    const rv = Math.max(2, r >> 1), vl = groupLines(lineRuns(band, bw, h, rv, false, 2), h * .8, rv);
+    let x0 = Math.min(hl[k].s, hl[k + 1].s), x1 = Math.max(hl[k].e, hl[k + 1].e);
+    const edges = vl.map(v => [v.a, v.b]);
+    // the panel's own sides: the outermost borders near the ends of its lines
+    // (the lines can run on into a shadow or the next panel's border)
+    const left = edges.find(([a]) => a - x0 < bw * .2), right = edges.slice().reverse().find(([, e]) => x1 - e < bw * .2);
+    if(left) x0 = left[1] + 1;
+    if(right && right !== left) x1 = right[0] - 1;
+    // a border all the way down the middle splits it into panels side by side
+    const inner = edges.filter(([a, e]) => a > x0 + bw * .12 && e < x1 - bw * .12 &&
+      lineRuns(band.subarray(0), bw, h, 1, false, 2)[(a + e) >> 1][0] > h * .9);
+    const cuts = [x0, ...inner.flatMap(([a, e]) => [a - 1, e + 1]), x1];
+    for(let i = 0; i + 1 < cuts.length; i += 2){
+      const a = cuts[i], e = cuts[i + 1];
+      if(e - a < bw * .1) continue;
+      panels.push({x: a / bw, y: top / bh, w: (e - a) / bw, h: h / bh});
+    }
+  }
+  return panels;
+}
+/* Character spots: blobs of ink inside a panel, the strokes of one figure
+   joined by a little smear. Fractions of the page. */
+function findSpots(b, bw, bh, p){
+  const ix = Math.round((p.x + p.w * .04) * bw), iy = Math.round((p.y + p.h * .05) * bh);
+  const ex = Math.round((p.x + p.w * .96) * bw), ey = Math.round((p.y + p.h * .95) * bh);
+  const w = ex - ix, h = ey - iy;
+  if(w < 4 || h < 4) return [];
+  const r = Math.max(2, Math.round(bw * .005));
+  // smear the ink into blobs: a square dilation, by prefix sums
+  const ps = new Uint32Array((w + 1) * (h + 1));
+  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++)
+    ps[(y + 1) * (w + 1) + x + 1] = b[(iy + y) * bw + ix + x] + ps[y * (w + 1) + x + 1] + ps[(y + 1) * (w + 1) + x] - ps[y * (w + 1) + x];
+  const blob = new Uint8Array(w * h);
+  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){
+    const x0 = Math.max(0, x - r), y0 = Math.max(0, y - r), x1 = Math.min(w, x + r + 1), y1 = Math.min(h, y + r + 1);
+    blob[y * w + x] = ps[y1 * (w + 1) + x1] - ps[y0 * (w + 1) + x1] - ps[y1 * (w + 1) + x0] + ps[y0 * (w + 1) + x0] > 0 ? 1 : 0;
+  }
+  const seen = new Uint8Array(w * h), spots = [];
+  for(let s = 0; s < w * h; s++){
+    if(!blob[s] || seen[s]) continue;
+    let x0 = w, y0 = h, x1 = 0, y1 = 0, n = 0;
+    const stack = [s], inked = []; seen[s] = 1;
+    while(stack.length){
+      const q = stack.pop(), x = q % w, y = (q / w) | 0;
+      if(b[(iy + y) * bw + ix + x]){ n++; inked.push(q); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+      for(const t of [q - 1, q + 1, q - w, q + w]){
+        if(t < 0 || t >= w * h || seen[t] || !blob[t] || Math.abs((t % w) - x) > 1) continue;
+        seen[t] = 1; stack.push(t);
+      }
+    }
+    const sw = x1 - x0 + 1, sh = y1 - y0 + 1;
+    if(!n || sh < h * .14 || sw * sh < w * h * .012 || sw > sh * 9) continue;
+    // ink nearly all along its own edges: what's left of a panel's border, not someone
+    const e = Math.max(3, Math.min(sw, sh) * .1), rim = inked.filter(q => { const x = q % w, y = (q / w) | 0; return x - x0 < e || x1 - x < e || y - y0 < e || y1 - y < e; }).length;
+    if(rim > n * .6) continue;
+    spots.push({x: (ix + x0) / bw, y: (iy + y0) / bh, w: sw / bw, h: sh / bh});
+  }
+  return spots.sort((a, c) => a.x - c.x);
+}
+
+/* A photo of a page in: the paper cut out and cleaned (a canvas, ink only),
+   its panels and their spots. `page` (true) or one panel (false). */
+function readPage(src, w, h, whole = true){
+  if(!(w > 0 && h > 0)) return null;
+  const k = Math.min(1, PHOTO_MAX / Math.max(w, h));
+  const W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
+  let cv, g, im;
+  try{
+    cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    g = cv.getContext("2d");
+    if(!g) return null;
+    g.drawImage(src, 0, 0, W, H);
+    im = g.getImageData(0, 0, W, H);
+  }catch(e){ return null; }
+  const [px0, py0, px1, py1] = findPaper(im.data, W, H);
+  const pw = px1 - px0, ph = py1 - py0;
+  const paper = document.createElement("canvas"); paper.width = pw; paper.height = ph;
+  const pg = paper.getContext("2d");
+  pg.drawImage(cv, px0, py0, pw, ph, 0, 0, pw, ph);
+  const pim = pg.getImageData(0, 0, pw, ph), {ink} = inkOfPhoto(pim.data, pw, ph);
+  for(let i = 0; i < ink.length; i++) pim.data[i * 4 + 3] = ink[i];
+  pg.putImageData(pim, 0, 0);
+  const {b, bw, bh} = shrinkInk(ink, pw, ph);
+  let panels = whole ? findPanels(b, bw, bh) : [];
+  if(!panels.length) panels = [{x: .02, y: .02, w: .96, h: .96}];
+  const spots = [];
+  panels.forEach((p, i) => { for(const s of findSpots(b, bw, bh, p)) spots.push({...s, panel: i}); });
+  return {pic: paper, aspect: pw / ph, panels, spots, b, bw, bh, crop: [px0 / k, py0 / k, pw / k, ph / k]};
+}
+
+/* ---- the views ---- */
+let comicsOpen = false, cComic = null, cPageI = 0, cPanelI = 0, cSel = -1;
+let cPlay = null;              // {list: [[page, panel], ...], i, back: "page" | "scene" | "shelf"}
+const cViews = ["cShelf", "cPage", "cScene", "cPlayView", "cImport"];
+function showCView(id){
+  for(const v of cViews) $(v).hidden = v !== id;
+  if(id === "cShelf") renderComicShelf();
+  if(id === "cPage") renderPageView();
+  if(id === "cScene") renderSceneView();
+}
+function openComics(){
+  if(grab) letGo(null);
+  comicsOpen = true;
+  $("comics").hidden = false;
+  $("hint").classList.add("gone");
+  showCView("cShelf");
+}
+function closeComics(){
+  stopPlay(false);
+  comicsOpen = false; cComic = null;
+  $("comics").hidden = true;
+  showHint(chars.length ? "" : undefined);
+}
+function newComic(){
+  if(comicsReadOnly || comics.length >= MAX_COMICS) return;
+  const c = {id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    name: "", made: Date.now(), pages: [{aspect: PAGE_ASPECT, panels: []}]};
+  comics.push(c); saveComics();
+  openComic(c);
+}
+function openComic(c){ cComic = c; cPageI = 0; showCView("cPage"); }
+function renderComicShelf(){
+  const list = $("cList");
+  list.textContent = "";
+  $("cSub").textContent = comics.length ? comics.length + (comics.length === 1 ? " comic" : " comics") : "";
+  if(!comicsReadOnly && comics.length < MAX_COMICS){
+    const add = document.createElement("button");
+    add.className = "dcard cnew"; add.id = "cNew";
+    add.innerHTML = '<span class="thumb" style="display:grid;place-items:center;font-size:54px;color:var(--soft)">+</span><span class="dname">New comic</span>';
+    add.addEventListener("click", newComic);
+    list.appendChild(add);
+  }
+  for(const c of comics.slice().reverse()){
+    const card = document.createElement("div");
+    card.className = "dcard"; card.dataset.id = c.id;
+    const th = document.createElement("button");
+    th.className = "thumb"; th.setAttribute("aria-label", "Open " + (c.name || "this comic"));
+    const cv = document.createElement("canvas");
+    th.appendChild(cv);
+    const nm = document.createElement("div");
+    nm.className = "dname"; nm.textContent = c.name || "My comic";
+    const row = document.createElement("div");
+    row.className = "drow";
+    const play = document.createElement("button");
+    play.className = "tool drop"; play.textContent = "▶ Play";
+    const open = document.createElement("button");
+    open.className = "tool"; open.textContent = "Open";
+    row.append(play, open);
+    card.append(th, nm, row);
+    list.appendChild(card);
+    th.addEventListener("click", () => openComic(c));
+    open.addEventListener("click", () => openComic(c));
+    play.addEventListener("click", () => { cComic = c; startPlay(playList(c), 0, "shelf"); });
+    const g = cv.getContext && cv.getContext("2d");
+    if(g){
+      const {w, h, d} = fitCanvas(cv);
+      g.setTransform(d, 0, 0, d, 0, 0);
+      const r = fitRect(c.pages[0].aspect, w, h, 8);
+      drawPage(g, c.pages[0], r.x, r.y, r.w, r.h);
+    }
+  }
+}
+
+/* the page: its panels as drawn; tap one to open it */
+let cPageRect = null;
+function renderPageView(){
+  const c = cComic, pg = c.pages[cPageI];
+  $("cName").value = c.name || "";
+  const tabs = $("cTabs");
+  tabs.textContent = "";
+  c.pages.forEach((p, i) => {
+    const b = document.createElement("button");
+    b.className = "tool"; b.textContent = "Page " + (i + 1);
+    b.setAttribute("aria-pressed", String(i === cPageI));
+    b.addEventListener("click", () => { cPageI = i; renderPageView(); });
+    tabs.appendChild(b);
+  });
+  if(c.pages.length < MAX_PAGES && !comicsReadOnly){
+    const add = document.createElement("button");
+    add.className = "tool"; add.id = "cAddPage"; add.textContent = "+ Page";
+    add.addEventListener("click", () => {
+      c.pages.push({aspect: PAGE_ASPECT, panels: []}); cPageI = c.pages.length - 1; saveComics(); renderPageView();
+    });
+    tabs.appendChild(add);
+  }
+  $("cLayouts").hidden = pg.panels.length > 0;
+  $("cPageSay").hidden = !pg.panels.length;
+  $("cPageDel").hidden = c.pages.length < 2;
+  $("cPlay").disabled = !c.pages.some(p => p.panels.length);
+  drawPageView();
+}
+function drawPageView(){
+  const cv = $("cPageCv"), g = cv.getContext && cv.getContext("2d");
+  cPageRect = null;
+  if(!g || !cComic) return;
+  const {w, h, d} = fitCanvas(cv), pg = cComic.pages[cPageI];
+  g.setTransform(d, 0, 0, d, 0, 0);
+  g.clearRect(0, 0, w, h);
+  if(!pg.panels.length) return;
+  cPageRect = fitRect(pg.aspect, w, h, 10);
+  drawPage(g, pg, cPageRect.x, cPageRect.y, cPageRect.w, cPageRect.h);
+}
+function setLayout(n){
+  const pg = cComic.pages[cPageI];
+  pg.panels = PANEL_LAYOUTS[n].map(([x, y, w, h]) => ({x, y, w, h, seed: newSeed(), cast: [], beats: []}));
+  saveComics(); renderPageView();
+}
+function panelAt(e, rect, pg){
+  const r = e.currentTarget.getBoundingClientRect();
+  const fx = (e.clientX - r.left - rect.x) / rect.w, fy = (e.clientY - r.top - rect.y) / rect.h;
+  return pg.panels.findIndex(p => fx >= p.x && fx <= p.x + p.w && fy >= p.y && fy <= p.y + p.h);
+}
+function openScene(i){ cPanelI = i; cSel = -1; cAim = false; $("cSayRow").hidden = true; showCView("cScene"); }
+
+/* one panel: place, flip, size; drag someone to move them */
+let cSceneRect = null, cDrag = null;
+const curPanel = () => cComic.pages[cPageI].panels[cPanelI];
+function renderSceneView(){
+  const pg = cComic.pages[cPageI], n = pg.panels.length;
+  $("cSceneTitle").textContent = "Page " + (cPageI + 1) + " · panel " + (cPanelI + 1) + " of " + n;
+  const p = curPanel();
+  if(cSel >= p.cast.length) cSel = -1;
+  $("cSel").hidden = cSel < 0;
+  $("cAdd").disabled = $("cDraw").disabled = p.cast.length >= MAX_CAST || comicsReadOnly;
+  $("cTry").disabled = !p.cast.some(m => bookEntry(m.doodle));
+  if(cSel >= 0){
+    const m = p.cast[cSel];
+    $("cSmaller").disabled = m.size <= SIZES[0];
+    $("cBigger").disabled = m.size >= SIZES[SIZES.length - 1];
+    $("cWalk").disabled = $("cSay").disabled = p.beats.length >= MAX_BEATS || comicsReadOnly;
+  }
+  if(cSel < 0){ cAim = false; $("cSayRow").hidden = true; }
+  const aimName = cSel >= 0 ? castName(p.cast[cSel]) : "";
+  $("cAim").hidden = !cAim;
+  $("cAim").textContent = "Tap where " + aimName + " walks to";
+  renderBeats();
+  drawSceneView();
+}
+const castName = m => { const pg = m && bookEntry(m.doodle); return pg ? pg.name : "Someone"; };
+const WHEN_SAY = {open: "As the panel opens", tap: "On a tap", with: "With the one before", after: "After the one before"};
+function renderBeats(){
+  const p = curPanel(), ol = $("cBeats");
+  ol.textContent = "";
+  $("cNoBeats").hidden = p.beats.length > 0;
+  p.beats.forEach((b, i) => {
+    const li = document.createElement("li");
+    li.className = "beat";
+    const what = document.createElement("span");
+    what.className = "what";
+    what.textContent = (i + 1) + ". " + castName(p.cast[b.who]) + (b.do === "walk" ? " walks " + (b.to < p.cast[b.who].x ? "←" : "→") : " says “" + b.text + "”");
+    const up = document.createElement("button");
+    up.className = "tool"; up.textContent = "↑"; up.disabled = i === 0; up.setAttribute("aria-label", "Earlier");
+    const rm = document.createElement("button");
+    rm.className = "tool"; rm.textContent = "✕"; rm.setAttribute("aria-label", "Take this out");
+    const sel = document.createElement("select");
+    for(const w of i === 0 ? ["open", "tap"] : ["after", "with", "tap"]){
+      const o = document.createElement("option"); o.value = w; o.textContent = WHEN_SAY[w]; sel.appendChild(o);
+    }
+    sel.value = i === 0 ? (b.when === "tap" ? "tap" : "open") : (b.when === "open" ? "with" : b.when);
+    li.append(what, up, rm, sel);
+    ol.appendChild(li);
+    up.addEventListener("click", () => { p.beats.splice(i - 1, 0, p.beats.splice(i, 1)[0]); saveComics(); renderSceneView(); });
+    rm.addEventListener("click", () => { p.beats.splice(i, 1); saveComics(); renderSceneView(); });
+    sel.addEventListener("change", () => { b.when = sel.value; saveComics(); });
+  });
+}
+function addBeat(b){
+  const p = curPanel();
+  if(p.beats.length >= MAX_BEATS) return;
+  b.when = p.beats.length ? "after" : "open";
+  p.beats.push(b);
+  saveComics(); renderSceneView();
+}
+function drawSceneView(){
+  const cv = $("cSceneCv"), g = cv.getContext && cv.getContext("2d");
+  cSceneRect = null;
+  if(!g || !cComic) return;
+  const {w, h, d} = fitCanvas(cv), pg = cComic.pages[cPageI], p = curPanel();
+  g.setTransform(d, 0, 0, d, 0, 0);
+  g.clearRect(0, 0, w, h);
+  cSceneRect = fitRect(panelAspect(pg, p), w, h, 8);
+  drawPanelStill(g, pg, p, cSceneRect.x, cSceneRect.y, cSceneRect.w, cSceneRect.h, cSel);
+  // where each walk goes: an arrow along the floor, numbered as in the script
+  const R = cSceneRect;
+  p.beats.forEach((b, i) => {
+    if(b.do !== "walk") return;
+    const m = p.cast[b.who], x0 = R.x + m.x * R.w, x1 = R.x + b.to * R.w, y = R.y + R.h - 14 - (i % 3) * 12, dir = Math.sign(x1 - x0) || 1;
+    g.strokeStyle = g.fillStyle = "#1B6CA8"; g.lineWidth = 3; g.setLineDash([8, 6]);
+    g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.setLineDash([]);
+    g.beginPath(); g.moveTo(x1, y); g.lineTo(x1 - dir * 12, y - 7); g.lineTo(x1 - dir * 12, y + 7); g.closePath(); g.fill();
+    g.font = "700 14px " + fontFamily; g.textAlign = "center"; g.fillText(String(i + 1), x1, y - 12);
+  });
+  if(!p.cast.length){
+    g.font = "600 20px " + fontFamily; g.textAlign = "center"; g.fillStyle = "rgba(11,30,45,.4)";
+    g.fillText("Who's in this panel?", w / 2, h / 2);
+  }
+}
+function addCast(page){
+  const p = curPanel();
+  if(!page || p.cast.length >= MAX_CAST) return;
+  // the next one stands a little to the right of the last
+  const x = p.cast.length ? clamp(p.cast[p.cast.length - 1].x + .25, .12, .88) : .3;
+  const m = {doodle: page.id, x, y: .7, size: 1, facing: 1};
+  m.y = restY(m);
+  p.cast.push(m);
+  cSel = p.cast.length - 1;
+  saveComics(); renderSceneView();
+}
+function castAt(e){
+  const p = curPanel(), R = cSceneRect;
+  if(!R) return -1;
+  const r = e.currentTarget.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  const k = R.h / PANEL_H, Ws = PANEL_H * panelAspect(cComic.pages[cPageI], p);
+  for(let i = p.cast.length - 1; i >= 0; i--){
+    const m = p.cast[i], v = castLook(m), cx = R.x + m.x * Ws * k, cy = R.y + m.y * PANEL_H * k;
+    const s = v && v.sprite ? v.sprite : {x: -60 * m.size, y: -80 * m.size, w: 120 * m.size, h: 160 * m.size};
+    if(px >= cx + s.x * k && px <= cx + (s.x + s.w) * k && py >= cy + s.y * k && py <= cy + (s.y + s.h) * k) return i;
+  }
+  return -1;
+}
+let cAim = false;
+function sceneDown(e){
+  if(comicsReadOnly) return;
+  if(cAim && cSel >= 0 && cSceneRect){
+    const r = e.currentTarget.getBoundingClientRect();
+    cAim = false;
+    addBeat({who: cSel, do: "walk", to: clamp((e.clientX - r.left - cSceneRect.x) / cSceneRect.w, 0, 1)});
+    return;
+  }
+  const i = castAt(e);
+  cSel = i;
+  if(i >= 0){
+    const m = curPanel().cast[i];
+    cDrag = {id: e.pointerId, x0: e.clientX, y0: e.clientY, mx: m.x, my: m.y};
+    try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(err){}
+  }
+  renderSceneView();
+}
+function sceneMove(e){
+  if(!cDrag || e.pointerId !== cDrag.id || cSel < 0 || !cSceneRect) return;
+  const m = curPanel().cast[cSel];
+  m.x = clamp(cDrag.mx + (e.clientX - cDrag.x0) / cSceneRect.w, 0, 1);
+  m.y = clamp(cDrag.my + (e.clientY - cDrag.y0) / cSceneRect.h, 0, 1);
+  drawSceneView();
+}
+function sceneUp(e){
+  if(!cDrag || e.pointerId !== cDrag.id) return;
+  cDrag = null;
+  if(cSel >= 0){ const m = curPanel().cast[cSel]; m.y = restY(m); }    // let go: it lands on the floor, as it will when it plays
+  saveComics(); drawSceneView();
+}
+function changeSel(fn){
+  if(cSel < 0) return;
+  const m = curPanel().cast[cSel];
+  fn(m);
+  m.y = restY(m);
+  saveComics(); renderSceneView();
+}
+const sizeStep = (m, d) => { const i = SIZES.indexOf(m.size); m.size = SIZES[clamp((i < 0 ? 3 : i) + d, 0, SIZES.length - 1)]; };
+
+/* ---- playback: one panel at a time, full screen ---- */
+const playList = c => c.pages.flatMap((pg, a) => pg.panels.map((p, b) => [a, b]));
+function startPlay(list, i, back){
+  if(!list.length) return;
+  cPlay = {list, i, back};
+  showCView("cPlayView");
+  $("cEnd").hidden = true;
+  showPlayPanel();
+}
+function showPlayPanel(){
+  const [a, b] = cPlay.list[cPlay.i], pg = cComic.pages[a];
+  enterScene(pg, pg.panels[b]);
+  // page buttons: where you are, and a way to jump
+  const dots = $("cDots"), pages = [...new Set(cPlay.list.map(q => q[0]))];
+  dots.textContent = "";
+  if(pages.length > 1) for(const pi of pages){
+    const d = document.createElement("button");
+    d.textContent = pi + 1; d.setAttribute("aria-label", "Page " + (pi + 1));
+    d.setAttribute("aria-current", String(pi === a));
+    d.addEventListener("click", e => { e.stopPropagation(); cPlay.i = cPlay.list.findIndex(q => q[0] === pi); $("cEnd").hidden = true; showPlayPanel(); });
+    dots.appendChild(d);
+  }
+  $("cPrev").disabled = cPlay.i === 0;
+  drawStage();
+}
+function playNext(){
+  if(!cPlay || !$("cEnd").hidden) return;
+  if(scriptTap()) return;          // the panel's script isn't finished: a tap moves it on first
+  if(cPlay.i < cPlay.list.length - 1){ cPlay.i++; showPlayPanel(); }
+  else $("cEnd").hidden = false;
+}
+function playPrev(){
+  if(!cPlay || cPlay.i === 0) return;
+  $("cEnd").hidden = true;
+  cPlay.i--; showPlayPanel();
+}
+function stopPlay(show = true){
+  leaveScene();
+  const back = cPlay && cPlay.back;
+  cPlay = null;
+  if(show && comicsOpen) showCView(back === "scene" ? "cScene" : back === "page" ? "cPage" : "cShelf");
+}
+
+/* ---- import: a photo of a page drawn on paper, made into a page of panels ----
+   Three steps: what the photo holds (a whole page or one panel); the panels,
+   found and fixed by hand (drag a corner or the middle, add, remove); then
+   who's who: for each spot, trace it, pick someone from the book, draw
+   someone new, say it's the same as someone already chosen, make it words
+   that someone says, or skip it. Nothing of the photo is kept. */
+let imp = null;          // {img, w, h, read, whole, step, sel, drag}
+function startImport(img, w, h){
+  imp = {img, w, h, read: null, step: "kind", sel: -1, drag: null};
+  showCView("cImport");
+  renderImport();
+}
+function chooseKind(whole){
+  const r = readPage(imp.img, imp.w, imp.h, whole);
+  if(!r){ showCView("cPage"); imp = null; return; }
+  imp.read = r; imp.whole = whole;
+  imp.panels = r.panels.map(p => ({...p}));
+  imp.step = whole ? "panels" : "spots";
+  if(!whole) findAllSpots();
+  renderImport();
+}
+function findAllSpots(){
+  const r = imp.read;
+  imp.spots = [];
+  imp.panels.forEach((p, i) => { for(const s of findSpots(r.b, r.bw, r.bh, p)) imp.spots.push({...s, panel: i, kind: null}); });
+  imp.sel = -1;
+}
+const IMP_TITLE = {kind: "From a photo", panels: "The panels", spots: "Who's who"};
+const IMP_SAY = {kind: "", panels: "Drag a panel's corner to fit it, or its middle to move it. Then Next.",
+  spots: "Tap each spot to say who it is. Drag a box round anyone that was missed."};
+function renderImport(){
+  if(!imp) return;
+  $("cImpTitle").textContent = IMP_TITLE[imp.step];
+  $("cImpSay").textContent = IMP_SAY[imp.step];
+  $("cImpKind").hidden = imp.step !== "kind";
+  $("cImpNext").hidden = imp.step === "kind";
+  $("cImpNext").textContent = imp.step === "spots" ? "Make the page ›" : "Next ›";
+  $("cImpNext").disabled = imp.step === "panels" ? !imp.panels.length : imp.step === "spots" ? !imp.spots.some(s => s.kind === "cast") : false;
+  const tools = $("cImpTools");
+  tools.textContent = "";
+  const btn = (label, fn, cls = "tool") => { const b = document.createElement("button"); b.className = cls; b.textContent = label; b.addEventListener("click", fn); tools.appendChild(b); return b; };
+  if(imp.step === "panels"){
+    btn("+ Panel", () => { imp.panels.push({x: .3, y: .35, w: .4, h: .3}); imp.sel = imp.panels.length - 1; renderImport(); });
+    if(imp.sel >= 0) btn("Remove panel", () => { imp.panels.splice(imp.sel, 1); imp.sel = -1; renderImport(); });
+  }
+  if(imp.step === "spots" && imp.sel >= 0){
+    const sp = imp.spots[imp.sel];
+    btn("✏️ Trace it", () => traceSpot(sp), "tool go");
+    btn("📖 From my book", () => openBook(page => setSpot(sp, page)));
+    btn("+ Draw new", () => { openCard(); cardFor = page => setSpot(sp, page); $("cardTitle").textContent = "Drawing someone for your comic"; $("done").textContent = "Put it in"; });
+    // anyone already chosen in this photo: the same character again
+    const seen = new Set();
+    for(const o of imp.spots) if(o.kind === "cast" && o !== sp && !seen.has(o.doodle) && bookEntry(o.doodle)){
+      seen.add(o.doodle);
+      btn("= " + bookEntry(o.doodle).name, () => setSpot(sp, bookEntry(o.doodle)));
+    }
+    btn("💬 Words", () => { $("cImpSayRow").hidden = false; renderImpWho(sp); try{ $("cImpText").focus(); }catch(e){} });
+    btn("Skip", () => { sp.kind = "skip"; imp.sel = -1; $("cImpSayRow").hidden = true; renderImport(); });
+  }
+  if(imp.step !== "spots" || imp.sel < 0) $("cImpSayRow").hidden = true;
+  drawImport();
+}
+/* who says these words: someone already chosen in the same panel */
+function renderImpWho(sp){
+  const row = $("cImpWho");
+  row.textContent = "";
+  const who = imp.spots.filter(o => o.kind === "cast" && o.panel === sp.panel);
+  if(!who.length){ row.textContent = "Say who's in this panel first."; $("cImpSayOk").disabled = true; return; }
+  if(!who.includes(sp.whoSpot)) sp.whoSpot = who[0];
+  $("cImpSayOk").disabled = false;
+  for(const o of who){
+    const b = document.createElement("button");
+    b.className = "tool"; b.textContent = bookEntry(o.doodle) ? bookEntry(o.doodle).name : "Someone";
+    b.setAttribute("aria-pressed", String(o === sp.whoSpot));
+    b.addEventListener("click", () => { sp.whoSpot = o; renderImpWho(sp); });
+    row.appendChild(b);
+  }
+}
+function setSpot(sp, page){
+  if(!imp || !page) return;
+  sp.kind = "cast"; sp.doodle = page.id;
+  imp.sel = -1;
+  renderImport();
+}
+/* Trace it: the drawing card, with this spot of the photo under the pad. */
+function traceSpot(sp){
+  const [cx, cy, cw, ch] = imp.read.crop, m = .06;
+  const x = cx + (sp.x - sp.w * m) * cw, y = cy + (sp.y - sp.h * m) * ch, w = sp.w * (1 + 2 * m) * cw, h = sp.h * (1 + 2 * m) * ch;
+  let cv;
+  try{
+    cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(w)); cv.height = Math.max(1, Math.round(h));
+    const g = cv.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
+    g.drawImage(imp.img, x, y, w, h, 0, 0, cv.width, cv.height);
+  }catch(e){ cv = null; }
+  openCard();
+  cardFor = page => setSpot(sp, page);
+  $("cardTitle").textContent = "Trace them, then give them a name";
+  $("done").textContent = "Put it in";
+  if(cv) setPhoto(cv, cv.width, cv.height);
+}
+let impRect = null;
+function drawImport(){
+  const cv = $("cImpCv"), g = cv.getContext && cv.getContext("2d");
+  impRect = null;
+  if(!g || !imp) return;
+  const {w, h, d} = fitCanvas(cv);
+  g.setTransform(d, 0, 0, d, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const pic = imp.read ? imp.read.pic : null;
+  const aspect = imp.read ? imp.read.aspect : imp.w / imp.h;
+  const R = impRect = fitRect(aspect, w, h, 8);
+  g.fillStyle = "#fff"; g.fillRect(R.x, R.y, R.w, R.h);
+  try{ g.globalAlpha = .75; g.drawImage(pic || imp.img, R.x, R.y, R.w, R.h); }catch(e){}
+  g.globalAlpha = 1;
+  if(imp.step === "kind") return;
+  imp.panels.forEach((p, i) => {
+    const x = R.x + p.x * R.w, y = R.y + p.y * R.h, pw = p.w * R.w, ph = p.h * R.h, on = imp.step === "panels" && i === imp.sel;
+    g.lineWidth = imp.step === "panels" ? 4 : 2; g.strokeStyle = on ? "#FFB612" : "#1B6CA8";
+    g.strokeRect(x, y, pw, ph);
+    if(imp.step === "panels"){
+      g.fillStyle = on ? "#FFB612" : "#1B6CA8";
+      for(const [hx, hy] of [[x, y], [x + pw, y], [x, y + ph], [x + pw, y + ph]]){ g.beginPath(); g.arc(hx, hy, 9, 0, Math.PI * 2); g.fill(); }
+      g.font = "700 22px " + fontFamily; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(i + 1), x + pw / 2, y + ph / 2);
+    }
+  });
+  if(imp.step !== "spots") return;
+  imp.spots.forEach((s, i) => {
+    const x = R.x + s.x * R.w, y = R.y + s.y * R.h, sw = s.w * R.w, sh = s.h * R.h;
+    const col = s.kind === "cast" ? "#2E9E4F" : s.kind === "say" ? "#7B3FA0" : s.kind === "skip" ? "rgba(11,30,45,.25)" : "#D7263D";
+    g.lineWidth = i === imp.sel ? 5 : 3; g.strokeStyle = i === imp.sel ? "#FFB612" : col;
+    g.setLineDash(s.kind ? [] : [8, 6]); g.strokeRect(x, y, sw, sh); g.setLineDash([]);
+    const label = s.kind === "cast" ? (bookEntry(s.doodle) || {name: "?"}).name : s.kind === "say" ? "💬 " + s.text : s.kind === "skip" ? "" : "?";
+    if(label){
+      g.font = "700 15px " + fontFamily; g.textAlign = "left"; g.textBaseline = "top";
+      const tw = Math.min(g.measureText(label).width + 12, Math.max(40, sw));
+      g.fillStyle = col; g.fillRect(x, y, tw, 22);
+      g.fillStyle = "#fff"; g.fillText(label.length > 24 ? label.slice(0, 23) + "…" : label, x + 6, y + 4);
+    }
+  });
+  if(imp.drag && imp.drag.box){
+    const b = imp.drag.box;
+    g.lineWidth = 3; g.strokeStyle = "#FFB612"; g.setLineDash([6, 5]);
+    g.strokeRect(R.x + b.x * R.w, R.y + b.y * R.h, b.w * R.w, b.h * R.h); g.setLineDash([]);
+  }
+}
+const impXY = e => { const r = $("cImpCv").getBoundingClientRect(); return [(e.clientX - r.left - impRect.x) / impRect.w, (e.clientY - r.top - impRect.y) / impRect.h]; };
+const inBox = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+function impDown(e){
+  if(!imp || !impRect || imp.step === "kind") return;
+  const [x, y] = impXY(e), near = 14 / impRect.w;
+  try{ $("cImpCv").setPointerCapture(e.pointerId); }catch(err){}
+  if(imp.step === "panels"){
+    // a corner (of the chosen panel first), or the middle of a panel
+    const order = imp.sel >= 0 ? [imp.sel, ...imp.panels.keys()] : [...imp.panels.keys()];
+    for(const i of order){
+      const p = imp.panels[i];
+      const cs = [[p.x, p.y], [p.x + p.w, p.y], [p.x, p.y + p.h], [p.x + p.w, p.y + p.h]];
+      const c = cs.findIndex(([cx, cy]) => Math.abs(cx - x) < near * 1.6 && Math.abs(cy - y) < near * 1.6 * impRect.w / impRect.h);
+      if(c >= 0){ imp.sel = i; imp.drag = {id: e.pointerId, corner: c, x, y, p0: {...p}}; renderImport(); return; }
+    }
+    const i = imp.panels.findIndex(p => inBox(p, x, y));
+    imp.sel = i;
+    if(i >= 0) imp.drag = {id: e.pointerId, corner: -1, x, y, p0: {...imp.panels[i]}};
+    renderImport();
+    return;
+  }
+  imp.drag = {id: e.pointerId, x, y, box: null};
+}
+function impMove(e){
+  const dr = imp && imp.drag;
+  if(!dr || e.pointerId !== dr.id) return;
+  const [x, y] = impXY(e), dx = x - dr.x, dy = y - dr.y;
+  if(imp.step === "panels"){
+    const p = imp.panels[imp.sel], o = dr.p0;
+    if(dr.corner < 0){ p.x = clamp(o.x + dx, 0, 1 - o.w); p.y = clamp(o.y + dy, 0, 1 - o.h); }
+    else {
+      const left = dr.corner % 2 === 0, top = dr.corner < 2;
+      const x0 = left ? clamp(o.x + dx, 0, o.x + o.w - .05) : o.x, x1 = left ? o.x + o.w : clamp(o.x + o.w + dx, o.x + .05, 1);
+      const y0 = top ? clamp(o.y + dy, 0, o.y + o.h - .05) : o.y, y1 = top ? o.y + o.h : clamp(o.y + o.h + dy, o.y + .05, 1);
+      Object.assign(p, {x: x0, y: y0, w: x1 - x0, h: y1 - y0});
+    }
+  } else if(Math.hypot(dx * impRect.w, dy * impRect.h) > 12){
+    dr.box = {x: Math.min(x, dr.x), y: Math.min(y, dr.y), w: Math.abs(dx), h: Math.abs(dy)};
+  }
+  drawImport();
+}
+function impUp(e){
+  const dr = imp && imp.drag;
+  if(!dr || e.pointerId !== dr.id) return;
+  imp.drag = null;
+  if(imp.step === "spots"){
+    const [x, y] = impXY(e);
+    if(dr.box && dr.box.w > .02 && dr.box.h > .02){
+      // a box round someone that was missed: a new spot, in the panel its middle is in
+      const b = dr.box, panel = imp.panels.findIndex(p => inBox(p, b.x + b.w / 2, b.y + b.h / 2));
+      if(panel >= 0){ imp.spots.push({...b, panel, kind: null}); imp.sel = imp.spots.length - 1; }
+    } else {
+      // a tap: the smallest spot under it
+      let best = -1;
+      imp.spots.forEach((s, i) => { if(inBox(s, x, y) && (best < 0 || s.w * s.h < imp.spots[best].w * imp.spots[best].h)) best = i; });
+      imp.sel = best;
+    }
+    $("cImpSayRow").hidden = true;
+  }
+  renderImport();
+}
+/* The page: panels where they were drawn; each chosen spot a cast member,
+   standing where it was drawn at about the size it was drawn; words as
+   steps, in reading order, said by whoever was picked. */
+function makeImportPage(){
+  const pg = {aspect: imp.read.aspect, panels: imp.panels.map(p => ({x: p.x, y: p.y, w: p.w, h: p.h, seed: newSeed(), cast: [], beats: []}))};
+  const castOf = new Map();
+  for(const s of imp.spots){
+    const p = pg.panels[s.panel];
+    if(s.kind !== "cast" || !p || p.cast.length >= MAX_CAST || !bookEntry(s.doodle)) continue;
+    const m = {doodle: s.doodle, x: clamp((s.x + s.w / 2 - p.x) / p.w, 0, 1), y: .7, size: 1, facing: 1};
+    const v = castLook(m), base = v ? v.shape.traits.h : 0;
+    if(base > 0){
+      const want = s.h / p.h * PANEL_H;
+      m.size = SIZES.reduce((a, z) => Math.abs(Math.log(z * base / want)) < Math.abs(Math.log(a * base / want)) ? z : a, 1);
+    }
+    m.y = restY(m);
+    castOf.set(s, p.cast.length);
+    p.cast.push(m);
+  }
+  const words = imp.spots.filter(s => s.kind === "say" && castOf.has(s.whoSpot) && s.whoSpot.panel === s.panel)
+    .sort((a, b) => a.panel - b.panel || (a.y - b.y) * 4 + (a.x - b.x));
+  for(const s of words){
+    const p = pg.panels[s.panel];
+    if(p.beats.length >= MAX_BEATS) continue;
+    p.beats.push({who: castOf.get(s.whoSpot), do: "say", text: s.text, when: p.beats.length ? "after" : "open"});
+  }
+  const c = cComic;
+  const at = c.pages[cPageI] && !c.pages[cPageI].panels.length ? cPageI : -1;
+  if(at >= 0) c.pages[at] = pg;
+  else if(c.pages.length < MAX_PAGES) c.pages.push(pg);
+  cPageI = at >= 0 ? at : c.pages.length - 1;
+  saveComics();
+  imp = null;
+  showCView("cPage");
+}
+function impNext(){
+  if(!imp) return;
+  if(imp.step === "panels"){ imp.step = "spots"; findAllSpots(); renderImport(); return; }
+  if(imp.step === "spots") makeImportPage();
+}
+function impBack(){
+  if(imp && imp.step === "spots" && imp.whole){ imp.step = "panels"; imp.sel = -1; renderImport(); return; }
+  imp = null;
+  showCView("cPage");
+}
+
+/* ---- wiring ---- */
+$("comicsBtn").addEventListener("click", openComics);
+$("cClose").addEventListener("click", closeComics);
+$("cPageBack").addEventListener("click", () => { cComic = null; showCView("cShelf"); });
+$("cName").addEventListener("input", () => { if(cComic){ cComic.name = cleanName($("cName").value); saveComics(); } });
+$("cPlay").addEventListener("click", () => startPlay(playList(cComic), 0, "page"));
+for(const n of Object.keys(PANEL_LAYOUTS)){
+  const b = document.createElement("button");
+  b.dataset.panels = n; b.setAttribute("aria-label", n + (n === "1" ? " panel" : " panels"));
+  b.innerHTML = '<svg viewBox="0 0 75 100"><rect x="1.5" y="1.5" width="72" height="97" rx="3" stroke-width="2"/>' +
+    PANEL_LAYOUTS[n].map(([x, y, w, h]) => `<rect x="${x * 75 + 2}" y="${y * 100 + 2}" width="${w * 75 - 4}" height="${h * 100 - 4}"/>`).join("") + "</svg>";
+  b.addEventListener("click", () => setLayout(n));
+  $("cLayoutBtns").appendChild(b);
+}
+$("cPageCv").addEventListener("click", e => {
+  const pg = cComic && cComic.pages[cPageI];
+  if(!pg || !cPageRect) return;
+  const i = panelAt(e, cPageRect, pg);
+  if(i >= 0) openScene(i);
+});
+{
+  // remove a page or a whole comic: the button itself says "again"
+  const twice = (id, label, act) => {
+    let armed = 0;
+    $(id).addEventListener("click", () => {
+      if(Date.now() < armed){ armed = 0; $(id).textContent = label; $(id).classList.remove("armed"); act(); return; }
+      armed = Date.now() + 3000;
+      $(id).textContent = "Tap again to remove"; $(id).classList.add("armed");
+      setTimeout(() => { if(Date.now() >= armed){ $(id).textContent = label; $(id).classList.remove("armed"); } }, 3100);
+    });
+  };
+  twice("cPageDel", "Remove this page", () => {
+    if(!cComic || cComic.pages.length < 2) return;
+    cComic.pages.splice(cPageI, 1); cPageI = Math.min(cPageI, cComic.pages.length - 1); saveComics(); renderPageView();
+  });
+  twice("cComicDel", "Remove this comic", () => {
+    comics = comics.filter(c => c !== cComic); cComic = null; saveComics(); showCView("cShelf");
+  });
+}
+$("cSceneBack").addEventListener("click", () => showCView("cPage"));
+$("cFromPhoto").addEventListener("click", () => { const i = $("cPhotoIn"); try{ i.value = ""; i.click(); }catch(e){} });
+$("cPhotoIn").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0];
+  if(!f || !cComic) return;
+  let url;
+  try{ url = URL.createObjectURL(f); }catch(err){ return; }
+  const img = new Image();
+  img.onload = () => startImport(img, img.naturalWidth, img.naturalHeight);   // the url stays until the import is done: Trace it reads from it
+  img.onerror = () => URL.revokeObjectURL(url);
+  img.src = url;
+});
+$("cImpPage").addEventListener("click", () => chooseKind(true));
+$("cImpOne").addEventListener("click", () => chooseKind(false));
+$("cImpNext").addEventListener("click", impNext);
+$("cImpBack").addEventListener("click", impBack);
+$("cImpCv").addEventListener("pointerdown", impDown);
+$("cImpCv").addEventListener("pointermove", impMove);
+$("cImpCv").addEventListener("pointerup", impUp);
+$("cImpCv").addEventListener("pointercancel", impUp);
+const impWords = () => {
+  const sp = imp && imp.spots[imp.sel], text = $("cImpText").value.replace(/\s+/g, " ").trim().slice(0, 80);
+  if(!sp || !text || !sp.whoSpot) return;
+  sp.kind = "say"; sp.text = text; $("cImpText").value = "";
+  $("cImpSayRow").hidden = true; imp.sel = -1; renderImport();
+};
+$("cImpSayOk").addEventListener("click", impWords);
+$("cImpText").addEventListener("keydown", e => { if(e.key === "Enter") impWords(); });
+$("cTry").addEventListener("click", () => startPlay([[cPageI, cPanelI]], 0, "scene"));
+$("cAdd").addEventListener("click", () => openBook(addCast));
+$("cDraw").addEventListener("click", () => {
+  openCard();
+  cardFor = addCast;
+  $("cardTitle").textContent = "Drawing someone for your comic";
+  $("done").textContent = "Put it in";
+});
+$("cWalk").addEventListener("click", () => { if(cSel < 0) return; $("cSayRow").hidden = true; cAim = !cAim; renderSceneView(); });
+$("cSay").addEventListener("click", () => {
+  if(cSel < 0) return;
+  cAim = false; $("cSayRow").hidden = false; $("cSayIn").value = ""; renderSceneView();
+  try{ $("cSayIn").focus(); }catch(e){}
+});
+const sayIt = () => {
+  const text = $("cSayIn").value.replace(/\s+/g, " ").trim().slice(0, 80);
+  $("cSayRow").hidden = true;
+  try{ $("cSayIn").blur(); }catch(e){}
+  if(text && cSel >= 0) addBeat({who: cSel, do: "say", text});
+};
+$("cSayOk").addEventListener("click", sayIt);
+$("cSayIn").addEventListener("keydown", e => { if(e.key === "Enter") sayIt(); });
+$("cSayNo").addEventListener("click", () => { $("cSayRow").hidden = true; });
+$("cShake").addEventListener("click", () => { const p = curPanel(); p.seed = newSeed(); saveComics(); startPlay([[cPageI, cPanelI]], 0, "scene"); });
+$("cSceneCv").addEventListener("pointerdown", sceneDown);
+$("cSceneCv").addEventListener("pointermove", sceneMove);
+$("cSceneCv").addEventListener("pointerup", sceneUp);
+$("cSceneCv").addEventListener("pointercancel", sceneUp);
+$("cFlip").addEventListener("click", () => changeSel(m => { m.facing = -m.facing; }));
+$("cSmaller").addEventListener("click", () => changeSel(m => sizeStep(m, -1)));
+$("cBigger").addEventListener("click", () => changeSel(m => sizeStep(m, 1)));
+$("cOut").addEventListener("click", () => {
+  if(cSel < 0) return;
+  const p = curPanel(), out = cSel;
+  p.cast.splice(out, 1);
+  p.beats = p.beats.filter(b => b.who !== out).map(b => b.who > out ? {...b, who: b.who - 1} : b);
+  cSel = -1; saveComics(); renderSceneView();
+});
+$("comicStage").addEventListener("click", playNext);
+$("cPrev").addEventListener("click", playPrev);
+$("cStop").addEventListener("click", () => stopPlay());
+$("cEndDone").addEventListener("click", () => stopPlay());
+$("cAgain").addEventListener("click", () => { $("cEnd").hidden = true; cPlay.i = 0; showPlayPanel(); });
+window.addEventListener("resize", () => {
+  if(!comicsOpen) return;
+  if(!$("cPage").hidden) drawPageView();
+  if(!$("cScene").hidden) drawSceneView();
+  if(!$("cImport").hidden) drawImport();
+});
+
 /* ---------------------------------------------------------------- run */
 
 book = loadBook();
+comics = loadComics();
 loadSq();
 loadPrefs(); syncLock(); syncTilt();
 restore(load());
@@ -3919,6 +5506,7 @@ let last = 0, acc = 0, sinceSave = 0;
 function frame(t){
   const dt = last ? Math.min(.05, (t - last) / 1000) : STEP;
   last = t;
+  if(scene){ sceneFrame(dt); requestAnimationFrame(frame); return; }
   acc += dt;
   let n = 0;
   while(!paused && acc >= STEP && n < 4){ tick(STEP); acc -= STEP; n++; }
@@ -3935,7 +5523,7 @@ function frame(t){
     letGo(null);
     openWho(c);
   }
-  if(updateReady && !cardOpen && !bookOpen && !whoChar && !sqOpen && !grab){ save(); updateReady = false; try{ location.reload(); }catch(e){} }
+  if(updateReady && !cardOpen && !bookOpen && !whoChar && !sqOpen && !grab && !comicsOpen){ save(); updateReady = false; try{ location.reload(); }catch(e){} }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

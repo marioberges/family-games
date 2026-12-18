@@ -950,6 +950,353 @@ if(await g.ev(`!!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
 eq(quiet(g.errors), [], "no errors in the sound link");
 g.close();
 
+/* ================================================================ Gear
+   The Gear tab coaches the real PO-12, FM-1 and MiniLab 3 (plan:
+   notes/lark-gear-plan.md). Nothing here can play a real instrument, so these
+   checks cover what the screen says and that every mission can be finished
+   with Done alone. */
+const GKEY = "lark:gear:v1";
+const clock = d => `Date.now = () => ${new Date(d).getTime()};`;
+g = await boot(FILE, {init: clock("2026-12-14T09:00:00")});
+eq(await g.ev(`[gearVisible(), document.querySelector('.tabs button[data-tab="gear"]').hidden]`), [false, true],
+   "before Christmas Day the Gear tab is hidden");
+eq(await g.ev(`GEAR_DAY === new Date(2026, 11, 25).getTime()`), true, "it shows itself on 25 December, by the iPad's clock");
+await g.ev(`(() => { const c = document.querySelector("#gShowMic"); c.checked = true; c.dispatchEvent(new Event("change", {bubbles:true})); })()`);
+eq(await g.ev(`[gear.show, document.querySelector('.tabs button[data-tab="gear"]').hidden, JSON.parse(localStorage.getItem("${GKEY}")).show]`), [true, false, true],
+   "the grown-up switch in Mic check shows it sooner, and is saved");
+g.close();
+g = await boot(FILE, {init: clock("2026-12-25T07:00:00")});
+eq(await g.ev(`document.querySelector('.tabs button[data-tab="gear"]').hidden`), false, "on Christmas morning the tab is there by itself");
+await g.click('.tabs button[data-tab="gear"]');
+eq(await g.ev(`[studio.tab, document.querySelector("#viewGear").hidden, document.querySelector("#viewStudio").hidden, document.querySelectorAll(".advcard").length]`),
+   ["gear", false, true, 4], "the Gear tab opens on a map of the drum machine's four adventures (the other instruments are still wrapped)");
+eq(quiet(g.errors), [], "no errors opening Gear");
+g.close();
+g = await boot(FILE, {storage: {[SKEY]: JSON.stringify({v:3, tab:"gear"})}, init: clock("2026-12-14T09:00:00")});
+eq(await g.ev(`[studio.tab, document.querySelector("#viewGear").hidden]`), ["studio", true], "a saved Gear tab before the day opens the Studio instead");
+g.close();
+
+/* ---- content (all three instruments unwrapped) ---- */
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true, stage:3})}});
+eq(await g.ev(`[PO.kick.n, PO.snare.n, PO.hat.n, PO.open.n, PO.clap.n, PO.tom.n]`), [1, 2, 3, 4, 9, 11],
+   "Lark's drums go to the PO-12 sounds its guide names (1 bass drum, 2 snare, 3 closed hat, 4 open hat, 9 clap, 11 low tom)");
+eq(await g.ev(`GBEATS.every(b => Object.entries(b.drums).every(([id, p]) => PO[id] && /^[01]{16}$/.test(p)) && b.slot >= 1 && b.slot <= 12)`), true,
+   "every robot beat is 16 steps of PO-12 sounds in its own pattern slot (1-12; 13-16 are for teaching)");
+eq(await g.ev(`new Set(GBEATS.map(b => b.slot)).size === GBEATS.length && TEACH.every(t => t.slot >= 13)`), true, "no two beats share a slot, and teaching uses 13-16");
+eq(await g.ev(`GTUNES.every(id => tuneById(id)) && allMissions().filter(m => m.kind === "tune").every(m => tuneById(m.tune))`), true, "every tune comes from Learn's tunes");
+eq(await g.ev(`new Set(allMissions().map(m => m.id)).size === allMissions().length`), true, "mission ids are unique");
+eq(await g.ev(`allMissions().filter(m => m.kind === "steps").every(m => m.kid.length || m.grown.length)`), true, "every steps mission has steps");
+ok(await g.ev(`!/firmware [0-9]|V1[0-9]|v1[0-9]/.test(JSON.stringify(MISSIONS))`), "no mission depends on an FM-1 firmware version");
+/* every mission's screen draws without errors, at every adventure */
+await g.ev(`(studio.tab = "gear", renderTabs())`);
+const bad = await g.ev(`(() => { const out = []; for(const a of ADV) MISSIONS[a.id].forEach((m, i) => { try{ openMission(a.id, i); if(!document.querySelector('#viewGear [data-g="done"]')) out.push(m.id + ": no Done"); }catch(e){ out.push(m.id + ": " + e.message); } }); return out; })()`);
+eq(bad, [], "every mission draws, and every one has a Done button");
+eq(quiet(g.errors), [], "no errors drawing the missions");
+/* the PO-12 card lights exactly the beat's keys */
+await g.ev(`openMission("robot", 2)`);
+eq(await g.ev(`[...document.querySelectorAll("#viewGear .pocard")].map(c => c.querySelector("svg").getAttribute("aria-label"))`),
+   ["PO-12 kick: sound 1, keys 1 9", "PO-12 snare: sound 2, keys 5 13", "PO-12 hi-hat: sound 3, keys 1 3 5 7 9 11 13 15"], "Robot struts: one PO-12 card per sound, its keys lit");
+eq(await g.ev(`document.querySelector("#viewGear .gsteps").textContent.includes("Hold PATTERN and press 3")`), true, "and it says which pattern to use");
+g.close();
+
+/* ---- the instruments are prizes ---- */
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true})}});
+await g.click('.tabs button[data-tab="gear"]');
+const mapText = () => g.ev(`document.querySelector("#viewGear").textContent`);
+const spoilers = t => ["FM-1", "MiniLab", "Space Melody", "Big Keys", "synth", "Two-Person"].filter(w => t.includes(w));
+eq(await g.ev(`[gear.stage, [...document.querySelectorAll(".advcard")].map(c => c.dataset.adv), document.querySelectorAll(".wall .stk").length]`),
+   [1, ["po", "robot", "beatin", "recbeat"], 5], "Christmas Day: only the drum machine's four adventures, four sticker spaces and a surprise");
+eq(spoilers(await mapText()), [], "nothing on the map names an instrument still wrapped");
+eq(await g.ev(`[!!document.querySelector(".present"), !!document.querySelector('[data-g="unwrap"]')]`), [true, false], "the present shows, not ready to unwrap");
+await g.click('[data-g="grown"]');
+eq(spoilers(await mapText()), [], "nor does the Grown-ups page");
+await g.ev(`openMission("fm", 0)`);
+eq(await g.ev(`[gscreen, gcur]`), ["map", null], "a wrapped instrument's adventure won't open");
+g.close();
+
+/* ---- the whole journey with Done alone, unwrapping as it goes ---- */
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true})}});
+await g.click('.tabs button[data-tab="gear"]');
+const total = await g.ev(`allMissions().length`);
+const unwrapped = [];
+for(let st = 1; st <= 3; st++){
+  for(const a of await g.ev(`stageAdvs(${st}).map(a => a.id)`)){
+    await g.click(`.advcard[data-adv="${a}"]`);
+    const n = await g.ev(`MISSIONS["${a}"].length`);
+    for(let k = 0; k < n; k++){
+      if(await g.ev(`!!document.querySelector("#gShip")`)) await g.ev(`document.querySelector("#gShip").value = "Star Hopper"`);
+      await g.click('#viewGear [data-g="done"]');
+    }
+  }
+  if(st < 3){
+    await g.click('[data-g="unwrap"]');
+    const armed = await g.ev(`[gear.stage, document.querySelector('[data-g="unwrap"]').textContent]`);
+    await g.click('[data-g="unwrap"]');
+    unwrapped.push([armed, await g.ev(`[gear.stage, !!gear.unwrapped[${st + 1}], document.querySelectorAll(".advcard").length]`)]);
+  }
+}
+eq(unwrapped, [[[1, "Tap again: it's unwrapped!"], [2, true, 9]], [[2, "Tap again: it's unwrapped!"], [3, true, 10]]],
+   "each stage's stickers make the present ready; a grown-up's two taps unwrap it, and its adventures appear");
+eq(await g.ev(`[allMissions().filter(m => mDone(m.id)).length, ADV.every(a => advProgress(a).sticker), ADV.some(a => advProgress(a).gold), gscreen, !!document.querySelector(".present")]`),
+   [total, true, false, "map", false], "every mission can be finished with Done: every sticker, none gold (Lark heard nothing), no more presents");
+eq(await g.ev(`gear.ship`), "Star Hopper", "the spaceship's name is kept");
+const gsaved = JSON.parse(await g.ev(`localStorage.getItem("${GKEY}")`));
+eq([gsaved.v, Object.keys(gsaved.m).length, gsaved.ship, gsaved.stage], [1, total, "Star Hopper", 3], "progress and the instruments unwrapped are saved under lark:gear:v1");
+eq(quiet(g.errors), [], "no errors on the way");
+g.close();
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify(gsaved)}});
+eq(await g.ev(`[ADV.every(a => advProgress(a).sticker), document.querySelectorAll(".wall .stk").length]`), [true, 10], "stickers survive a reload");
+g.close();
+/* the grown-up's controls in Mic check */
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true})}});
+eq(await g.ev(`document.querySelector("#gStageMic").textContent`), "Instruments unwrapped: PO-12. Next present: the FM-1.", "Mic check says what's unwrapped and what's next");
+await g.click("#gUnwrapMic");
+eq(await g.ev(`[gear.stage, document.querySelector("#gStageMic").textContent, document.querySelector("#gWrapMic").disabled]`),
+   [2, "Instruments unwrapped: PO-12, FM-1. Next present: the MiniLab 3.", false], "Unwrap the next instrument now skips the stickers");
+await g.click("#gWrapMic");
+eq(await g.ev(`[gear.stage, document.querySelector("#gWrapMic").disabled, JSON.parse(localStorage.getItem("${GKEY}")).stage]`), [1, true, 1], "Wrap the last one up again, saved");
+g.close();
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true, stage:9, unwrapped:{"2":5, "7":1, "3":"x"}, last:{adv:"bring", mi:1}})}});
+eq(await g.ev(`[gear.stage, gear.unwrapped, gear.last]`), [3, {"2":5}, {adv:"beatin", mi:0}], "a stage out of range is clamped; an old adventure name in Carry on is mapped");
+g.close();
+
+/* ---- saved data ---- */
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true, m:{"rb-walk":{done:true, heard:"yes", tries:-4}, nope:{done:true}},
+  kit:{kick:[1,2,3,4,5,6,7,8], snare:[1,2], hat:"x"}, ship:"S".repeat(99), songs:[{id:"a", name:"Moon", cover:44}, {name:"no id"}], future:{keep:1}})}});
+eq(await g.ev(`[gear.m["rb-walk"], "nope" in gear.m, Object.keys(gear.kit), gear.ship.length, gear.songs.map(s => [s.id, s.cover]), gear.future]`),
+   [{done:true, heard:false, gold:false, tries:0}, false, ["kick"], 24, [["a", 7]], {keep:1}],
+   "saved gear data is cleaned on load: unknown missions dropped, bad fingerprints dropped, names cut, unknown fields kept");
+g.close();
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:5, show:true, future:1})}});
+eq(await g.ev(`gReadOnly`), true, "gear data from a newer build: read-only");
+await g.ev(`(studio.tab = "gear", renderTabs(), openMission("po", 0))`);
+await g.click('#viewGear [data-g="done"]');
+eq(JSON.parse(await g.ev(`localStorage.getItem("${GKEY}")`)).v, 5, "and never written over");
+g.close();
+g = await boot(FILE, {storage: {[GKEY]: "{oops"}});
+ok(quiet(g.errors).length === 0 && await g.ev(`gear.show === false && Object.keys(gear.m).length === 0`), "a broken gear blob falls back to a fresh start");
+g.close();
+
+/* ---- Gear: Lark's ear, on made-up recordings ----
+   Lark's own drums through a small-speaker filter with a little room noise,
+   started part-way through the pattern; FM-1-like notes from a two-operator
+   FM voice. These need Web Audio's OfflineAudioContext, so they run only
+   where it exists (the browser rig), not under jsdom. */
+const FIXTURES = `
+window.__gearRender = async function(drums, bpm, secs, o){
+  o = o || {};
+  const sr = 48000, oc = new OfflineAudioContext(1, Math.ceil(secs * sr), sr);
+  const hp = oc.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = o.hp || 150;
+  const pk = oc.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 2000; pk.gain.value = 4;
+  const lp = oc.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 9000;
+  hp.connect(pk); pk.connect(lp); lp.connect(oc.destination);
+  const g = oc.createGain(); g.gain.value = o.gain || 0.5; g.connect(hp);
+  const sd = 15 / bpm, start = o.start == null ? 5 : o.start;
+  for(let k = 0; 0.3 + k * sd < secs - 0.05; k++){
+    const step = (k + start) % 16;
+    for(const [id, p] of Object.entries(drums)) if(p[step] === "1") window.__ev("playDrum")(oc, g, id, 0.3 + k * sd);
+  }
+  const d = (await oc.startRendering()).getChannelData(0);
+  let s = 777; for(let i = 0; i < d.length; i++){ s = (s * 16807) % 2147483647; d[i] += (s / 2147483647 - 0.5) * (o.noise || 0.004); }
+  return d;
+};
+window.__fmRender = async function(notes, bpm, o){
+  o = o || {};
+  const sr = 48000, beat = 60 / bpm, total = 0.4 + notes.reduce((a, n) => a + n[1], 0) * beat + 0.8;
+  const oc = new OfflineAudioContext(1, Math.ceil(total * sr), sr);
+  let t = 0.4;
+  for(const [m, b] of notes){
+    const f = 440 * Math.pow(2, (m + (o.shift || 0) - 69) / 12), len = b * beat * 0.85;
+    const car = oc.createOscillator(), mod = oc.createOscillator(), mg = oc.createGain(), env = oc.createGain();
+    car.frequency.value = f; mod.frequency.value = f * (o.ratio || 1);
+    mg.gain.setValueAtTime(f * (o.index || 2.5), t); mg.gain.exponentialRampToValueAtTime(f * 0.4, t + len);
+    mod.connect(mg); mg.connect(car.frequency);
+    env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(0.4, t + 0.01);
+    env.gain.setValueAtTime(0.4, t + len * 0.6); env.gain.exponentialRampToValueAtTime(0.0005, t + len);
+    car.connect(env); env.connect(oc.destination);
+    car.start(t); mod.start(t); car.stop(t + len + 0.02); mod.stop(t + len + 0.02);
+    t += b * beat;
+  }
+  const d = (await oc.startRendering()).getChannelData(0);
+  let s = 99; for(let i = 0; i < d.length; i++){ s = (s * 16807) % 2147483647; d[i] += (s / 2147483647 - 0.5) * (o.noise || 0.003); }
+  return d;
+};`;
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true, stage:3})}, init: FIXTURES});
+if(await g.ev(`typeof OfflineAudioContext === "function"`)){
+  const ear = await g.ev(`(async () => {
+    const out = {right:[], wrong:[], loud:[], teach:[], gold:[], same:[], tunes:[], wrongTunes:[], held:[]};
+    for(const b of GBEATS) for(const bpm of [80, 120, 140]) for(const start of [0, 5, 11]){
+      const pcm = await __gearRender(b.drums, bpm, 10, {start});
+      const j = judgeBeat(b.drums, gearHits(pcm, 48000, {}), 10, {});
+      if(!j.won || Math.abs(j.bpm - bpm) > 1) out.right.push([b.id, bpm, start, j.won, j.bpm]);
+    }
+    /* same rhythm, other drums (walk / boom cha, strut / dance) is the right
+       rhythm; anything else is wrong */
+    const sameRhythm = (a, b) => { const u = x => [...Array(16).keys()].map(k => Object.values(x.drums).some(p => p[k] === "1") ? 1 : 0).join(""); return u(a) === u(b); };
+    for(const b of GBEATS) for(const c of GBEATS){
+      if(b === c || sameRhythm(b, c)) continue;
+      const pcm = await __gearRender(c.drums, 120, 10, {start:3});
+      if(judgeBeat(b.drums, gearHits(pcm, 48000, {}), 10, {}).won) out.wrong.push(b.id + " played as " + c.id);
+    }
+    for(const [o, why] of [[{noise:0.012}, "noisy room"], [{gain:0.12}, "far away"], [{hp:300}, "a tinier speaker"]]){
+      const b = gbeatById("strut"), pcm = await __gearRender(b.drums, 120, 10, o);
+      if(!judgeBeat(b.drums, gearHits(pcm, 48000, {}), 10, {}).won) out.loud.push(why);
+    }
+    studio.tab = "gear"; renderTabs(); openMission("po", 3);
+    for(const t of TEACH){
+      const pcm = await __gearRender({[t.id]:"1000100010001000"}, 120, 5, {start:2});
+      gearHeard({kind:"teach", mid:"po-teach", sub:t.id}, pcm, 48000);
+      out.teach.push(!!gview.result.ok);
+    }
+    out.taughtDone = mDone("po-teach") && gear.m["po-teach"].heard;
+    for(const b of GBEATS){ const pcm = await __gearRender(b.drums, 120, 10, {start:7}); const j = judgeBeat(b.drums, gearHits(pcm, 48000, gear.kit), 10, gear.kit); out.gold.push(j.won && j.gold); }
+    for(const [want, play] of [["walk", "boomclap"], ["strut", "dance"]]){
+      const pcm = await __gearRender(gbeatById(play).drums, 120, 10, {start:1});
+      const j = judgeBeat(gbeatById(want).drums, gearHits(pcm, 48000, gear.kit), 10, gear.kit); out.same.push([j.won, j.gold]);
+    }
+    for(const id of ["seesaw", "rain", "rocket", "buns", "twinkle", "jacques", "joy"]) for(const shift of [0, 12, 2]){
+      const t = tuneById(id), pcm = await __fmRender(t.notes, 96, {shift});
+      const j = judgeGearTune(t, splitNotes(framesOf(pcm, 48000, 800), state.knobs).map(n => n.midi));
+      if(!j.won || j.gold !== (shift % 12 === 0)) out.tunes.push([id, shift, j.won, j.gold]);
+    }
+    for(const [want, play] of [["rocket", "cuckoo"], ["twinkle", "macdonald"], ["seesaw", "hello"], ["buns", "three"]]){
+      const pcm = await __fmRender(tuneById(play).notes, 96, {});
+      if(judgeGearTune(tuneById(want), splitNotes(framesOf(pcm, 48000, 800), state.knobs).map(n => n.midi)).won) out.wrongTunes.push(want + " played as " + play);
+    }
+    for(const [m, index, ratio] of [[60, 2.5, 1], [60, 8, 3.5], [62, 2.5, 1]]){
+      const j = judgeHeld(framesOf(await __fmRender([[m, 4]], 120, {index, ratio}), 48000, 800)); out.held.push([j.clear, j.pc]);
+    }
+    const hiss = new Float32Array(48000 * 3); for(let i = 0; i < hiss.length; i++) hiss[i] = Math.sin(i * 12.9898) * 0.002;
+    out.hiss = judgeHeld(framesOf(hiss, 48000, 800)).heard;
+    /* a whole round through the screen: a made-up recording handed to Lark */
+    openMission("robot", 0);
+    gearHeard({kind:"beat", mid:"rb-walk"}, await __gearRender(gbeatById("walk").drums, 120, 10, {}), 48000);
+    out.screen = [!!document.querySelector("#viewGear .gheard.yes"), mDone("rb-walk"), gear.m["rb-walk"].heard, gear.m["rb-walk"].gold,
+      document.querySelector('#viewGear [data-g="done"]').textContent];
+    return out;
+  })()`);
+  eq(ear.right, [], "every robot beat is heard right at 80, 120 and 140 bpm, from any starting point, at the right tempo");
+  eq(ear.wrong, [], "a different rhythm never passes for the beat");
+  eq(ear.loud, [], "a noisy room, a PO-12 far away, and a tinny speaker are still heard");
+  eq([ear.teach, ear.taughtDone], [[true, true, true, true], true], "Teach Lark your drums learns kick, snare, hi-hat and clap, and the mission is won by ear");
+  eq(ear.gold, [true, true, true, true, true, true], "with the drums taught, every robot beat played right is gold");
+  eq(ear.same, [[true, false], [true, false]], "the same rhythm on other drums is right, but not gold");
+  eq(ear.tunes, [], "FM-1 tunes from Learn are heard in any key; gold on the same keys in any octave");
+  eq(ear.wrongTunes, [], "a different tune never passes");
+  eq([ear.held, ear.hiss], [[[true, 0], [true, 0], [true, 2]], false], "a held FM-1 note: clear, and which note; hiss is not a note");
+  eq(ear.screen, [true, true, true, true, "Next ▶"], "a beat Lark hears right shows on screen, counts as heard (gold: the drums are taught), and Done becomes Next");
+  eq(quiet(g.errors), [], "no errors while Lark listens");
+}
+g.close();
+/* through the Listen button and the mic (the rig's browser has a made-up mic
+   that beeps): it listens, shows a level, and "That's it" ends it with a verdict */
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true})}});
+if(await g.ev(`!!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && typeof AudioWorkletNode === "function"`)){
+  await g.ev(`(studio.tab = "gear", renderTabs(), openMission("robot", 0))`);
+  await g.click('#viewGear [data-g="listen"]');
+  await g.ev(`new Promise(r => setTimeout(r, 1500))`);
+  eq(await g.ev(`[!!grec, mic.on, !!document.querySelector("#gLvl"), !!document.querySelector('#viewGear [data-g="stoplisten"]')]`), [true, true, true, true],
+     "Lark, listen: the mic is on, with a level bar and a That's it button");
+  await g.click('#viewGear [data-g="stoplisten"]');
+  eq(await g.ev(`[!!grec, mic.on, !!(gview.result && gview.result.verdict), gear.m["rb-walk"].tries]`), [false, false, true, 1], "That's it: the mic goes off and Lark says what it heard");
+  await g.ev(`openMission("po", 3)`);
+  await g.click('#viewGear [data-g="teach"][data-sub="kick"]');
+  await g.ev(`new Promise(r => setTimeout(r, 800))`);
+  await g.ev(`openMission("po", 0)`);
+  eq(await g.ev(`[!!grec, mic.on]`), [false, false], "leaving a mission while Lark listens lets go of the mic");
+  eq(quiet(g.errors), [], "no errors through the Listen button");
+}
+g.close();
+
+/* ---- Gear part 3: the band, recording, and writing it down ---- */
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true, stage:3})}, init: FIXTURES});
+await g.ev(`(studio.tab = "gear", renderTabs(), openMission("band", 1))`);
+await g.click('#viewGear [data-g="bandbpm"][data-t="80"]');
+await g.click('#viewGear [data-g="bandnow"]');
+eq(await g.ev(`[gband.phase, gband.bpm, document.querySelector("#gBandSec").textContent, document.querySelectorAll("#gBandDots i").length]`), ["play", 80, "Intro", 4],
+   "the band: Start now counts at the chosen tempo, from the Intro, with four beat dots");
+await g.ev(`(gband.t0 = ctx.currentTime - 4.5 * 3, bandFollow())`);
+eq(await g.ev(`[document.querySelector("#gBandSec").textContent, document.querySelector("#gBandBars").textContent, document.querySelector("#viewGear .secrow .now").dataset.sec]`),
+   ["Space", "bar 1 of 8", "space"], "after four bars at 80 the conductor says Space, bar 1 of 8");
+await g.ev(`(gband.t0 = ctx.currentTime - 18.2 * 3, bandFollow())`);
+eq(await g.ev(`[gband.phase, mDone("band-play"), !!document.querySelector('#viewGear [data-g="done"]')]`), ["done", true, true], "after 18 bars the song ends and the mission is done");
+await g.ev(`openMission("band", 2)`);
+await g.click('#viewGear [data-g="bandgo"]');
+eq(await g.ev(`gband && gband.phase`), "wait", "Start: Lark waits to hear the drums");
+await g.ev(`(bandTick({db:-70}), [1,2,3,4,5,6,7,8,9].forEach(() => bandTick({db:-68})), bandTick({db:-30}))`);
+eq(await g.ev(`gband.phase`), "play", "a loud first drum over the quiet starts the count");
+await g.ev(`openMission("po", 0)`);
+eq(await g.ev(`gband`), null, "leaving the mission stops the conductor");
+if(await g.ev(`typeof OfflineAudioContext === "function"`)){
+  const p3 = await g.ev(`(async () => {
+    const out = {};
+    const u = x => [...Array(16).keys()].map(k => Object.values(x).some(p => (typeof p === "string" ? p[k] === "1" : p[k])) ? 1 : 0).join("");
+    out.untaught = [];
+    for(const b of GBEATS) for(const bpm of [80, 120, 140]){
+      const pcm = await __gearRender(b.drums, bpm, 10, {start:9}), tr = transcribeBeat(gearHits(pcm, 48000, {}), 10, {});
+      if(!tr || u(tr.rows) !== u(b.drums) || Math.abs(tr.bpm - bpm) > 1) out.untaught.push([b.id, bpm, tr && Math.round(tr.bpm)]);
+    }
+    studio.tab = "gear"; renderTabs(); openMission("po", 3);
+    for(const t of TEACH) gearHeard({kind:"teach", mid:"po-teach", sub:t.id}, await __gearRender({[t.id]:"1000100010001000"}, 120, 5, {start:2}), 48000);
+    out.taught = [];
+    for(const b of GBEATS){
+      const pcm = await __gearRender(b.drums, 120, 10, {start:9}), tr = transcribeBeat(gearHits(pcm, 48000, gear.kit), 10, gear.kit);
+      /* every drum in its place; a hi-hat under a snare can't be heard, so it may be missing */
+      const ok = tr && Object.entries(b.drums).every(([id, p]) => [...p].every((c, k) => (tr.rows[id] && tr.rows[id][k] ? "1" : "0") === c ||
+        (id === "hat" && c === "1" && b.drums.snare && b.drums.snare[k] === "1"))) && Object.keys(tr.rows).every(id => b.drums[id]);
+      if(!ok) out.taught.push([b.id, tr && Object.fromEntries(Object.entries(tr.rows).map(([k, v]) => [k, v.join("")]))]);
+    }
+    /* through the screen: the beat, then a tune on top of it, then Undo */
+    const n0 = studio.beats.length;
+    openMission("beatin", 0);
+    gearHeard({kind:"bringbeat", mid:"bring-beat"}, await __gearRender(gbeatById("boomclap").drums, 120, 10, {start:3}), 48000);
+    const b1 = beat();
+    out.beat = [studio.beats.length - n0, b1.name, b1.tempo, b1.parts[0].drums.kick.join(""), b1.parts[0].drums.snare.join(""), gear.bring.beat === b1.id, mDone("bring-beat") && gear.m["bring-beat"].heard];
+    openMission("tunein", 0);
+    gearHeard({kind:"bringtune", mid:"bring-tune"}, await __fmRender(tuneById("rocket").notes, 96, {}), 48000);
+    const b2 = beat(), mel = b2.parts[0].melody.filter(c => c.length).map(c => c[0]);
+    out.tune = [b2.id === b1.id, studio.beats.length - n0, mel.length, mel.every((m, i) => !i || m > mel[i - 1]), b2.scale, b2.parts[0].drums.kick.join("") === b1.parts[0].drums.kick.join("")];
+    undo();
+    out.undo = beat().parts[0].melody.every(c => !c.length);
+    gearHeard({kind:"bringbeat", mid:"bring-beat"}, new Float32Array(48000 * 3), 48000);
+    out.silent = [!!gview.result.won, studio.beats.length - n0];
+    /* recording: made-up music, trimmed, named, kept, played, deleted */
+    openMission("recband", 0);
+    const music = await __fmRender(tuneById("twinkle").notes, 96, {});
+    const pad = new Float32Array(48000 * 2 + music.length); pad.set(music, 48000);
+    gearHeard({kind:"record", mid:"rec-song"}, pad, 48000);
+    const playing = tuneById("twinkle").notes.reduce((a, n) => a + n[1], 0) * 60 / 96;
+    out.pending = [!!gPending, Math.abs(gPending.secs - playing) < 0.8, !!document.querySelector("#gSongName")];
+    document.querySelector("#gSongName").value = "Moon Rock";
+    await keepPending();
+    await new Promise(r => setTimeout(r, 300));
+    out.kept = [gear.songs.length, gear.songs[0].name, mDone("rec-band") && !mDone("rec-song"), !!document.querySelector('#viewGear [data-g="songplay"]')];
+    const rec = await gdbDo("readonly", st => st.get(gear.songs[0].id));
+    out.stored = [rec.data instanceof Int16Array, rec.data.length === Math.round(gPending ? 0 : gear.songs[0].secs * 48000) || rec.data.length > 48000];
+    const id = gear.songs[0].id;
+    document.querySelector('#viewGear [data-g="songdel"]').dispatchEvent(new MouseEvent("click", {bubbles:true}));
+    out.askFirst = [gear.songs.length, document.querySelector('#viewGear [data-g="songdel"]').textContent];
+    document.querySelector('#viewGear [data-g="songdel"]').dispatchEvent(new MouseEvent("click", {bubbles:true}));
+    await new Promise(r => setTimeout(r, 200));
+    out.deleted = [gear.songs.length, !(await gdbDo("readonly", st => st.get(id)))];
+    out.take = !!gLastTake && gLastTake.name.endsWith(".wav") && !!document.querySelector('#viewGear [data-g="sendtake"]') === false;
+    return out;
+  })()`);
+  eq(p3.untaught, [], "Lark writes down every robot beat's rhythm at 80, 120 and 140 bpm, untaught");
+  eq(p3.taught, [], "with the drums taught, every drum goes in its row (a hi-hat under a snare may be missed)");
+  eq(p3.beat, [1, "PO-12 beat", 120, "1000000010000000", "0000100000001000", true, true], "Bring it into Lark: the beat becomes a new Studio beat, at its tempo, by ear");
+  eq(p3.tune, [true, 1, 4, true, 7, true], "the tune goes into the same beat's melody lane (Rocket: four notes going up), the drums untouched");
+  eq(p3.undo, true, "and Undo in the Studio takes the tune out again");
+  eq(p3.silent, [false, 1], "a silent recording writes nothing");
+  eq(p3.pending, [true, true, true], "a recording is trimmed to the music and waits for a name");
+  eq(p3.kept, [1, "Moon Rock", true, true], "Keep it: the song is on the shelf, named, and the mission is done");
+  eq(p3.stored[0], true, "the sound is kept in IndexedDB as 16-bit samples");
+  eq(p3.askFirst, [1, "Tap again to delete"], "Delete asks first");
+  eq(p3.deleted, [0, true], "and the second tap deletes the song and its sound");
+}
+eq(quiet(g.errors), [], "no errors in the band, recording or writing down");
+g.close();
+
 /* ---- no double-tap zoom where Lark plays (Fixes to try, 9 Dec 2026) ----
    Safari zoomed on a quick double tap on the keys despite touch-action, so the
    surfaces that play on pointerdown cancel the end of the touch; buttons beside

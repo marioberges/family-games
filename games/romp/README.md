@@ -112,6 +112,29 @@ The finished doodle is cut out as a sticker: the strokes are painted into a
 grid, the outside is flood-filled, and whatever the flood can't reach is body
 — so a drawn circle becomes a solid ball, and a stick figure stays spindly.
 
+### Tracing a photo
+
+**Photo** on the drawing card brings in a character drawn on paper: take a
+picture (or pick one) and it goes under the pad, faint, to draw over with the
+usual pens and fills. It is the first step towards Comics (see the design doc
+"Romp Comics").
+
+- **Cleaned before it shows.** Paper in a photo is grey and lit unevenly, so
+  the paper's brightness is measured block by block across the picture (the
+  brightest grey pixels in each, spread into blocks that are all ink, then
+  smoothed), and only what is darker or more colourful than the paper around
+  it is kept. The paper goes clear. The picture is cut to 1600 pixels on its
+  long side first.
+- **Zoomed onto the drawing.** The pad fits the box round the ink, so a small
+  drawing on a big page fills it. Specks and the photo's edges (shadows, the
+  table) don't count towards the box.
+- **Moved by hand.** While the photo's bar is up, one finger drags the photo
+  and two pinch it; nothing draws. *Trace it!* (or picking a colour, the
+  eraser or Fill) goes back to drawing; *Photo* again brings the bar back;
+  *New photo* and *No photo* do what they say. Tinker hides the photo.
+- **Never kept.** Only the lines drawn over it are saved, as an ordinary
+  doodle. The photo is dropped when the card closes.
+
 ## Tinker: doodles you design to move
 
 **Tinker** (added 2 Dec 2026) is a mode on the drawing card, entered with the
@@ -247,6 +270,73 @@ it can use the same drawing pad.
   place. Renaming it in the gallery renames its page. If the page is later
   removed from the book, it can be sent again.
 
+## Comics
+
+**Comics** on the top bar makes comics out of doodles from the book: pages of
+panels, each panel a scene with a cast, played one panel at a time, full
+screen. Design: the "Romp Comics" design doc.
+
+- **A comic** is pages; a new page asks how many panels (1–4, laid out like
+  a comic page). Tap a panel to open it.
+- **A panel** gets its cast from the book (*+ From my book*) or a new drawing
+  (*+ Draw someone*, which keeps it in the book too). Drag someone to move
+  them; let go and they land on the floor, as they will when it plays. *Flip*
+  mirrors the whole doodle (lines, fills, hinges); *Smaller*/*Bigger* step
+  through seven sizes. Up to six in a panel.
+- **Playing.** Each panel is a small Romp world of its own: its bottom is the
+  floor, its top and sides are walls, and it is 720 world units tall, so a
+  doodle that filled the pad stands nearly half as tall as the panel. The
+  cast hop, wobble and say hello like anywhere in Romp, but stay near their
+  spots (a brain mood, `home`, with the odd short stroll). Tap for the next
+  panel; Back; page buttons to jump; The end, Play again. *Try it* plays one
+  panel. Tilt is off.
+- **What happens: the script.** Pick someone, then *Walk* (tap where to)
+  or *Say* (type the words, up to 80 letters). Each step joins a list beside
+  the panel and starts, as PowerPoint does it, *as the panel opens* (the
+  first), *after the one before*, *with the one before*, or *on a tap*; ↑
+  reorders, ✕ takes a step out. Walks show as numbered arrows on the floor.
+  Playing, a walk hops briskly to its spot (jumping over anyone in the way,
+  twice at most) and ends when it arrives or stops getting closer; a bubble
+  stays up 1.4 s plus a third of a second a word, its tail following the
+  speaker, and a bubble that would cover another moves above it. A tap while
+  the script is still going starts the next step (ending any bubble up), or
+  finishes the steps already going; once it's all done, a tap turns to the
+  next panel. *Shake it up* gives the panel a new seed and plays it.
+- **From a photo.** *📷 From a photo* on a comic's page reads a picture of
+  a page drawn on paper, and asks first whether it's a whole page or one
+  panel. Then:
+  1. *The panels* (a whole page only): the paper is found on the table
+     (rows and columns that are mostly grey, ink included; wood is too
+     colourful), cleaned as Photo does, and read at 500 across. A row is a
+     border when its long, nearly unbroken pieces (each a fifth of the page
+     or more, smeared ±1.8% up and down for a slanted or wavy hand-drawn line)
+     add up to 74% of the width: on the reference page borders cover 81–85%,
+     a desk drawn inside a panel 62–66%. The tall gaps between borders are
+     panels; a vertical line down 90% of one splits it into panels side by
+     side, and the outermost verticals near the ends trim it. Drag a corner
+     or the middle to fix one; *+ Panel*, *Remove panel*.
+  2. *Who's who*: blobs of ink in each panel are suggested as spots (a
+     slight smear joins one figure's strokes; blobs whose ink lies along their
+     own edges are leftovers of a border and are dropped). Drag a box round
+     anyone missed. For each spot: *Trace it* (the drawing card with that
+     part of the photo under the pad), *From my book*, *Draw new*, *= Bob*
+     (the same as someone already chosen in this photo), *Words* (pick who in
+     that panel says them, type them) or *Skip*.
+  3. *Make the page*: the panels where they were drawn, on a page the photo's
+     shape; each chosen spot stands where it was drawn, at the size nearest
+     to how tall it was drawn; words become *say* steps in reading order.
+     An empty page is filled; otherwise the page is added. The photo itself
+     is never kept.
+- **The same each time.** Each panel keeps a seed, and while it plays
+  `Math.random` is a generator seeded from it, so a panel plays out the same
+  way every time.
+- **One world at a time.** A playing panel borrows Romp's machinery: the
+  world, its characters and settings are set aside and put back exactly when
+  it stops. Nothing of Romp's is saved while a panel plays.
+- **It lives in Romp's page**, as Squiggle does, not a page of its own: only
+  one panel is ever alive, so it can use Romp's world directly instead of
+  splitting Romp's code into a shared file.
+
 ## Saved data
 
 Four keys, each with a `v` inside and each going read-only when it meets data
@@ -277,6 +367,13 @@ stroke is `{c, p: [x, y, w10, ...]}`; a fill is `{c, f: [row, from, to, ...]}`
 on the 4-unit grid. A build from before fills meets a newer version number
 and goes read-only, rather than dropping a drawing it can't read.
 Sprites and colliders are rebuilt from strokes on load.
+
+`romp:comics:v1` holds the comics: `{v: 1, comics: [{id, name, made, pages:
+[{aspect, panels: [{x, y, w, h, seed, cast: [{doodle, x, y, size, facing}],
+beats: [{who, do: "walk", to} | {who, do: "say", text}, when]}]}]}]}`; `who`
+is a cast member's place in the cast, `when` is open, tap, with or after. Page and panel positions are fractions; `doodle` is a book
+page's id. A doodle removed from the book leaves an empty place in its panels
+(the book's Remove names the comic first). Newer data: read-only.
 
 ## Tests
 
