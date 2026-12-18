@@ -122,8 +122,15 @@ kid's steps. Decisions and build order: [`notes/lark-gear-plan.md`](../../notes/
   appear. Stages after the next stay hidden, and the Grown-ups page shows only
   the setups for instruments already unwrapped. Mic check has the grown-up's
   controls: what's unwrapped, Unwrap the next instrument now, Wrap the last
-  one up again. A laptop stage (the MiniLab into Lark on the Mac in Chrome, the
-  Fast Track Pro) joins when it has adventures.
+  one up again.
+- **After the last present: the computer** (Mario, 18 Dec 2026), pointed at but
+  not built. Once the MiniLab is unwrapped the map hints at "one more surprise,
+  one day" without naming it. When every adventure has its sticker, the map
+  shows the computer and GarageBand, with nothing to unwrap ("Ask your
+  grown-up"). The sticker wall gets its space, and the Grown-ups page gets "What
+  comes next": GarageBand on the Mac, the MiniLab by USB-C, the PO-12 and FM-1
+  recorded one track at a time, Lark's takes as a first track. Those adventures
+  become the fourth present when they are written.
 - **Ten adventures, 36 missions**, any one open at any time once unwrapped,
   "Carry on" to the next, a sticker per adventure (gold when Lark heard every
   mission it can). The drum machine: Meet the PO-12, Robot Beat, Your beat in
@@ -139,9 +146,17 @@ kid's steps. Decisions and build order: [`notes/lark-gear-plan.md`](../../notes/
   A** adapter; unplug it and the MiniLab is silent), Two-Person Space Band
   (Lark conducts: Intro 4 bars, Space 8, Twist 4, End 2; then swap jobs),
   Record & Name, and Bring it into Lark.
-- **Drawings** are original, not photos: the PO-12 (screen, knobs A and B,
-  keys 1-16), a PO-12 card per drum with its keys lit, piano keys with a
-  tune's notes, the FM-1 (screen, OCT− OCT+, keys), and the cable picture.
+- **Drawings** are original, not photos, but laid out like the real things
+  (checked against photos and Teenage Engineering's diagram, 18 Dec 2026). The
+  PO-12: a wide screen on top; sound, pattern, bpm and green knobs A and B in a
+  row; keys 1-16 in fours; funct, FX, play and write down the right: all 23
+  buttons, each named. A PO-12 card per drum with its keys lit. The FM-1: four
+  knobs and OCT− OCT+ on the left, a square screen, KNOB1-4 and twelve buttons
+  on the right, and its 27 keys as they are: rubber pill buttons in two rows
+  laid out like a piano, F to G, 16 below and 11 above (OP1-OP6, PIT, GLO,
+  MONO, POLY), not piano keys. C, E, G and the FM-1 tunes are marked on those
+  buttons; the MiniLab's tunes on piano keys. Find C finds it by OP4. And the
+  cable picture.
   Lark's rows go to PO-12 sounds kick 1, snare 2, hat 3, open hat 4, clap 9,
   tom 11 (the names in the PO-12's guide). Nothing depends on the FM-1's
   firmware menus.
