@@ -101,6 +101,89 @@ makes it, and how each answers, is their own choice.
 Saved under `lark:learn:v1`: `{v:1, stop, maxStop, streak:{stop, n}, tunes:{id:{won, gold, wins, tries, box, due}}, rstop, rmax, rstreak, rh:{id:{won, gold, wins, tries}}, songs:{id:{…}}, together:{names:[2–6], what, setter, how}}`.
 Play together keeps only the players' names and the last game set up; scores are not kept.
 
+## Gear (built 14 Dec 2026, for Christmas Day)
+
+Lark coaches the real instruments: a Teenage Engineering **PO-12 Rhythm**, an
+**M-VAVE FM-1** and an **Arturia MiniLab 3**. Lark shows what to play, the child
+plays it on the gear, and Lark listens through the mic (Safari has no Web MIDI,
+so listening is the only way in). **Done** is always there for when Lark can't
+hear. A grown-up is always with the child, so "Grown-up" notes sit beside the
+kid's steps. Decisions and build order: [`notes/lark-gear-plan.md`](../../notes/lark-gear-plan.md).
+
+- **Hidden until 25 Dec 2026** by the iPad's own clock (the gear may be a
+  present), or until "Show the Gear tab now" is ticked in Mic check (also on
+  the Gear tab's Grown-ups page).
+- **The instruments are prizes** (Mario, 16 Dec 2026). Only the PO-12 comes out
+  on Christmas Day. Three stages: the drum machine (PO-12), the synth (FM-1),
+  the big keys (MiniLab 3). When every adventure of a stage has its sticker
+  (Done counts), the next instrument appears on the map as a wrapped present
+  with a hint ("It plays melodies…"), never its name; a grown-up unwraps it
+  (two taps) once the real one is in the child's hands, and its adventures
+  appear. Stages after the next stay hidden, and the Grown-ups page shows only
+  the setups for instruments already unwrapped. Mic check has the grown-up's
+  controls: what's unwrapped, Unwrap the next instrument now, Wrap the last
+  one up again. A laptop stage (the MiniLab into Lark on the Mac in Chrome, the
+  Fast Track Pro) joins when it has adventures.
+- **Ten adventures, 36 missions**, any one open at any time once unwrapped,
+  "Carry on" to the next, a sticker per adventure (gold when Lark heard every
+  mission it can). The drum machine: Meet the PO-12, Robot Beat, Your beat in
+  Lark, Record your beat. The synth: Meet the FM-1, Space Melody, Two-Person
+  Space Band, Your tune in Lark, Record the band. The big keys: Big Keys. In
+  detail:
+  Meet the PO-12 (wake it, the drums, 80/120/140, Teach Lark your drums),
+  Robot Beat (six beats, each in its own PO-12 pattern 1-6, plus your own in 7),
+  Meet the FM-1 (find C, OCT− and OCT+ together to reset, sound hunt, A sound
+  Lark can hear, put an FM-1 note into a Studio pad), Space Melody (Learn's
+  See-saw, Rain rain, Rocket, Hot cross buns, Twinkle, Frère Jacques; name your
+  spaceship), Big Keys (MiniLab 3 into the FM-1 over 5-pin MIDI and a **TRS Type
+  A** adapter; unplug it and the MiniLab is silent), Two-Person Space Band
+  (Lark conducts: Intro 4 bars, Space 8, Twist 4, End 2; then swap jobs),
+  Record & Name, and Bring it into Lark.
+- **Drawings** are original, not photos: the PO-12 (screen, knobs A and B,
+  keys 1-16), a PO-12 card per drum with its keys lit, piano keys with a
+  tune's notes, the FM-1 (screen, OCT− OCT+, keys), and the cable picture.
+  Lark's rows go to PO-12 sounds kick 1, snare 2, hat 3, open hat 4, clap 9,
+  tom 11 (the names in the PO-12's guide). Nothing depends on the FM-1's
+  firmware menus.
+- **PO-12 beats by ear:** drum hits are sharp rises in loudness (9 dB over the
+  last 50 ms, above a gate 36 dB under the loudest moment, 75 ms apart). The
+  PO-12 plays at its own tempo and the child presses PLAY whenever, so Lark
+  tries every tempo from 72 to 150 bpm (0.25 apart) and every starting point,
+  and scores whole loops: steps heard, less twice the extras, less the missing.
+  Ties go to the reading where the drums land where the beat wants them, then
+  the tightest fit, then the tempo nearest 80/120/140. Won when every whole
+  loop heard (two at least) is perfect; Lark stops early once it has.
+  Listening lasts up to 10 s. The range keeps out the same hits read at double
+  or half speed. The same rhythm on other drums (Robot walks and Boom cha;
+  Robot struts and Robot dance) counts as right, but not gold.
+- **Teach Lark your drums:** the child puts one drum on 1 5 9 13 in a spare
+  pattern (13 clap, 14 kick, 15 snare, 16 hi-hat) and Lark listens for 5 s.
+  A hit's fingerprint is its loudness in 8 bands (30 Hz to 16 kHz) over the
+  first 2048 samples, less the mean; a drum's is the median of its hits. Later
+  hits take the nearest taught drum; untaught, Lark guesses low, middle or high
+  by brightness. Gold: at least 85% of the hits named right, and every drum
+  that plays alone somewhere heard by name.
+- **FM-1 by ear:** tunes through Learn's note splitter and matcher, unchanged
+  (gold on the same keys in any octave); A sound Lark can hear checks a held C
+  for clarity (half the loud frames voiced, steady to 60 cents) and names it.
+- **The band:** Lark listens for the first drum (15 dB over the quietest moment),
+  then counts bars by the clock at the tempo picked (80/120/140), with four
+  beat dots and the section's name. It doesn't judge. Start now skips listening.
+- **Record & Name:** up to 60 s from the mic, trimmed to the music, a name and
+  one of eight covers; kept in IndexedDB `lark-gear`, store `songs`, as 16-bit
+  samples. Play, share as a WAV, delete (asks first).
+- **Bring it into Lark:** a PO-12 beat becomes a new Studio beat (its tempo from
+  the steadiest grid, 72-150; the bar starts on a kick, kicks early, the gap at
+  the end; a drum kept where it was heard in half the loops; a hi-hat under a
+  kick or clap found by its extra fizz, 3 dB over that drum alone, but not under
+  a snare, which is just as fizzy). An FM-1 tune goes into that same beat's
+  melody lane (7 notes) through the Studio's own Hum a melody code, with Undo.
+- **Grown-up: send this take** shares the last recording as a WAV, so the ear
+  can be tuned from the real PO-12 and FM-1 after Christmas Day.
+- **Grown-ups page:** Christmas morning, Setups A (no wires), B (speakers, one
+  instrument per cable), C (MiniLab to FM-1, Type A, channel 1) and D (FM-1
+  through the PO-12 on SY0), helping Lark hear, and a note of the FM-1 firmware.
+
 ## Studio (added 1 Dec 2026)
 
 Pure play: no lessons, no scores, no prompts. Teaching will live in Learn.
@@ -250,6 +333,9 @@ dropped.
   migrated but set aside on load, and pad sounds no pad uses are cleared from
   IndexedDB; Lark had hardly been played, and Mario chose a fresh start.
 - `lark:learn:v1`: Learn's progress (above).
+- `lark:gear:v1`: Gear, `{v:1, show, stage, unwrapped:{stage:time}, m:{missionId:{done, heard, gold, tries}}, kit:{drum:[8 band dB]}, ship, fw, songs:[{id, name, cover, secs, at}], last:{adv, mi}, bring:{beat}, bandBpm}`.
+  `stage` (1-3) is how many instruments are unwrapped; data without it starts at 1.
+  Recorded songs are in IndexedDB `lark-gear`, store `songs`, `{id, sr, data:Int16Array}`.
   Everything read back is clamped into a playable beat.
 - IndexedDB `lark-studio`, store `samples`: each pad's sound as `{id, sr, data: Float32Array}`
   (localStorage is too small for sound). `navigator.storage.persist()` is asked for
@@ -259,10 +345,9 @@ Newer data than the build understands is read, never written over.
 
 ## What comes next
 
-**Gear** (planned 14 Dec 2026, for Christmas Day): a third tab that coaches the
-child through the real PO-12, FM-1 and MiniLab 3, with Lark listening through the
-mic to check what was played. Decisions and build order in
-[`notes/lark-gear-plan.md`](../../notes/lark-gear-plan.md).
+Gear: whatever Christmas Day shows. Real takes (Send this take) become test
+recordings, and the thresholds are tuned from them: the hit gate and rise, the
+fingerprint distance, the hat-under-a-kick margin, the tempo range.
 
 Studio: parts of other lengths, instruments that change between parts, more drum kits, per-step volume, punch-in
 effects. Learn: whatever the first weeks of play on the iPad show: claps in a
