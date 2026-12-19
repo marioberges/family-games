@@ -1129,6 +1129,19 @@ await g.click('#gPrint [data-bk="print"]');
 eq(await g.ev(`window.__printed`), 1, "Print opens the print window");
 await g.click('#gPrint [data-bk="close"]');
 eq(await g.ev(`[document.body.classList.contains("gprinting"), bookOpen, document.querySelector("#gPrint").innerHTML]`), [false, 0, ""], "Close puts Lark back");
+/* the print-shop version: room to bind, her own beats or tunes, a back cover */
+const shopBook = await g.ev(`[1, 3, 4].map(n => { const d = document.createElement("div"); d.innerHTML = bookletHtml(n, {shop:true, own:2}); const pages = [...d.querySelectorAll(".bkpage")];
+  return [d.querySelectorAll(".bkown").length, pages.at(-1).classList.contains("bkback"), d.querySelector(".bkown h2").textContent, d.querySelectorAll(".bkown .bkownbeat").length,
+    d.querySelectorAll("button, input").length, pages.at(-1).textContent.includes("Present " + n + " of 4")]; })`);
+eq(shopBook, [[2, true, "My own beats", 6, 0, true], [2, true, "My own tunes", 4, 0, true], [2, true, "My own tunes", 4, 0, true]],
+   "print-shop booklets: own-beats or own-tunes pages, and a back cover last");
+eq(await g.ev(`(() => { const d = document.createElement("div"); d.innerHTML = bookletHtml(1); return [d.querySelectorAll(".bkown, .bkback").length]; })()`), [0], "the plain booklet has neither");
+ok(!/#1B1D1E|FM1_PILL/.test(await g.ev(`fm1KeysSvg({}, {line:true})`)) && (await g.ev(`fm1KeysSvg({}, {line:true})`)).includes('fill="#FFFFFF" stroke="#0B1E2D"'), "the FM-1's buttons to colour in are outlines");
+await g.ev(`document.querySelector("#gBookShop").checked = true`);
+await g.click('[data-bk="open"][data-n="1"]');
+eq(await g.ev(`[document.querySelector("#gPrint .booklet").classList.contains("shop"), document.querySelectorAll("#gPrint .bkown").length, document.querySelector("#gPrint .bkpage:last-child").classList.contains("bkback")]`),
+   [true, 1, true], "ticking For a print shop in Mic check opens that version");
+await g.click('#gPrint [data-bk="close"]');
 eq(quiet(g.errors), [], "no errors making the booklets");
 g.close();
 

@@ -469,6 +469,13 @@ body.gprinting #gPrint{display:block;position:fixed;inset:0;z-index:60;overflow:
 .bkend{text-align:center}
 .bkend h2{font-size:32px}
 .bkbig{font-size:22px;line-height:1.35}
+.bkintro{font-size:16px;margin:.2em 0 .6em}
+.bkownbeat{border:1.5px solid #D9E0DD;border-radius:12px;padding:6px 14px 10px;margin:0 0 12px;break-inside:avoid;page-break-inside:avoid}
+.bkown .bkcards>div{flex:0 1 150px;max-width:156px}
+.bkletters{display:flex;gap:8px;margin:6px 0 10px}
+.bkletters i{width:44px;height:44px;border:2px solid #0B1E2D;border-radius:8px}
+.bkback{display:flex;align-items:center;justify-content:center;text-align:center}
+.bkback img{border-radius:22px}
 .bkgrownpage .plate{break-inside:avoid;page-break-inside:avoid;margin-bottom:12px;background:#FFFFFF;border:1.5px solid #D9E0DD;border-radius:12px;box-shadow:none;min-height:0}
 .bkgrownpage .plate .body{background:#FFFFFF;min-height:0}
 .bkgrownpage .gpic svg{max-height:200px}
@@ -480,6 +487,8 @@ body.gprinting #gPrint{display:block;position:fixed;inset:0;z-index:60;overflow:
   .bkbar{display:none}
   .bkpage{width:auto;min-height:0;margin:0;padding:10px 0 0;box-shadow:none;break-after:page;page-break-after:always}
   .bkpage:last-child{break-after:auto;page-break-after:auto}
+  .booklet.shop .bkpage{padding-left:7mm;padding-right:7mm}
+  .bkback{min-height:250mm}
   #gPrint, #gPrint *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
@@ -691,6 +700,7 @@ body.gprinting #gPrint{display:block;position:fixed;inset:0;z-index:60;overflow:
     <div class="row"><button class="btn small" type="button" id="gUnwrapMic">Unwrap the next present now</button><button class="btn small" type="button" id="gWrapMic">Wrap the last one up again</button></div>
     <p class="foot">Printed booklets: one per present, to put in with it, so the child can follow the steps on paper. Colour, US Letter or A4.</p>
     <div class="row"><button class="btn small" type="button" data-bk="open" data-n="1">Booklet 1 · PO-12</button><button class="btn small" type="button" data-bk="open" data-n="2">Booklet 2 · speakers</button><button class="btn small" type="button" data-bk="open" data-n="3">Booklet 3 · FM-1</button><button class="btn small" type="button" data-bk="open" data-n="4">Booklet 4 · MiniLab 3</button></div>
+    <label class="check"><input type="checkbox" id="gBookShop"> For a print shop: room for a binding, a page for her own beats or tunes, and a back cover (the shop fills up to a multiple of 4 pages with blanks)</label>
   </div>
 </section>
 
@@ -4552,20 +4562,21 @@ const FM1_HIGH = [[54, "OP1"], [56, "OP2"], [58, "OP3"], [61, "OP4"], [63, "OP5"
 const FM1_DOTS = [59, 64, 71, 76];   /* after these bottom buttons: B-C and E-F */
 const FM1_BODY = "#24282D", FM1_PANEL = "#16191C", FM1_PILL = "#33383E", FM1_LED = "#9ED8F2", FM1_INK = "#C9D2D8";
 /* the two rows of buttons, from (x0, y0), each bottom button `kw` across; marks as in keysSvg */
-function fm1Pills(x0, y0, kw, marks){
+function fm1Pills(x0, y0, kw, marks, line){
   const mk = m => marks && marks[m];
   const kOf = m => mk(m) || null;
   const pw = kw * 0.8, ph = kw * 1.95, uh = kw * 1.55, uy = y0, ly = y0 + uh + kw * 0.22;
   let s = "";
   const pill = (cx, y, h, m, label) => {
     const k = kOf(m), w = pw, x = cx - w / 2;
-    let t = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w / 2}" fill="${k ? PC_COLORS[m % 12] : FM1_PILL}" stroke="${k ? "#FFFFFF" : "#0E1012"}" stroke-width="${k ? 2.5 : 1}"/>`;
+    let t = line ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w / 2}" fill="#FFFFFF" stroke="#0B1E2D" stroke-width="2"/>`
+      : `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w / 2}" fill="${k ? PC_COLORS[m % 12] : FM1_PILL}" stroke="${k ? "#FFFFFF" : "#0E1012"}" stroke-width="${k ? 2.5 : 1}"/>`;
     const sy = y + w * 0.45, sh = label ? h - w * 0.45 - kw * 0.7 : h - w * 0.9;
     if(k){
       t += `<text x="${cx}" y="${y + (label ? h * 0.5 : h * 0.56)}" text-anchor="middle" font-size="${kw * 0.5}" font-weight="800" fill="#FFFFFF">${esc(LETTERS[m % 12])}</text>`;
       if(k !== true) t += `<text x="${cx}" y="${y + h + kw * 0.55}" text-anchor="middle" font-size="${kw * 0.42}" font-weight="700" fill="${PC_COLORS[m % 12]}">${esc(String(k))}</text>`;
-    } else t += `<rect x="${cx - kw * 0.06}" y="${sy}" width="${kw * 0.12}" height="${Math.max(4, sh)}" rx="${kw * 0.06}" fill="${FM1_LED}"/>`;
-    if(label) t += `<text x="${cx}" y="${y + h - kw * 0.22}" text-anchor="middle" font-size="${kw * (label.length > 3 ? 0.24 : 0.3)}" font-weight="600" fill="${k ? "#FFFFFF" : FM1_INK}">${label}</text>`;
+    } else if(!line) t += `<rect x="${cx - kw * 0.06}" y="${sy}" width="${kw * 0.12}" height="${Math.max(4, sh)}" rx="${kw * 0.06}" fill="${FM1_LED}"/>`;
+    if(label) t += `<text x="${cx}" y="${y + h - kw * 0.22}" text-anchor="middle" font-size="${kw * (label.length > 3 ? 0.24 : 0.3)}" font-weight="600" fill="${line ? "#0B1E2D" : k ? "#FFFFFF" : FM1_INK}">${label}</text>`;
     return t;
   };
   FM1_LOW.forEach((m, i) => {
@@ -4608,8 +4619,8 @@ function fm1KeysSvg(marks, o){
   o = o || {};
   const kw = 40, W = kw * 16 + 28, H = Math.round(kw * 3.95) + (Object.values(marks || {}).some(v => v && v !== true) ? 30 : 16);
   let s = svgOpen(W, H, o.label || "The FM-1's buttons");
-  s += `<rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="16" fill="${FM1_PANEL}"/>`;
-  s += fm1Pills(14, 10, kw, marks);
+  s += o.line ? `<rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="16" fill="#FFFFFF" stroke="#0B1E2D" stroke-width="2"/>` : `<rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="16" fill="${FM1_PANEL}"/>`;
+  s += fm1Pills(14, 10, kw, marks, o.line);
   return s + `</svg>`;
 }
 /* boxes and arrows for the wiring pictures */
@@ -5079,7 +5090,29 @@ function bookMission(m){
   }
   return `<section class="bkmission"><h3><i class="bkbox"></i>${esc(m.title)}</h3>${tag}${h}</section>`;
 }
-function bookletHtml(n){
+/* pages for the child's own beats or tunes: blank PO-12 cards to colour in, or
+   blank keys with boxes for the letters. The print-shop version pads with
+   these so the page count makes a multiple of 4 */
+function bookOwnPage(n){
+  const fill = `<p class="bkfill">Its name: <span></span></p>`;
+  if(n <= 2) return `<div class="bkpage bkown" style="--ac:${STAGES[n - 1].color}"><h2>My own beats</h2>
+    <p class="bkintro">Make up a beat. Colour the keys you tap for each drum, then give it a name.</p>
+    ${[1, 2, 3].map(() => `<div class="bkownbeat">${fill}<div class="bkcards">${["kick", "snare", "hat", "clap"].map(id => `<div>${poCardSvg(id, "0".repeat(16), 0, {})}</div>`).join("")}</div></div>`).join("")}</div>`;
+  const keys = n === 3 ? fm1KeysSvg({}, {label:"The FM-1's buttons, to colour in", line:true}) : keysSvg({}, {label:"The MiniLab's keys, to colour in"});
+  return `<div class="bkpage bkown" style="--ac:${STAGES[n - 1].color}"><h2>My own tunes</h2>
+    <p class="bkintro">Make up a tune. Write its letters in the boxes, and colour the ${n === 3 ? "buttons" : "keys"} you play.</p>
+    ${[1, 2].map(() => `<div class="bkownbeat">${fill}<div class="bkletters">${"<i></i>".repeat(8)}</div><div class="bkpic${n === 4 ? " keys" : ""}">${keys}</div></div>`).join("")}</div>`;
+}
+function bookBackCover(n){
+  return `<div class="bkpage bkback" style="--ac:${STAGES[n - 1].color}"><div>
+    <img src="icons/icon-192.png" alt="" width="96" height="96">
+    <p class="bkkicker">Lark · Gear</p><p class="bkbig">Present ${n} of ${STAGES.length}: ${esc(STAGES[n - 1].name.replace(/^The /, "the "))}</p>
+    <p>Made with Lark, Christmas ${new Date(GEAR_DAY).getFullYear()}</p></div></div>`;
+}
+/* o.shop: for a print shop, with room for a binding, o.own pages of the child's
+   own beats or tunes, and a back cover */
+function bookletHtml(n, o){
+  o = o || {};
   const st = STAGES[n - 1], advs = stageAdvs(n), nx = STAGES[n];
   let h = `<div class="bkpage bkcover" style="--ac:${st.color}">
     <p class="bkkicker">Lark · Gear · present ${n} of ${STAGES.length}</p>
@@ -5102,19 +5135,22 @@ function bookletHtml(n){
     : `<div class="bkpic small">${laterSvg(false)}</div><h2>One more surprise, one day</h2><p class="bkbig">It can record all your instruments, one after another, and play them back together.</p>
       <p>Get a sticker for every adventure in this booklet. Then show your grown-up!</p>`;
   h += `</div>`;
+  for(let i = 0; i < (o.own || 0); i++) h += bookOwnPage(n);
   const gs = GROWN.filter(s => s.book.includes(n));
   if(gs.length) h += `<div class="bkpage bkgrownpage"><h2>For grown-ups</h2>${gs.map(s => grownPlate(s, n, true)).join("")}</div>`;
+  if(o.shop) h += bookBackCover(n);
   return h;
 }
 /* the print view: Lark's own page, covered, with only the booklet showing */
 let bookOpen = 0;
-function openBooklet(n){
+function openBooklet(n, o){
+  o = o || {};
   let el = $("#gPrint");
   if(!el){ el = document.createElement("div"); el.id = "gPrint"; document.body.appendChild(el); }
   bookOpen = n;
   el.innerHTML = `<div class="bkbar"><b>Booklet ${n}: ${esc(STAGES[n - 1].name)}</b><span>Colour, both sides if you like. If no print window opens on the iPad, open Lark in Safari or print from a computer.</span>
     <button class="btn gold" type="button" data-bk="print">Print</button><button class="btn" type="button" data-bk="close">Close</button></div>
-    <div class="booklet">${bookletHtml(n)}</div>`;
+    <div class="booklet${o.shop ? " shop" : ""}">${bookletHtml(n, o)}</div>`;
   document.body.classList.add("gprinting");
   el.scrollTop = 0;
 }
@@ -5123,7 +5159,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-bk]"); if(!b) return;
   if(b.dataset.bk === "print"){ try{ window.print(); }catch(err){ toast("Printing isn't available here", 2400); } }
   else if(b.dataset.bk === "close") closeBooklet();
-  else if(b.dataset.bk === "open") openBooklet(+b.dataset.n);
+  else if(b.dataset.bk === "open"){ const shop = !!($("#gBookShop") && $("#gBookShop").checked); openBooklet(+b.dataset.n, shop ? {shop:true, own:1} : {}); }
 });
 /* ---- actions ---- */
 function openMission(advId, mi){

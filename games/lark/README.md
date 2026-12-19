@@ -218,7 +218,10 @@ kid's steps. Decisions and build order: [`notes/lark-gear-plan.md`](../../notes/
   write names in), "Lark can listen on the iPad" or "On the iPad, with Lark"
   where Lark's ears are needed, the next present's hint (never its name), and
   a grown-ups' page with that present's setups (`GROWN[].book`). Colour,
-  US Letter or A4; about 13, 6, 16 and 6 pages.
+  US Letter or A4; about 13, 6, 16 and 5 pages. "For a print shop" adds 7 mm
+  each side for a binding, "My own beats" (blank PO-12 cards) or "My own
+  tunes" (letter boxes and outline keys to colour) pages, and a back cover;
+  the PDFs made for Mario pad those to a multiple of 4 (20, 8, 20, 8 pages).
 
 ## Studio (added 1 Dec 2026)
 
