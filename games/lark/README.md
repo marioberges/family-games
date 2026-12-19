@@ -114,15 +114,25 @@ kid's steps. Decisions and build order: [`notes/lark-gear-plan.md`](../../notes/
   present), or until "Show the Gear tab now" is ticked in Mic check (also on
   the Gear tab's Grown-ups page).
 - **The instruments are prizes** (Mario, 16 Dec 2026). Only the PO-12 comes out
-  on Christmas Day. Three stages: the drum machine (PO-12), the synth (FM-1),
-  the big keys (MiniLab 3). When every adventure of a stage has its sticker
-  (Done counts), the next instrument appears on the map as a wrapped present
-  with a hint ("It plays melodies…"), never its name; a grown-up unwraps it
-  (two taps) once the real one is in the child's hands, and its adventures
-  appear. Stages after the next stay hidden, and the Grown-ups page shows only
-  the setups for instruments already unwrapped. Mic check has the grown-up's
-  controls: what's unwrapped, Unwrap the next instrument now, Wrap the last
-  one up again.
+  on Christmas Day. Four stages: the drum machine (PO-12), the speakers (a pair
+  of PreSonus Eris 3.5, added 19 Dec 2026), the synth (FM-1), the big keys
+  (MiniLab 3). When every adventure of a stage has its sticker (Done counts),
+  the next present appears on the map, wrapped, with a hint ("It makes your
+  drums big and loud…"), never its name; a grown-up unwraps it (two taps) once
+  the real one is in the child's hands, and its adventures appear. Stages after
+  the next stay hidden, and the Grown-ups page shows only the setups for what
+  is already unwrapped. Mic check has the grown-up's controls: what's
+  unwrapped, Unwrap the next present now, Wrap the last one up again. Saved
+  progress from before the speakers (`v:1`) is renumbered on load: its FM-1
+  stage becomes 3 and MiniLab 4, and the speakers count as unwrapped with the
+  FM-1. The blob is `v:2`; an older build that meets it goes read-only.
+- **The speakers** (Big Sound): Meet the speakers (the active one has the
+  switch, the light over the knob, AUX IN and the headphone socket on its
+  front), Plug in the PO-12 (its right-hand jack into AUX IN), Robot struts BIG
+  (pattern 3 again, Lark listens; re-teach the drums if Lark mishears through
+  the speakers), Just right (loud enough to talk over). Once the FM-1 is out,
+  Setup B puts it into the RCA inputs on the back: the Eris mixes its front
+  and back inputs, so both play at once, and the band plays through them.
 - **After the last present: the computer** (Mario, 18 Dec 2026), pointed at but
   not built. Once the MiniLab is unwrapped the map hints at "one more surprise,
   one day" without naming it. When every adventure has its sticker, the map
@@ -131,10 +141,10 @@ kid's steps. Decisions and build order: [`notes/lark-gear-plan.md`](../../notes/
   comes next": GarageBand on the Mac, the MiniLab by USB-C, the PO-12 and FM-1
   recorded one track at a time, Lark's takes as a first track. Those adventures
   become the fourth present when they are written.
-- **Ten adventures, 36 missions**, any one open at any time once unwrapped,
+- **Eleven adventures, 43 missions**, any one open at any time once unwrapped,
   "Carry on" to the next, a sticker per adventure (gold when Lark heard every
   mission it can). The drum machine: Meet the PO-12, Robot Beat, Your beat in
-  Lark, Record your beat. The synth: Meet the FM-1, Space Melody, Two-Person
+  Lark, Record your beat. The speakers: Big Sound. The synth: Meet the FM-1, Space Melody, Two-Person
   Space Band, Your tune in Lark, Record the band. The big keys: Big Keys. In
   detail:
   Meet the PO-12 (wake it, the drums, 80/120/140, Teach Lark your drums),
