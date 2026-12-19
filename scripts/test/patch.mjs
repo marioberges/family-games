@@ -154,7 +154,7 @@ g = boot(FILE, {storage:{[KEY]:JSON.stringify({v:1, lessons:{organ:{i:5, done:tr
 eq(g.ev("state.v"), 2, "v1 data migrates to v2");
 ok(g.ev("state.lessons.organ.done && state.cards.x.gold && state.journal.length === 1"), "...keeping lessons, cards and journal");
 eq(g.ev("state.prefs.read"), true, "reading aloud starts on");
-ok(g.ev("typeof state.own.products === 'object' && typeof state.own.inv === 'object'"), "...and there's room for her own products");
+ok(g.ev("typeof state.own.products === 'object' && typeof state.own.inv === 'object'"), "...and there's room for the player's own products");
 g.close();
 
 /* ---- reading aloud, with a stand-in voice ---- */
@@ -240,7 +240,7 @@ g.ev("advanceWatch()");
 drain(); v2.spoken.at(-1).onend();
 ok(g.ev("WT.waiting") && g.all("#ask .opt").length === 3, "it stops at the question and waits");
 g.click('#ask .opt[data-k="1"]');
-ok(/^Yes\./.test(v2.spoken.at(-1).text), "her answer gets its explanation, read aloud");
+ok(/^Yes\./.test(v2.spoken.at(-1).text), "the answer gets its explanation, read aloud");
 eq(g.ev("state.lessons.organ.a[1]"), 1, "the answer is saved to the lesson");
 v2.spoken.at(-1).onend();
 g.ev("advanceWatch()");
@@ -289,22 +289,22 @@ ok(!!g.$(".skin.focus"), "and lights up where it acts");
 g.ev(`go({s:"ing", pid:"the-ordinary-niacinamide-zinc", name:"Chlorphenesin"})`);
 ok(/Not in Patch's guide yet/.test(g.$("#app").textContent) && g.all('a[href*="pubmed"]').length === 1, "an unknown ingredient says so and points to where to look");
 
-/* ---- investigating one ingredient of her own ---- */
+/* ---- investigating one ingredient of the player's own ---- */
 g.ev(`go({s:"ing", pid:"the-ordinary-niacinamide-zinc", name:"Niacinamide"})`);
 g.click('[data-act="oinv"]');
 eq(g.ev("view.s"), "oinv", "the investigation opens");
 eq(g.$("#o-claim").value, productsData.products[2].claim, "the label's claim is filled in to start");
-ok(g.$("#next").disabled, "it waits for where she heard it");
+ok(g.$("#next").disabled, "it waits for where the player heard it");
 g.click('[data-act="ofield"][data-f="source"]');
 g.click("#next");
 const typeO = (sel, text) => { const el = g.$(sel); el.value = text; el.dispatchEvent(new g.win.Event("input", {bubbles:true})); };
 typeO("#o-pWhat", "less oily skin"); typeO("#o-pLong", "8 weeks");
-ok(/less oily skin, within 8 weeks, compared with not using it\./.test(g.$("#ownPrecise").textContent), "her precise claim is built as she types");
+ok(/less oily skin, within 8 weeks, compared with not using it\./.test(g.$("#ownPrecise").textContent), "the precise claim is built while typing");
 g.click("#next");
 g.ev(`setSlider($(".slider"), 60)`); g.click("#next");
 g.$('.skin [data-node="sebaceous"]').dispatchEvent(new g.win.MouseEvent("click", {bubbles:true}));
 g.click('[data-act="onodes"]');
-ok(/acts on/.test(g.$(".why").textContent), "her picks are compared with the guide");
+ok(/acts on/.test(g.$(".why").textContent), "the player's picks are compared with the guide");
 g.click("#next");
 ok(g.$("#next").disabled, "at least one source is needed");
 typeO("#d-title", "The brand's page");
@@ -325,13 +325,13 @@ typeO("#o-belief", "The review was about barrier and oil, not about breakouts.")
 g.click("#next");
 g.click('[data-act="ofield"][data-f="decision"]'); typeO("#o-verdict", "Niacinamide: maybe less oily, not an acne fix.");
 g.click("#next");
-eq(g.ev("view.s"), "card", "her own card is saved");
+eq(g.ev("view.s"), "card", "the player's own card is saved");
 const own = g.ev(`state.cards["own:the-ordinary-niacinamide-zinc|niacinamide"]`);
-ok(own && own.own && own.gold && own.sources.length === 2, "it's hers, it keeps her sources, and a reasoned move earns gold");
-ok(!!g.$('[data-act="copyreview"]'), "her card can be copied to send for review");
+ok(own && own.own && own.gold && own.sources.length === 2, "it's the player's, it keeps their sources, and a reasoned move earns gold");
+ok(!!g.$('[data-act="copyreview"]'), "the card can be copied to send for review");
 ok(/2\. Nicotinic acid.*Single|Review of many studies.*Independent/.test(g.ev(`reviewText(state.cards["own:the-ordinary-niacinamide-zinc|niacinamide"])`)), "the review text lists each source with its kind and who paid");
 
-/* ---- adding a product she owns ---- */
+/* ---- adding a product the player owns ---- */
 g.ev(`go({s:"addprod"})`);
 ok(g.$("#next").disabled, "a product needs a name and ingredients");
 typeO("#ap-name", "Glow Toner"); typeO("#ap-ings", "Water, Glycolic Acid, Fragrance.");
@@ -359,7 +359,7 @@ const note = g.$("#note"); note.value = "Pores don't open and close."; note.disp
 await checkFieldSizes(g, "patch: the journal", {eq});
 g.click('[data-act="addnote"]');
 eq(g.all(".entry").length, 1, "a note is saved");
-ok(!g.$('[data-act="shareentry"]') && !/parent/i.test(g.$("#app").textContent), "no 'share with a parent' button (she asked for it gone)");
+ok(!g.$('[data-act="shareentry"]') && !/parent/i.test(g.$("#app").textContent), "no 'share with a parent' button (the player asked for it gone)");
 ok(!!g.$('[data-act="copyall"]'), "the whole journal can still be copied");
 g.close();
 

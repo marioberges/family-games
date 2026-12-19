@@ -23,7 +23,9 @@ and Lark's README ("Gear") before changing Lark.
 ```bash
 $EDITOR games/<name>/index.html   # edit the game in place
 ./scripts/publish.sh              # re-render both catalogs + the Sprite mirror
-git commit -am "..."              # history lives in the local repo
+git add -A && ./scripts/privacy-check.sh   # nothing personal (see below)
+git commit -m "..."               # history lives in the local repo
+./scripts/privacy-check.sh @{u}..HEAD      # again, on what is about to go out
 git push                          # Pages rebuilds in ~30 s
 ```
 
@@ -156,7 +158,7 @@ are still only true on the device, against the Pages URL.
 2. Add a card to `templates/catalog.html` — copy Hoist's block, change the
    `{{BASE}}<name>/` hrefs and the blurb. Put it inside `<!--DEV-->` until it is
    ready, and inside `<!--MAIN-->` once it is.
-3. `./scripts/publish.sh && git add -A && git commit && git push`
+3. `./scripts/publish.sh && git add -A && ./scripts/privacy-check.sh && git commit && git push`
 4. Test the install on the actual iPad before telling anyone it works.
 
 Prefer one self-contained `index.html` per game with inline CSS and JS, as Hoist
@@ -173,6 +175,35 @@ path bugs.
   output, so treat anything you place by hand as temporary.
 - **Checkpoint after anything that works**, before anything risky:
   `sprite-env checkpoints create --comment "..."`.
+
+## Nothing personal in the repo
+
+This repository is public and so is every branch, commit message and pull
+request in it. **No personal information goes in, and the check runs before
+every commit and every push** (merging a pull request is a push).
+
+- **What counts:** names of family members (the `marioberges` handle in URLs
+  can't be helped; in notes and comments, credit "a parent" or just the date);
+  a real child's age, birthday, grade or school (say who a game is for as an age
+  band, "ages 7 to 9", "teens", never "the 8-year-old"); where the family lives
+  or goes; emails and phone numbers; photos, voice or mic recordings and drawings
+  of real people saved as files; health details about anyone; home network
+  details (Wi-Fi names, addresses, device names); family plans (gifts, trips);
+  and **a real person's schedule**: practice days and times, school hours, when
+  someone is home. An app that plans someone's week ships with an empty or
+  made-up week, and the real one is entered on the device, where it stays.
+- **The check:** `./scripts/privacy-check.sh` on the staged changes before
+  `git commit`; `./scripts/privacy-check.sh @{u}..HEAD` (or `origin/main..HEAD`)
+  before `git push` or a merge; `./scripts/privacy-check.sh <file>` on a pull
+  request's description before opening it. It lists candidates; read each one.
+  If anything is personal, stop and ask before committing or pushing.
+- **Names and places to watch for** live outside the tree, one regular
+  expression per line, in `~/.config/family-games/private-words` (this file
+  can't list them: it is public). Without that file the check says so.
+- Commit as a noreply address (`git config user.email`), never a personal one.
+- Removing something from history means rewriting it and force-pushing, and a
+  pull request keeps its own read-only copy of its commits. Easier to keep it
+  out in the first place.
 
 ## Credentials
 

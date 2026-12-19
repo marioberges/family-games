@@ -67,7 +67,7 @@
 
 :root{
   --milk:#FFF3F6;      /* ground: pinker since 24 Nov 2026 */
-  --bow:#E98AA2; --bow-hi:#F4B6C6; --bow-lo:#D9718D; --knot:#C9587A;   /* her ribbon color, set from prefs */
+  --bow:#E98AA2; --bow-hi:#F4B6C6; --bow-lo:#D9718D; --knot:#C9587A;   /* the player's ribbon color, set from prefs */
   --blush:#FBE4E9;     /* quiet surfaces */
   --blush-2:#F7D3DC;   /* pressed / selected */
   --ribbon:#E98AA2;    /* the patch's rim, and the bow on gold cards */
@@ -390,7 +390,7 @@ ul.list li{margin-bottom:6px}
       <circle cx="32" cy="32" r="19" fill="#F7D3DC"/>
       <circle cx="32" cy="32" r="5" fill="#9E2B4E"/>
     </symbol>
-    <!-- the bow: two loops, two tails, a knot, in her ribbon color. On gold cards,
+    <!-- the bow: two loops, two tails, a knot, in the player's ribbon color. On gold cards,
          finished lessons, the ribbon picker and the celebration; never the icon. -->
     <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21C6 16 2 12.5 2 8.5 2 5.5 4.4 3 7.3 3c1.9 0 3.6 1 4.7 2.6C13.1 4 14.8 3 16.7 3 19.6 3 22 5.5 22 8.5c0 4-4 7.5-10 12.5z" style="fill:var(--bow)"/></symbol>
     <symbol id="bow" viewBox="0 0 120 80">
@@ -619,7 +619,7 @@ const MOLECULES = [
    says:"Huge: about 300,000 daltons. It can't get through, so it sits on top and holds water there."}
 ];
 
-/* Her ribbon color. Bows follow it; the patch mark doesn't. */
+/* The player's ribbon color. Bows follow it; the patch mark doesn't. */
 const RIBBONS = {
   pink:  {name:"Pink",   bow:"#E98AA2", hi:"#F4B6C6", lo:"#D9718D", knot:"#C9587A"},
   lilac: {name:"Lilac",  bow:"#B79BE3", hi:"#D8C8F4", lo:"#9E82D2", knot:"#8768C2"},
@@ -680,9 +680,9 @@ const KEY = "patch:state:v1";          /* namespaced: the origin is shared by ev
 const CLAIMS_KEY = "patch:claims";     /* last good claims.json, for offline play without the worker */
 const STATE_V = 2;
 /* v -> fn(blob) returning the v+1 shape. v2 (24 Nov 2026) adds prefs (read
-   aloud, ribbon color) and own (her products and ingredient investigations).
+   aloud, ribbon color) and own (the player's products and ingredient investigations).
    Nothing in v1 changes meaning; a v1 build meeting v2 data goes read-only,
-   so it can't save over her products. */
+   so it can't save over the player's products. */
 const MIGRATIONS = {
   1: b => ({...b, v:2, prefs:{read:true}, own:{products:{}, inv:{}}})
 };
@@ -1249,9 +1249,9 @@ function paintDrop(){
 }
 
 /* ---- Watch: a lesson played as a narrated animation ----
-   A small test (Mario, 24 Nov 2026): lessons 1 and 3 only. The voice reads one
+   A small test (24 Nov 2026): lessons 1 and 3 only. The voice reads one
    sentence at a time, the sentence shows as a caption, and the parts of the
-   skin it names light up. It stops at each question and waits for her. */
+   skin it names light up. It stops at each question and waits for the player. */
 let WT = {i:0, sent:0, playing:false};
 let watchTimer = 0;
 const KEYWORDS = [
@@ -1769,12 +1769,12 @@ async function shareText(title, text){
   catch(e){ toast("Sharing isn't available here."); }
 }
 
-/* ============ her own products: a database, one ingredient at a time ============
-   From the player's feedback (24 Nov 2026): look up products she owns, learn
-   what their ingredients do and how to use them well. Mario: a product database,
+/* ============ the player's own products: a database, one ingredient at a time ============
+   From the player's feedback (24 Nov 2026): look up products the player owns, learn
+   what their ingredients do and how to use them well. Decided then: a product database,
    and investigate ingredients one at a time, not a whole product at once.
    products.json (in the repo, like claims.json) holds the products and the
-   ingredient guide; products she adds stay on this iPad. */
+   ingredient guide; products the player adds stay on this iPad. */
 let DB = {ingredients:[], products:[], basics:{}, patchTest:null};
 let dbState = "loading";
 const PRODUCTS_KEY = "patch:products";
@@ -1906,7 +1906,7 @@ function ingScreen(){
   if(m.kind === "guide") applySkin({focus:m.g.nodes});
 }
 
-/* ---- adding a product she owns ---- */
+/* ---- adding a product the player owns ---- */
 function addProductScreen(){
   const d = state.own.draft || {};
   app.className = "wrap";
@@ -1923,7 +1923,7 @@ function addProductScreen(){
 const splitIngs = s => String(s || "").split(/[,\n]/).map(x => x.replace(/\.$/, "").trim()).filter(Boolean);
 const canSaveProduct = () => { const d = state.own.draft || {}; return !!(d.name || "").trim() && splitIngs(d.ingredients).length > 0; };
 
-/* ---- investigating one ingredient of her own product ---- */
+/* ---- investigating one ingredient of the player's own product ---- */
 function OI(pid, name){
   const k = ownKey(pid, name);
   return state.own.inv[k] || (state.own.inv[k] = {i:0, pid, name, started:ymd(), f:{sources:[], draft:{}, unknowns:[]}});
