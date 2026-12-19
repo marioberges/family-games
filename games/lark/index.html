@@ -418,6 +418,69 @@ dl.diag dd{margin:0;font-family:var(--mono);font-size:13px}
 .present svg{width:110px;height:110px;display:block}
 .present .kid{margin-bottom:6px}
 @media (max-width:520px){.present{grid-template-columns:80px 1fr}.present svg{width:80px;height:80px}}
+/* printed booklets (19 Dec 2026): a print view over Lark, one present at a time */
+#gPrint{display:none}
+body.gprinting{overflow:hidden}
+body.gprinting #gPrint{display:block;position:fixed;inset:0;z-index:60;overflow:auto;background:#7D8681;padding:0 0 40px;-webkit-overflow-scrolling:touch}
+.bkbar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px;background:#0B1E2D;color:#FFFFFF}
+.bkbar span{flex:1 1 260px;font-size:13px;opacity:.85}
+.booklet{color:#0B1E2D}
+.bkpage{background:#FFFFFF;width:min(8.5in, calc(100vw - 24px));min-height:11in;margin:16px auto 0;padding:.5in .6in;box-sizing:border-box;box-shadow:0 2px 10px rgba(0,0,0,.25);border-top:14px solid var(--ac, #FFD36E)}
+.bkkicker{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#3B4B47;margin:0}
+.bkcover h1{font-size:46px;line-height:1.05;margin:.15em 0 0}
+.bkgear{font-size:22px;margin:.1em 0 .4em}
+.booklet h2{font-size:24px;margin:.8em 0 .2em}
+.bkpic{margin:12px auto;max-width:640px}
+.bkpic svg{width:100%;height:auto;display:block}
+.bkpic.narrow{max-width:280px}.bkpic.hero{max-width:430px}.bkpic.hero.narrow{max-width:200px}.bkpic.small{max-width:170px}
+.bksteps{font-size:16px;line-height:1.38;padding-left:1.4em;margin:.25em 0 .4em}
+.bksteps li{margin:.2em 0}
+.bkgrown{border:1.5px solid #E0B75A;background:#FFF6DD;border-radius:10px;padding:7px 12px;margin:10px 0 2px;font-size:13px;line-height:1.4}
+.bkgrown b{font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.bkgrown ul{margin:3px 0 0;padding-left:1.1em}
+.bkadv{background:var(--ac);border-radius:14px;padding:12px 16px;margin:0 0 14px}
+.bkadv span{font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.bkadv h2{font-size:32px;margin:.05em 0}
+.bkadv p{margin:0;font-size:16px}
+.bkmission{break-inside:avoid;page-break-inside:avoid;border:1.5px solid #D9E0DD;border-radius:12px;padding:8px 14px;margin:0 0 10px}
+.bkmission .bkpic{max-width:470px;margin:6px auto}
+.bkmission .bkpic.narrow{max-width:250px}
+.bkmission h3{display:flex;align-items:center;gap:10px;font-size:20px;margin:.1em 0 .2em}
+.bkbox{width:22px;height:22px;border:2.5px solid #0B1E2D;border-radius:5px;flex:none}
+.bktag{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;margin:0 0 4px}
+.bktag.ear{background:#FFE7A8}.bktag.ipad{background:#CFE6F7}
+.bkcards{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}
+.bkcards>div{flex:0 1 128px;max-width:132px}
+.bkcards svg{width:100%;height:auto;display:block}
+.bkcards p{font-size:13px;margin:4px 0 0}
+.bksay{font-size:17px;margin:.4em 0}
+.bktable{border-collapse:collapse;font-size:16px;margin:8px 0}
+.bktable th,.bktable td{border:1px solid #D9E0DD;padding:5px 10px;text-align:left}
+.bktable th{font-size:13px}
+.bktable td b{display:inline-block;min-width:26px;text-align:center;border-radius:6px;padding:1px 4px}
+.bkchips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.bkchips span{border:1.5px solid #0B1E2D;border-radius:999px;padding:4px 12px;font-size:15px}
+.bkfill{font-size:17px;display:flex;gap:8px;align-items:flex-end;margin:14px 0}
+.bkfill span{flex:1;border-bottom:1.5px solid #0B1E2D;min-height:1.4em}
+.bkstickers{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;margin-top:8px}
+.bkstickers div{text-align:center;font-size:14px}
+.bkstickers i{display:block;width:84px;height:84px;margin:0 auto 6px;border:4px dashed;border-radius:50%}
+.bkend{text-align:center}
+.bkend h2{font-size:32px}
+.bkbig{font-size:22px;line-height:1.35}
+.bkgrownpage .plate{break-inside:avoid;page-break-inside:avoid;margin-bottom:12px;background:#FFFFFF;border:1.5px solid #D9E0DD;border-radius:12px;box-shadow:none;min-height:0}
+.bkgrownpage .plate .body{background:#FFFFFF;min-height:0}
+.bkgrownpage .gpic svg{max-height:200px}
+@media print{
+  @page{margin:12mm}
+  html, body.gprinting{overflow:visible;background:#FFFFFF !important}
+  body.gprinting > *:not(#gPrint){display:none !important}
+  body.gprinting #gPrint{position:static;overflow:visible;background:none;padding:0}
+  .bkbar{display:none}
+  .bkpage{width:auto;min-height:0;margin:0;padding:10px 0 0;box-shadow:none;break-after:page;page-break-after:always}
+  .bkpage:last-child{break-after:auto;page-break-after:auto}
+  #gPrint, #gPrint *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 <script>
 /* ---- zoom lock: this block is identical in every game ----
@@ -625,6 +688,8 @@ dl.diag dd{margin:0;font-family:var(--mono);font-size:13px}
     <p class="foot">Gear coaches the real PO-12, FM-1 and MiniLab. It shows itself on 25 December by this iPad's clock; tick this to see it sooner.</p>
     <p class="foot" id="gStageMic"></p>
     <div class="row"><button class="btn small" type="button" id="gUnwrapMic">Unwrap the next present now</button><button class="btn small" type="button" id="gWrapMic">Wrap the last one up again</button></div>
+    <p class="foot">Printed booklets: one per present, to put in with it, so the child can follow the steps on paper. Colour, US Letter or A4.</p>
+    <div class="row"><button class="btn small" type="button" data-bk="open" data-n="1">Booklet 1 · PO-12</button><button class="btn small" type="button" data-bk="open" data-n="2">Booklet 2 · speakers</button><button class="btn small" type="button" data-bk="open" data-n="3">Booklet 3 · FM-1</button><button class="btn small" type="button" data-bk="open" data-n="4">Booklet 4 · MiniLab 3</button></div>
   </div>
 </section>
 
@@ -4858,25 +4923,24 @@ function shipBody(m){
     `<div class="prow"><input class="pname" id="gShip" type="text" maxlength="24" placeholder="The spaceship's name" value="${esc(gear.ship)}" aria-label="The spaceship's name"></div>` + doneRow(m);
 }
 
-function grownHtml(){
-  /* only what the instruments unwrapped so far need: nothing here names the next present
-     (the computer shows up only once the map has shown it to the child) */
-  const on = gearVisible(), st = gear.stage;
-  return `<div class="row lnback"><button class="btn small" type="button" data-g="map">◀ All adventures</button><span class="small">For grown-ups</span></div>
-  <section class="plate"><div class="plate-head"><span>Christmas morning</span></div><div class="body">
-    <ul class="gsteps plain">
+/* the Grown-ups page, one section at a time. `from` is the stage a section
+   first appears at; `book` lists the printed booklets that carry it
+   (bookletHtml); body(st, paper) draws it, with paper true when printing. Only
+   what is unwrapped so far shows: nothing here names the next present (the
+   computer shows up only once the map has shown it to the child) */
+const GROWN = [
+  {id:"xmas", from:1, book:[1], title:"Christmas morning", body:(st, paper) => `<ul class="gsteps plain">
       <li>The night before: two AAA batteries in the PO-12; open Lark once while online so the newest version is saved.</li>
       <li>Turn every volume down first. Start with Setup A, no wires, and the first adventure, Meet the PO-12.</li>
       <li>Too quiet in your room? The PO-12's own speaker is small. If the next present is already in the house, bring it out straight away: Mic check, Unwrap the next present now.</li>
       <li>Teach Lark the drums early (Meet the PO-12, mission 4). Lark learns what this PO-12 sounds like in this room.</li>
       <li>When Lark can't hear, press Done. Nothing is lost, and nothing waits on Lark.</li>
       <li>More can come later as prizes: when the map shows a present that's ready, unwrap it with the child (the controls for testing are in Mic check).</li>
-    </ul>
-    <label class="check"><input type="checkbox" id="gShow" ${gear.show ? "checked" : ""}> Show the Gear tab now (it shows itself on 25 December${on && !gear.show ? ", and it's here" : ""})</label>
-  </div></section>
-  <section class="plate"><div class="plate-head"><span>Setup A · no wires</span><span class="small">start here</span></div><div class="body">
-    <div class="gpic">${PIC.setupA(st)}</div><p>Each instrument plays through its own speaker. No cables, no sync. Count aloud together: exact timing isn't needed.</p></div></section>
-  ${st >= 2 ? `<section class="plate"><div class="plate-head"><span>Setup B · the speakers</span></div><div class="body">
+    </ul>` + (paper ? "" : `
+    <label class="check"><input type="checkbox" id="gShow" ${gear.show ? "checked" : ""}> Show the Gear tab now (it shows itself on 25 December${gearVisible() && !gear.show ? ", and it's here" : ""})</label>`)},
+  {id:"setupA", from:1, book:[1, 3], title:"Setup A · no wires", small:"start here", body:st => `
+    <div class="gpic">${PIC.setupA(st)}</div><p>Each instrument plays through its own speaker. No cables, no sync. Count aloud together: exact timing isn't needed.</p>`},
+  {id:"setupB", from:2, book:[2, 3], title:"Setup B · the speakers", body:st => `
     <div class="gpic">${PIC.setupB(st)}</div>
     <ul class="gsteps plain">
       <li>The speaker with the knob is the active one: power cable, on/off switch and volume knob (the light above it shows it's on). The speaker wire from the box joins it to the other one, red to red and black to black.</li>
@@ -4884,41 +4948,182 @@ function grownHtml(){
       <li>The PO-12's output (the right-hand jack, seen from the front) into AUX IN on the front, with a 3.5 mm stereo cable.</li>
       ${st >= 3 ? `<li>The FM-1 into the RCA inputs on the back, with a 3.5 mm to two-RCA cable (PreSonus puts one in the box). The front and back inputs are mixed, so both play at once: no Y-splitter.</li>` : ""}
       <li>Headphones in the front socket silence the speakers; the same knob sets their volume.</li>
-    </ul></div></section>` : ""}
-  ${st >= 4 ? `<section class="plate"><div class="plate-head"><span>Setup C · Big Keys: MiniLab 3 to FM-1</span></div><div class="body">
+    </ul>`},
+  {id:"setupC", from:4, book:[4], title:"Setup C · Big Keys: MiniLab 3 to FM-1", body:() => `
     <div class="gpic">${PIC.cable()}</div>
     <ul class="gsteps plain">
       <li>The MiniLab needs power over USB-C (a USB charger or the Mac). It has no speaker: the FM-1 makes the sound.</li>
       <li>The FM-1's 3.5 mm MIDI input takes a <b>TRS Type A</b> adapter. A Type B adapter (Arturia's own TRS gear uses B) gives silence, not an error.</li>
       <li>The adapter goes into the FM-1's MIDI IN, never its audio or headphone socket.</li>
       <li>Still silent? Check the MiniLab's MIDI channel (its SHIFT button selects channels) and the FM-1's MIDI settings; start both on channel 1.</li>
-    </ul></div></section>` : ""}
-  ${st >= 3 ? `<section class="plate"><div class="plate-head"><span>Setup D · FM-1 through the PO-12</span><span class="small">optional</span></div><div class="body">
+    </ul>`},
+  {id:"setupD", from:3, book:[3], title:"Setup D · FM-1 through the PO-12", small:"optional", body:() => `
     <div class="gpic">${PIC.setupD()}</div>
-    <p>The FM-1's audio into the PO-12's line in, and the PO-12's line out to speakers or headphones. This mixes the sound; it does not keep them in time. Leave the PO-12 on sync mode SY0 (where it starts): other SY modes put clicks on one channel. FM-1 volume very low at first.</p></div></section>` : ""}
-  <section class="plate"><div class="plate-head"><span>Helping Lark hear</span></div><div class="body">
-    <ul class="gsteps plain">
+    <p>The FM-1's audio into the PO-12's line in, and the PO-12's line out to speakers or headphones. This mixes the sound; it does not keep them in time. Leave the PO-12 on sync mode SY0 (where it starts): other SY modes put clicks on one channel. FM-1 volume very low at first.</p>`},
+  {id:"hear", from:1, book:[1, 2], title:"Helping Lark hear", body:st => `<ul class="gsteps plain">
       <li>Put the instrument 30 to 60 cm from the iPad, in a quiet room. Lark makes no sound while it listens.</li>
       ${st >= 2 ? `<li>Through the speakers: the iPad a metre or more away, the knob below halfway. If Lark names drums wrong, teach it the drums again with the speakers on.</li>` : ""}
       <li>PO-12 beats: Lark finds the tempo itself, anywhere from 72 to 150 beats a minute (the PO-12's 80, 120 and 140 are all inside), but 120 (Disco) is what the robot beats are written for. It has to hear the beat go round twice.</li>
       <li>After Lark listens, "Grown-up: send this take" shares the raw recording as a sound file. Send a few to the Lark chat after Christmas morning, and Lark's ear can be tuned to your real instruments.</li>
       <li>Done is always there. A mission done by hand counts; one Lark heard can also be gold.</li>
-    </ul></div></section>
-  ${laterShown() ? `<section class="plate"><div class="plate-head"><span>What comes next · the computer</span><span class="small">not built yet</span></div><div class="body">
+    </ul>`},
+  {id:"next", from:0, book:[], title:"What comes next · the computer", small:"not built yet", body:() => `
     <p>Every adventure is done, and the map now points to the computer. Lark's computer adventures aren't written yet. This is the idea:</p>
     <ul class="gsteps plain">
       <li><b>GarageBand</b> on the MacBook: free from Apple (the App Store asks for a recent macOS, 15.6 or later as of December 2026).</li>
       <li><b>The MiniLab 3</b> plugs into the Mac by USB-C and plays GarageBand's instruments. Its pads could play GarageBand's drums; check what they send before writing steps for them.</li>
       <li><b>The PO-12 and FM-1</b> recorded into GarageBand one track at a time, through an audio interface (the Fast Track Pro, if the Mac still recognises it). Some FM-1 firmware also sends its sound over USB-C.</li>
       <li><b>Lark's own songs</b>: takes sent with "Grown-up: send this take" can be dropped into GarageBand as a first track.</li>
-      <li>When the Mac is ready, ask for the computer adventures. They become the fourth present.</li>
-    </ul></div></section>` : ""}
-  ${st >= 3 ? `<section class="plate"><div class="plate-head"><span>FM-1 firmware</span></div><div class="body">
-    <p>Lark never asks for an FM-1 menu, because menus change with the firmware. Please don't change firmware during lessons. To keep a note of the version:</p>
-    <div class="prow"><input class="pname" id="gFw" type="text" maxlength="40" placeholder="Firmware version, if the screen shows one" value="${esc(gear.fw)}" aria-label="FM-1 firmware version"></div>
-    </div></section>` : ""}`;
+      <li>When the Mac is ready, ask for the computer adventures. They become the next present.</li>
+    </ul>`},
+  {id:"fw", from:3, book:[3], title:"FM-1 firmware", body:(st, paper) => `
+    <p>Lark never asks for an FM-1 menu, because menus change with the firmware. Please don't change firmware during lessons. To keep a note of the version:</p>` + (paper
+    ? `<p class="bkfill">Firmware version: <span></span></p>`
+    : `<div class="prow"><input class="pname" id="gFw" type="text" maxlength="40" placeholder="Firmware version, if the screen shows one" value="${esc(gear.fw)}" aria-label="FM-1 firmware version"></div>`)},
+];
+const grownPlate = (s, st, paper) => `<section class="plate"><div class="plate-head"><span>${s.title}</span>${s.small ? `<span class="small">${s.small}</span>` : ""}</div><div class="body">${s.body(st, paper)}</div></section>`;
+function grownHtml(){
+  const st = gear.stage;
+  return `<div class="row lnback"><button class="btn small" type="button" data-g="map">◀ All adventures</button><span class="small">For grown-ups</span></div>` +
+    GROWN.filter(s => s.id === "next" ? laterShown() : s.from <= st).map(s => grownPlate(s, st, false)).join("");
 }
-
+/* ---- printed booklets (Mario, 19 Dec 2026): one per present, to go in with it,
+   so the child can follow the steps on paper without the iPad. Built from the
+   same missions, drawings and Grown-ups sections as the screen, so they never
+   drift. What needs Lark's ears is marked; everything else works on paper.
+   Mic check → Print a booklet; the page is a print view over Lark. */
+const BOOK_PIC = {1: () => po12Svg(null), 2: () => erisSvg(), 3: () => fm1Svg(), 4: () => PIC.cable()};
+const bkTag = (kind) => kind === "ipad"
+  ? `<span class="bktag ipad">On the iPad, with Lark</span>`
+  : `<span class="bktag ear">Lark can listen on the iPad</span>`;
+const bkList = items => `<ol class="bksteps">${items.map(t => `<li>${esc(t)}</li>`).join("")}</ol>`;
+const bkGrown = items => items && items.length ? `<div class="bkgrown"><b>Grown-up</b><ul>${items.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>` : "";
+/* one mission on paper: its steps, its picture, and whether it needs Lark */
+function bookMission(m){
+  let tag = "", h = "";
+  switch(m.kind){
+    case "steps": {
+      if(m.pic === "studio" || m.pic === "shelf") tag = bkTag("ipad");
+      h += bkList(m.kid);
+      if(m.pic === "po12") h += `<div class="bkpic narrow">${po12Svg(null)}</div>`;
+      else if(m.pic === "eris") h += `<div class="bkpic">${erisSvg()}</div>`;
+      else if(m.pic === "erisplug") h += `<div class="bkpic">${PIC.setupB(2)}</div>`;
+      else if(m.pic === "fm1") h += `<div class="bkpic">${fm1Svg()}</div>`;
+      else if(m.pic === "ceg") h += `<div class="bkpic">${fm1KeysSvg({60:true, 64:true, 67:true}, {label:"The FM-1's buttons, with C, E and G marked"})}</div>`;
+      else if(m.pic === "cable") h += `<div class="bkpic">${PIC.cable()}</div>`;
+      else if(m.pic === "sounds") h += `<table class="bktable"><tr><th>Hold SOUND and press</th><th>Drum</th><th>It goes</th></tr>${["kick", "snare", "hat", "open", "clap", "tom"].map(id =>
+        `<tr><td><b style="background:${PO[id].color}">${PO[id].n}</b></td><td>${esc(PO[id].name)}</td><td>${esc(PO[id].say)}</td></tr>`).join("")}</table>`;
+      else if(m.pic === "tempo") h += `<div class="bkchips"><span>80 · Hip hop · slow</span><span>120 · Disco</span><span>140 · Techno · fast</span></div>`;
+      h += bkGrown(m.grown);
+      break;
+    }
+    case "beat": {
+      const b = gbeatById(m.beat), ids = PO_ORDER.filter(id => b.drums[id]);
+      tag = bkTag("ear");
+      h += bkList(m.again ? [`The PO-12 is plugged into the speakers. Hold PATTERN and press ${b.slot}: ${b.name} is still there.`, "Press PLAY. Is it BIG?", "Empty? Make it again from the cards below."]
+        : [`Hold PATTERN and press ${b.slot}. Your robot lives there.`, ...ids.map(id => `Hold SOUND and press ${PO[id].n} (${PO[id].name}). Press WRITE, tap the lit keys, press WRITE again.`), "Press PLAY. " + b.ask]);
+      h += `<div class="bkcards">${ids.map(id => `<div>${poCardSvg(id, b.drums[id], b.slot, {})}</div>`).join("")}</div>`;
+      h += `<p class="bksay">Say it: <b>${esc(b.say)}</b></p>`;
+      h += bkGrown(m.again ? ["Keep the iPad a metre or more from the speakers, and the knob below halfway, when Lark listens."]
+        : [`Pattern ${b.slot} might not be empty. To clear it, pick it and press FUNCT + PATTERN: it can't be undone. Tempo 120 (press BPM until it shows 120).`]);
+      break;
+    }
+    case "teach":
+      tag = bkTag("ipad");
+      h += bkList(["Lark learns what your drums sound like, one at a time.", "For each drum: make the pattern on its card, press PLAY, then on the iPad tap Lark, listen.", "Hold the PO-12 near the iPad, and keep the room quiet."]);
+      h += `<div class="bkcards">${TEACH.map(t => `<div>${poCardSvg(t.id, "1000100010001000", t.slot, {})}<p>${esc(PO[t.id].name)}: pattern ${t.slot}, SOUND + ${PO[t.id].n}</p></div>`).join("")}</div>`;
+      h += bkGrown(["Patterns 13 to 16 are used for teaching. If they hold anything to keep, copy it to another pattern first (WRITE + PATTERN + a key)."]);
+      break;
+    case "tune": {
+      const t = tuneById(m.tune), ms = t.notes.map(n => n[0]), marks = {};
+      ms.forEach(x => { marks[x] = true; });
+      tag = bkTag("ear");
+      h += bkList([`Play it on ${m.via === "big" ? "the MiniLab (the FM-1 makes the sound)" : "the FM-1"}.`, "Start on the first note, then follow the letters.", "Play it again until it sounds right."]);
+      h += `<div class="bkpic">${tuneSvg(ms, "letters", {label:t.name})}</div>`;
+      h += `<div class="bkpic">${m.via === "big" ? keysSvg(marks, {label:`The MiniLab's keys for ${t.name}`}) : fm1KeysSvg(marks, {label:`The FM-1's buttons for ${t.name}`})}</div>`;
+      break;
+    }
+    case "check":
+      tag = bkTag("ipad");
+      h += bkList(["Some FM-1 sounds are easy for Lark to hear. Some are too buzzy or too bell-like.", "Pick a sound, play a C and hold it for two seconds.", "Lark says how clearly it heard. If it can't, try another sound."]);
+      break;
+    case "pad":
+      tag = bkTag("ipad");
+      h += bkList(["Lark can keep one FM-1 note as a pad, to play on Lark's keyboard.", "On the iPad, tap Record the FM-1, then play one long C.", "In the Studio, tap the pad, or pick it as the keyboard's sound."]);
+      break;
+    case "ship":
+      h += bkList(["Make up your own four-note tune on the FM-1.", "Play it three times so you remember it.", "What is your spaceship called?"]);
+      h += `<p class="bkfill">Our spaceship is called: <span></span></p><p class="bkfill">Its four notes: <span></span></p>`;
+      break;
+    case "band":
+      tag = bkTag("ear");
+      h += bkList(m.swap ? ["Swap! The drummer plays the melody now, and the melody player plays the drums.", "Same song plan.", "Which job do you like best?"]
+        : ["Decide who plays the drums and who plays the melody.", "The drums start first. Change what you play when each part ends.", "Lark can count the bars on the iPad. Or your grown-up counts out loud: 1, 2, 3, 4 is one bar."]);
+      h += `<table class="bktable"><tr><th>Part</th><th>Bars</th><th>What to play</th></tr>${BAND.map(s => `<tr><td><b>${esc(s.name)}</b></td><td>${s.bars}</td><td>${esc(s.what)}</td></tr>`).join("")}</table>`;
+      break;
+    case "record":
+      tag = bkTag("ipad");
+      h += bkList(m.what === "band" ? ["Get the band ready: PO-12 beat, FM-1 sound.", "On the iPad, tap Record, then play your song together.", "Tap Stop at the end. Give it a name and a cover."]
+        : ["Get your beat ready on the PO-12.", "On the iPad, tap Record, then press PLAY.", "Tap Stop at the end. Give it a name and a cover."]);
+      h += `<p class="bkfill">Its name: <span></span></p>`;
+      break;
+    case "bringbeat":
+      tag = bkTag("ipad");
+      h += bkList(["Pick any beat on your PO-12: one of the robots, or your own.", "Press PLAY. On the iPad, tap Lark, listen, and let it go round.", "Lark writes it down in the Studio."]);
+      break;
+    case "bringtune":
+      tag = bkTag("ipad");
+      h += bkList(["Make up a tune on the FM-1, or play one you know.", "On the iPad, tap Lark, listen, then play it. Stop when it's finished.", "Lark writes it down on top of your beat."]);
+      break;
+  }
+  return `<section class="bkmission"><h3><i class="bkbox"></i>${esc(m.title)}</h3>${tag}${h}</section>`;
+}
+function bookletHtml(n){
+  const st = STAGES[n - 1], advs = stageAdvs(n), nx = STAGES[n];
+  let h = `<div class="bkpage bkcover" style="--ac:${st.color}">
+    <p class="bkkicker">Lark · Gear · present ${n} of ${STAGES.length}</p>
+    <h1>${esc(st.name)}</h1><p class="bkgear">${esc(st.gear === "speakers" ? "Your speakers" : "Your " + st.gear)}</p>
+    <div class="bkpic hero${n === 1 ? " narrow" : ""}">${BOOK_PIC[n]()}</div>
+    <p class="bkfill">This booklet belongs to: <span></span></p>
+    <h2>How it works</h2>
+    ${bkList(["Do the adventures in order, one at a time.", "Tick the box when you finish a mission.", "Finished a whole adventure? Put a sticker in its circle!",
+      "Some missions say Lark can listen. Do them with the iPad if you like, or just tick the box."])}
+    <h2>Sticker chart</h2>
+    <div class="bkstickers">${advs.map((a, i) => `<div><i style="border-color:${a.color}"></i><span>${i + 1}. ${esc(a.name)}</span></div>`).join("")}</div>
+  </div>`;
+  advs.forEach((a, i) => {
+    h += `<div class="bkpage" style="--ac:${a.color}"><div class="bkadv"><span>Adventure ${i + 1}</span><h2>${esc(a.name)}</h2><p>${esc(a.line)}</p></div>
+      ${MISSIONS[a.id].map(bookMission).join("")}</div>`;
+  });
+  h += `<div class="bkpage bkend" style="--ac:${st.color}">`;
+  h += nx ? `<div class="bkpic small">${presentSvg(false)}</div><h2>A surprise is waiting</h2><p class="bkbig">${esc(nx.hint || "")}</p>
+      <p>Get a sticker for every adventure in this booklet. Then show your grown-up!</p>`
+    : `<div class="bkpic small">${laterSvg(false)}</div><h2>One more surprise, one day</h2><p class="bkbig">It can record all your instruments, one after another, and play them back together.</p>
+      <p>Get a sticker for every adventure in this booklet. Then show your grown-up!</p>`;
+  h += `</div>`;
+  const gs = GROWN.filter(s => s.book.includes(n));
+  if(gs.length) h += `<div class="bkpage bkgrownpage"><h2>For grown-ups</h2>${gs.map(s => grownPlate(s, n, true)).join("")}</div>`;
+  return h;
+}
+/* the print view: Lark's own page, covered, with only the booklet showing */
+let bookOpen = 0;
+function openBooklet(n){
+  let el = $("#gPrint");
+  if(!el){ el = document.createElement("div"); el.id = "gPrint"; document.body.appendChild(el); }
+  bookOpen = n;
+  el.innerHTML = `<div class="bkbar"><b>Booklet ${n}: ${esc(STAGES[n - 1].name)}</b><span>Colour, both sides if you like. If no print window opens on the iPad, open Lark in Safari or print from a computer.</span>
+    <button class="btn gold" type="button" data-bk="print">Print</button><button class="btn" type="button" data-bk="close">Close</button></div>
+    <div class="booklet">${bookletHtml(n)}</div>`;
+  document.body.classList.add("gprinting");
+  el.scrollTop = 0;
+}
+function closeBooklet(){ bookOpen = 0; document.body.classList.remove("gprinting"); const el = $("#gPrint"); if(el) el.innerHTML = ""; }
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-bk]"); if(!b) return;
+  if(b.dataset.bk === "print"){ try{ window.print(); }catch(err){ toast("Printing isn't available here", 2400); } }
+  else if(b.dataset.bk === "close") closeBooklet();
+  else if(b.dataset.bk === "open") openBooklet(+b.dataset.n);
+});
 /* ---- actions ---- */
 function openMission(advId, mi){
   gearHalt();

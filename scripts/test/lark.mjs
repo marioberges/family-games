@@ -1099,6 +1099,39 @@ ok(/Both into the speakers \(Setup B\)/.test(await g.ev(`document.querySelector(
 eq(quiet(g.errors), [], "no errors with the speakers");
 g.close();
 
+/* ---- printed booklets: one per present, from the same missions (Mario, 19 Dec 2026) ---- */
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:2, show:true, stage:1})}});
+const books = await g.ev(`STAGES.map(s => { const d = document.createElement("div"); d.innerHTML = bookletHtml(s.n); return {
+  n:s.n, text:d.textContent, missions:d.querySelectorAll(".bkmission").length, titles:[...d.querySelectorAll(".bkmission h3")].map(e => e.textContent),
+  stickers:d.querySelectorAll(".bkstickers i").length, controls:d.querySelectorAll("button, input, select, textarea").length,
+  grown:[...d.querySelectorAll(".bkgrownpage .plate-head span:first-child")].map(e => e.textContent), end:d.querySelector(".bkend").textContent,
+  want:stageAdvs(s.n).flatMap(a => MISSIONS[a.id].map(m => m.title)), advs:stageAdvs(s.n).length, others:ADV.filter(a => a.stage !== s.n).map(a => a.name) }; })`);
+for(const b of books){
+  eq([b.missions, b.titles, b.stickers, b.controls], [b.want.length, b.want, b.advs, 0], `booklet ${b.n}: every mission of its present, in order, a sticker circle per adventure, nothing to tap`);
+  eq(b.others.filter(name => b.text.includes(name)), [], `booklet ${b.n}: no other present's adventures`);
+}
+const never = {1:["FM-1", "MiniLab", "Eris", "speakers", "AUX IN", "GarageBand", "computer"], 2:["FM-1", "MiniLab", "GarageBand", "computer"], 3:["MiniLab", "GarageBand", "computer"], 4:["GarageBand", "computer"]};
+for(const b of books) eq(never[b.n].filter(w => b.text.includes(w)), [], `booklet ${b.n} names no present still to come`);
+eq(books.map(b => [/A surprise is waiting/.test(b.end), /One more surprise, one day/.test(b.end)]), [[true, false], [true, false], [true, false], [false, true]], "each booklet ends on the next present's hint; the last on the one-day surprise");
+ok(/drums big and loud/.test(books[0].end) && /plays melodies/.test(books[1].end) && /no voice of its own/.test(books[2].end), "the hints are the map's own");
+eq(books.map(b => b.grown), [["Christmas morning", "Setup A · no wires", "Helping Lark hear"], ["Setup B · the speakers", "Helping Lark hear"],
+  ["Setup A · no wires", "Setup B · the speakers", "Setup D · FM-1 through the PO-12", "FM-1 firmware"], ["Setup C · Big Keys: MiniLab 3 to FM-1"]],
+   "each booklet's grown-up page carries the setups its present brings");
+ok(/FM-1 into the RCA inputs/.test(books[2].text) && !/FM-1 into the RCA inputs/.test(books[1].text), "booklet 3's speaker setup adds the FM-1; booklet 2's doesn't");
+ok(/On the iPad, with Lark/.test(books[0].text) && /Lark can listen on the iPad/.test(books[0].text) && /Its name:/.test(books[0].text) && /Our spaceship is called:/.test(books[2].text),
+   "what needs Lark is marked, and names are written in by hand");
+await g.ev(`window.print = () => { window.__printed = (window.__printed || 0) + 1; }`);
+await g.ev(`(studio.tab = "mic", renderTabs())`);
+await g.click('[data-bk="open"][data-n="2"]');
+eq(await g.ev(`[document.body.classList.contains("gprinting"), bookOpen, /Booklet 2: The speakers/.test(document.querySelector("#gPrint .bkbar").textContent), document.querySelectorAll("#gPrint .bkpage").length]`),
+   [true, 2, true, 4], "Mic check opens booklet 2 over Lark: cover, Big Sound, the surprise, the grown-ups' page");
+await g.click('#gPrint [data-bk="print"]');
+eq(await g.ev(`window.__printed`), 1, "Print opens the print window");
+await g.click('#gPrint [data-bk="close"]');
+eq(await g.ev(`[document.body.classList.contains("gprinting"), bookOpen, document.querySelector("#gPrint").innerHTML]`), [false, 0, ""], "Close puts Lark back");
+eq(quiet(g.errors), [], "no errors making the booklets");
+g.close();
+
 /* ---- saved data ---- */
 g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true, m:{"rb-walk":{done:true, heard:"yes", tries:-4}, nope:{done:true}},
   kit:{kick:[1,2,3,4,5,6,7,8], snare:[1,2], hat:"x"}, ship:"S".repeat(99), songs:[{id:"a", name:"Moon", cover:44}, {name:"no id"}], future:{keep:1}})}});

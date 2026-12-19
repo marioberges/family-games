@@ -33,6 +33,11 @@ present now" brings the speakers out at once. Order: PO-12, speakers, FM-1, Mini
 computer. Saved progress is renumbered (`v:2`). Branch `lark-gear-speakers`, on top of
 `lark-gear-fm1-computer`.
 
+**19 Dec 2026, Mario:** a printed booklet with each present, so the child isn't tied to the iPad.
+Built in Lark from the same missions and drawings (Mic check → Booklet 1-4, a print view over
+Lark); the Grown-ups page became a list of sections (`GROWN`) that both the page and the booklets
+use. Branch `lark-gear-booklets`, on top of `lark-gear-speakers`.
+
 It grows out of "The Little Groove Lab", a static guide Mario made with another agent
 (handoff of 29 Nov 2026). That guide has the curriculum and the safety rules, but nothing in it plays
 or checks: its 16-step grid is a picture.
