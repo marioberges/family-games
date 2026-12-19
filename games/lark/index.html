@@ -445,6 +445,7 @@ body.gprinting #gPrint{display:block;position:fixed;inset:0;z-index:60;overflow:
 .bkmission{break-inside:avoid;page-break-inside:avoid;border:1.5px solid #D9E0DD;border-radius:12px;padding:8px 14px;margin:0 0 10px}
 .bkmission .bkpic{max-width:470px;margin:6px auto}
 .bkmission .bkpic.narrow{max-width:250px}
+.bkmission .bkpic.keys{max-width:330px}
 .bkmission h3{display:flex;align-items:center;gap:10px;font-size:20px;margin:.1em 0 .2em}
 .bkbox{width:22px;height:22px;border:2.5px solid #0B1E2D;border-radius:5px;flex:none}
 .bktag{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;margin:0 0 4px}
@@ -5040,7 +5041,7 @@ function bookMission(m){
       tag = bkTag("ear");
       h += bkList([`Play it on ${m.via === "big" ? "the MiniLab (the FM-1 makes the sound)" : "the FM-1"}.`, "Start on the first note, then follow the letters.", "Play it again until it sounds right."]);
       h += `<div class="bkpic">${tuneSvg(ms, "letters", {label:t.name})}</div>`;
-      h += `<div class="bkpic">${m.via === "big" ? keysSvg(marks, {label:`The MiniLab's keys for ${t.name}`}) : fm1KeysSvg(marks, {label:`The FM-1's buttons for ${t.name}`})}</div>`;
+      h += m.via === "big" ? `<div class="bkpic keys">${keysSvg(marks, {label:`The MiniLab's keys for ${t.name}`})}</div>` : `<div class="bkpic">${fm1KeysSvg(marks, {label:`The FM-1's buttons for ${t.name}`})}</div>`;
       break;
     }
     case "check":
