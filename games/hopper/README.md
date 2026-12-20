@@ -14,7 +14,7 @@ icons/                   192, 512, maskable, apple-touch, 28 launch screens
 A machine with a secret rule. Feed it a number, turn the crank, and see what
 comes out. Every try is printed on a paper tape, and when you think you know
 the rule, you show the machine how it works. It is the out-loud game "I say 3,
-you say 7" turned into something an eight-year-old can play alone, without ever
+you say 7" turned into something a child of 7 to 9 can play alone, without ever
 meeting the word *function*.
 
 What it teaches without saying so: one example is never enough, zero is a good

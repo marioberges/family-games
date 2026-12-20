@@ -12,12 +12,12 @@ icons/                   192, 512, maskable, apple-touch, 28 launch screens
 
 ## What it is for
 
-Patch is for a teenager, first a 13-year-old. Skincare is the hook, not the
+Patch is for teenagers. Skincare is the hook, not the
 subject: the game teaches a way of thinking that carries over to any claim.
 Build a model, make a prediction, look at the evidence, change your mind (or
 say why not), and decide.
 
-It opens with a real claim of the kind a 13-year-old has already met, and pulls
+It opens with a real claim of the kind a teenager has already met, and pulls
 lessons in when an investigation needs them. Design doc: "Skin science game —
 design doc" (Claude doc).
 
@@ -52,17 +52,17 @@ better English voice, and Patch prefers Samantha, Ava and the "Enhanced" ones.
 
 - **Watch** plays a lesson as a narrated animation: one sentence at a time as a
   caption, the parts of the skin it names lit up, and a pause at each question.
-  Lessons 1 and 3 only, as a test of whether she uses it.
+  Lessons 1 and 3 only, as a test of whether it gets used.
 - **Bows** appear on gold cards, on finished lessons, in the ribbon picker and in
   the shower of bows and hearts when a card or lesson is earned. Never on the
-  icon, the name or the claim note, where the patch is the mark. Her ribbon color
+  icon, the name or the claim note, where the patch is the mark. The player's ribbon color
   (pink, lilac, peach, cherry) colors every bow, including the share image's.
 - **Moving parts:** a month of cell journey in lesson 3, and a drop test in
   lesson 4. Lessons whose steps change carry a `rev`: a finished lesson stays
   finished, and one in progress restarts so saved answers can't land on the
   wrong step.
 
-## Her own products (24 Nov 2026)
+## Your own products (24 Nov 2026)
 
 Home > Your products > Look up a product. `products.json` (in this folder, like
 `claims.json`, fetched network-first) holds two things:
@@ -74,11 +74,11 @@ Home > Your products > Look up a product. `products.json` (in this folder, like
   lower case), what it does, the parts of the skin model it acts on, an evidence
   level (`strong`, `some`, `thin`, `na`), how to use it, cautions and sources.
 
-She investigates **one ingredient at a time**: her claim, a precise version, a
-first number, the model, her own sources (kind, people, who paid, and whether
-each moved her), a "Use it well" step with the AAD patch test, a new number and
-a decision. The card can be copied as text to send for review. A product she
-adds stays on the iPad; "Copy for Patch's product list" gives the JSON to paste
+The player investigates **one ingredient at a time**: their claim, a precise
+version, a first number, the model, their own sources (kind, people, who paid,
+and whether each moved them), a "Use it well" step with the AAD patch test, a new number and
+a decision. The card can be copied as text to send for review. A product the
+player adds stays on the iPad; "Copy for Patch's product list" gives the JSON to paste
 into `products.json` after checking it.
 
 ## Adding a claim
