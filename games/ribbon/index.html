@@ -535,7 +535,7 @@ const defaultActivities = () => [
 const defaultWeek = () => ({mon:[], tue:[], wed:[], thu:[], fri:[], sat:[], sun:[]});
 const defaultPrefs = () => ({morningWeekday:"07:00", morningWeekend:"09:00", sound:true,
   hwMin:0, hwWhen:"pick", hwAt:"16:00", schoolOn:false, schoolStart:"08:00", schoolEnd:"15:00", schoolDays:["mon", "tue", "wed", "thu", "fri"],
-  extraPerWeek:2, lastBackup:""});
+  extraPerWeek:2, lastBackup:"", planOn:true, planAt:"10:00"});
 /* runs are off until turned on in Settings; start is the Monday they began */
 const defaultRun = () => ({on:false, perWeek:2, mile:"", startMiles:1.5, start:""});
 
@@ -1788,6 +1788,10 @@ function settingsView(){
         <div class="set"><h3>Extra workouts</h3>
           <p class="small mute" style="margin-bottom:8px">How many are suggested each week, in free time</p>
           <div class="row">${[0, 1, 2, 3, 4].map(n => chip("extraPerWeek", n, p.extraPerWeek, n === 0 ? "None" : String(n))).join("")}</div></div>
+        <div class="set"><h3>Sunday planning</h3>
+          <label class="toggle"><input type="checkbox" data-set="planOn"${p.planOn ? " checked" : ""}><span>Remind me to plan next week</span></label>
+          <div class="times" style="margin-top:10px"><label for="planat">Sundays at</label><input type="time" id="planat" data-set="planAt" value="${p.planAt}"></div>
+          <p class="small mute" style="margin-top:8px">The reminder goes in each week you add to Calendar, on that week's Sunday.</p></div>
         <div class="set"><h3>Morning stretch</h3>
           <div class="times"><label for="mw">School days</label><input type="time" id="mw" data-set="morningWeekday" value="${p.morningWeekday}">
             <label for="me">Weekends</label><input type="time" id="me" data-set="morningWeekend" value="${p.morningWeekend}"></div></div>
@@ -1837,8 +1841,8 @@ function setting(el){
     if(k === "estart" && isTime(el.value)) e.start = el.value;
     if(k === "eend" && isTime(el.value)) e.end = el.value;
   }
-  else if(["morningWeekday", "morningWeekend", "hwAt", "schoolStart", "schoolEnd"].includes(k)){ if(isTime(el.value)) state.prefs[k] = el.value; }
-  else if(k === "sound" || k === "schoolOn"){ state.prefs[k] = !!el.checked; }
+  else if(["morningWeekday", "morningWeekend", "hwAt", "schoolStart", "schoolEnd", "planAt"].includes(k)){ if(isTime(el.value)) state.prefs[k] = el.value; }
+  else if(k === "sound" || k === "schoolOn" || k === "planOn"){ state.prefs[k] = !!el.checked; }
   else if(k === "runOn"){ state.run.on = !!el.checked; if(state.run.on && !state.run.start) state.run.start = weekStart(todayKey()); }
   else if(k === "runMile"){
     const t = parseRunTime(el.value);
@@ -1904,6 +1908,14 @@ function weekIcs(ws){
       if(["stretch", "workout", "recovery", "run"].includes(it.type)) lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsText(title)}`, "TRIGGER:-PT10M", "END:VALARM");
       lines.push("END:VEVENT");
     }
+  }
+  /* the next sit-down: the week's own Sunday, a morning time she picks in Settings */
+  const p = state.prefs, sun = shift(ws, 6);
+  if(p.planOn && isTime(p.planAt)){
+    lines.push("BEGIN:VEVENT", `UID:ribbon-plan-${sun}@ribbon.app`, `DTSTAMP:${now}`, `DTSTART:${icsStamp(sun, p.planAt)}`,
+      `DTEND:${icsStamp(sun, hhmm(mins(p.planAt) + 20))}`, "SUMMARY:Plan next week in Sunday Ribbons",
+      `DESCRIPTION:${icsText("See how this week went, check practices and school, add meets and games, keep the suggested runs and workouts, then add next week to Calendar.")}`,
+      "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Plan next week in Sunday Ribbons", "TRIGGER:PT0M", "END:VALARM", "END:VEVENT");
   }
   lines.push("END:VCALENDAR");
   return lines.join("\r\n") + "\r\n";

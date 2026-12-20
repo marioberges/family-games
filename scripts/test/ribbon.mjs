@@ -498,7 +498,8 @@ ok(await g.ev(`stepsOf([${JSON.stringify(own)}]).length === 2`), "...on each sid
 const ics = await g.ev(`weekIcs("2026-12-21")`);
 const nItems = await g.ev(`weekDays("2026-12-21").reduce((n, d) => n + planDay(d).length, 0)`);
 ok(ics.startsWith("BEGIN:VCALENDAR\r\n") && ics.trim().endsWith("END:VCALENDAR"), "a calendar file, with CRLF lines");
-eq((ics.match(/BEGIN:VEVENT/g) || []).length, nItems, "one event for everything on the week's plan");
+eq((ics.match(/BEGIN:VEVENT/g) || []).length, nItems + 1, "one event for everything on the week's plan, and the Sunday reminder");
+ok(/DTSTART:20261227T100000\r\nDTEND:20261227T102000\r\nSUMMARY:Plan next week in Sunday Ribbons[\s\S]*?TRIGGER:PT0M/.test(ics), "a reminder to plan next week, Sunday at 10 am, with an alert");
 ok(/DTSTART:20261226T110000\r\n/.test(ics) && /SUMMARY:Winter meet\\, finals/.test(ics), "local times, and commas escaped");
 ok(/BEGIN:VALARM[\s\S]*TRIGGER:-PT10M/.test(ics), "Ribbon's sessions get an alert 10 minutes before");
 ok(/DESCRIPTION:One thing to work on: Box out on every rebound/.test(ics), "a game's one thing goes in its notes");
@@ -515,6 +516,11 @@ eq(await g.ev(`[state.goals.tests.length, state.workouts.length, JSON.parse(loca
 eq(await g.ev(`restoreFrom("{}")`), "That file isn't a Sunday Ribbons backup.", "a file that isn't a backup is refused");
 eq(await g.ev(`restoreFrom(JSON.stringify({app:"ribbon", data:{v:9}}))`), "That backup is from a newer Sunday Ribbons. Update the app first.", "a newer backup is refused");
 ok(/Save a backup/.test(await g.ev(`go({s:"settings"}); document.body.textContent`)), "Settings has the backup button");
+await setField(g, "#planat", "09:30");
+ok(/DTSTART:20261227T093000\r\nDTEND:20261227T095000\r\nSUMMARY:Plan next week/.test(await g.ev(`weekIcs("2026-12-21")`)), "the Sunday reminder's time is a setting");
+ok(await has(g, "#planat"), "...set without repainting the time picker away");
+await setField(g, 'input[data-set="planOn"]', false);
+ok(!/Plan next week/.test(await g.ev(`weekIcs("2026-12-21")`)), "...and it can be turned off");
 ok(g.errors.length === 0, "no errors through all of it: " + g.errors.join(" | "));
 g.close();
 
