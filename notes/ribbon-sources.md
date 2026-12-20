@@ -128,3 +128,34 @@ run, is also the app's choice: small, for someone who doesn't usually run.
 
 Runs stay off recovery days, competition days and the day before, like hard
 workouts, and a light week the player picks also has one run fewer.
+
+## Fuel and water (20 Dec 2026)
+
+The Fuel tab's tips, the water card and the Calendar's water alerts. The
+starter recipes are written for this app: everyday food, no protein powders or
+supplements, no salads or lettuce (the player's wish), no calorie counts. The
+daily water goal is the player's own number (a setting, 90 oz to start); the app
+doesn't prescribe one.
+
+| What the app says | What the source says | Source |
+|---|---|---|
+| A meal 3 to 4 hours before practice; something lighter when it's closer; no fatty foods for a few hours before | Eat a meal three to four hours before activity; with three hours or less, a lighter meal or snack; fatty foods slow digestion, so avoid them for a few hours before exercising. Athletes should drink water before, during and after exercise, and not wait for thirst. Dieting is usually a bad idea for athletes. (Reviewed April 2026.) | KidsHealth (Nemours), "A Guide to Eating for Sports": https://www.nemours.org/kidshealth/teens/articles/eatnrun.html |
+| Water on practice days: 12 to 20 oz two to three hours before, 6 to 8 oz right before, sips every 15 minutes during, more after; snack with carbs and protein within 30 to 60 minutes after, chocolate milk as an example; water is enough for under an hour; no energy drinks | The AAP's tips for teens: 12–20 oz 2–3 hours before, 6–8 oz right before, 3–4 oz every 15 minutes during; within 30–60 minutes after, replace fluids and eat a carbohydrate- and protein-rich snack (chocolate milk named); sports drinks only for longer or very hot sessions; energy drinks not recommended. | American Academy of Pediatrics (HealthyChildren.org), "Sports Nutrition for Busy Families and Busy Lifestyles" (S. Kinsella, 2017): https://www.healthychildren.org/English/healthy-living/nutrition/pages/sports-nutrition-for-busy-families-and-busy-lifestyles.aspx |
+| Protein powders aren't needed: food first | Most young athletes who eat a healthy, well-balanced diet do not need and would not benefit from protein supplements; refuel with fluids and food as soon as possible after practice. (Updated Oct 2026.) | AAP (HealthyChildren.org), "Performance-Enhancing Sports Supplements": https://www.healthychildren.org/English/healthy-living/sports/pages/Performance-Enhancing-Substances.aspx |
+
+The Calendar file's alerts follow the first two rows: "Water: drink 12 to 20 oz
+before …" two hours before a practice, meet or game that starts at 10 am or
+later; "Time to get ready … Fill your water bottle" when the getting-ready
+time starts; and on the stretch after practice, water and a snack with carbs and
+protein within the hour. Cooking temperatures in the recipes are the usual
+food-safety ones (poultry 165°F, fish 145°F).
+
+## Balance (20 Dec 2026)
+
+Not from a single source: the app's own rules for a week that fits real life,
+after the player asked for planning that isn't "too strict or overwhelming".
+One extra (run or workout) a day at most; nothing suggested on a recovery day;
+one day a week kept free of practice, meets, games, runs and workouts (the AAP
+overuse page above: at least one day off a week); and every practice, meet,
+game, run and workout carries its getting-ready and driving time (20 minutes
+each way by default, a setting per activity), which nothing else may overlap.

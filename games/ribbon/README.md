@@ -129,21 +129,66 @@ the log takes the real distance and time (from a watch, say). Progress shows the
 mile over time and the miles each week. Sources and the rules not from a source
 are in `notes/ribbon-sources.md`.
 
+## Routines, buffers, water, fuel and groceries (20 Dec 2026)
+
+Feedback after trying the school, homework and runs build. The rule behind all
+of it: a clean slate where nothing is locked in. Every starter (workouts,
+checklists, recipes) can be changed or removed and brought back.
+
+- **Usual routines.** Reusable day checklists (starters: practice day, swim meet
+  day, game day, workout day, rest day), edited in Settings. Today offers them as
+  buttons, the one that fits the day first; the Week shows each day's checklist,
+  and "Fill in checklists" picks one for every day by what's on it.
+- **Getting ready and driving.** Each activity blocks off time before and after
+  (20 minutes by default, a setting per activity; one more for runs and workouts).
+  Nothing lands in it: homework, suggestions, runs. The stretch after practice
+  comes after the drive home. Today and the Week show when to get ready and when
+  she's home; the glance adds up the week's driving.
+- **Water.** A daily tracker on Today (+8, +16, a bottle; the goal and bottle
+  size are settings, 90 oz to start), with when to drink before the next
+  practice; seven days on Progress. The Calendar file carries water alerts: two
+  hours before a practice, at getting-ready time, and after practice.
+- **Fuel.** A tab of starter athlete recipes (smoothies, overnight oats, before
+  and after practice, lean-protein dinners; no salads or lettuce, no powders, no
+  calorie counts), editable, with her own added. A recipe goes onto a day as a
+  meal (Today shows the day's meals, with timing around practice) and its
+  ingredients onto the grocery list.
+- **Groceries.** A list with checkboxes, her own items, Reset (untick
+  everything, keep the list) and Clear.
+- **Runs by hand.** + Add → Run on any day, filled in with the week's plan;
+  taking a run off locks nothing out; skipped suggestions can be shown again.
+- **Tip reactions.** "Helpful, I'll use it" saves a tip to Progress; "Not
+  helpful" hides it (Settings shows them again).
+- **A week that fits.** Runs are placed first, then workouts. One extra a day,
+  none on a day with more than 2 hours of practice or on a recovery day, and one
+  day a week kept free. A day off school starts at the weekend morning time. The
+  Week shows the Sunday sit-down as five steps, ticked as they're done, and a mile
+  goal sits next to the runs.
+
+Sources for the fuel and water advice are in `notes/ribbon-sources.md`.
+
 ## Saved data
 
-`localStorage["ribbon:state:v1"]`, data version 3 (older data migrates on first read):
+`localStorage["ribbon:state:v1"]`, data version 4 (older data migrates on first read):
 
 ```
-acts       [{id, name, kind, strength, exercises:[name]}]    kind: upper | legs | whole
+acts       [{id, name, kind, strength, exercises:[name], buf}]    kind: upper | legs | whole; buf: minutes to get ready and drive, each way
 week       {mon: [{id, act, start, end}], ...}               the usual week, "HH:MM"
-prefs      {morningWeekday, morningWeekend, sound, hwMin, hwWhen, hwAt, schoolOn, schoolStart, schoolEnd, schoolDays, extraPerWeek, lastBackup}
+prefs      {morningWeekday, morningWeekend, sound, hwMin, hwWhen, hwAt, schoolOn, schoolStart, schoolEnd, schoolDays, extraPerWeek, lastBackup,
+            planOn, planAt, bufExtra, waterGoal, bottle, waterOn}
 days       {"YYYY-MM-DD": {done: {key: iso}, logs: {id: {name, start, end, feel, feelNote, hardest, how, effort, at, did?, one?, oneHow?,
-                                                          miles?, secs?, run?}}}}        a run's log: miles, seconds, easy|steady|mile
+                                                          miles?, secs?, run?}}, water?: oz, checks?: {itemId: iso}}}   a run's log: miles, seconds, easy|steady|mile
 dates      {"YYYY-MM-DD": {skip:[entryId], moved:{entryId:{start,end}}, extras:[{id, type: practice|meet|game, act, name, start, end, one}],
                            planned:[{id, wid, at} | {id, wid:"run", kind:"run", at, miles, lo, hi, style}], dropped:[suggestionKey],
-                           recovery, light, school: null | {off} | {start, end}, hw: null | {off} | {at, min}}}
-                           light is kept on the week's Monday
-run        {on, perWeek, mile: "M:SS", startMiles, start}
+                           recovery, light, school: null | {off} | {start, end}, hw: null | {off} | {at, min},
+                           routine: routineId, meals:[{id, rid, slot}], ok, sent}}
+                           light, ok (practices checked) and sent (added to Calendar) are kept on the week's Monday
+run        {on, perWeek, mile: "M:SS", startMiles, start, goal: "M:SS"}
+routines   [{id, name, for: practice|meet|game|workout|rest|any, items:[{id, text}]}]
+recipes    [{id, name, cat, mins, serves, ing:[line], steps:[line], note, starter}]
+groceries  [{id, text, done}]
+tips       {saved:{tipKey: iso}, hidden:{tipKey: iso}}
+hiddenStarters [workoutId]
 workouts   [{id, name, light, goals:[goalId], items:[{ex, sets, reps, secs}], stretch:[stretchId]}]
 exercises  [{id, name, how, mode: reps|secs, sides}]          the player's own
 stretches  [{id, name, how, hold, sides, after:[kind|"morning"]}]   the player's own

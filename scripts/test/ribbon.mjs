@@ -77,15 +77,15 @@ ok(await g.ev(`!Object.values(STRETCHES).some(s => /cross-body|(arm|pull)[^.]* a
 ok(/cross-body|across the chest/i.test(NOTES) && /Left out on purpose/.test(NOTES), "the notes say which shoulder stretches were left out, and why");
 
 /* ---- the plan, on the made-up week (21–27 Dec 2026 is Mon–Sun) ---- */
-eq(await g.ev(brief("2026-12-21")), ["S morning 07:00", "P Swim 16:00", "S after-18:00 18:15"],
+eq(await g.ev(brief("2026-12-21")), ["S morning 07:00", "P Swim 16:00", "S after-18:00 18:20"],
    "one afternoon practice: a morning stretch and a stretch after");
-eq(await g.ev(brief("2026-12-22")), ["P Dry land 06:30", "S after-07:30 07:45", "P Basketball 16:00", "P Swim 18:00", "S after-20:00 20:15"],
+eq(await g.ev(brief("2026-12-22")), ["P Dry land 06:30", "S after-07:30 07:50", "P Basketball 16:00", "P Swim 18:00", "S after-20:00 20:20"],
    "a morning practice means no morning stretch; two practices 30 minutes apart share one stretch");
 eq(await g.ev(brief("2026-12-23")), ["S morning 07:00"], "an empty school day: just the morning stretch");
-eq(await g.ev(brief("2026-12-24")), ["S morning 07:00", "P Basketball 16:00", "S after-17:00 17:15", "P Swim 18:30", "S after-19:30 19:45"],
+eq(await g.ev(brief("2026-12-24")), ["S morning 07:00", "P Basketball 16:00", "S after-17:00 17:20", "P Swim 18:30", "S after-19:30 19:50"],
    "practices 90 minutes apart each get their own stretch");
-eq(await g.ev(brief("2026-12-25")), ["S morning 07:00", "P Starts and turns 15:00", "S after-16:00 16:15"], "a whole-body activity");
-eq(await g.ev(brief("2026-12-26")), ["P Swim 08:00", "S after-10:00 10:15"], "a weekend morning practice: no morning stretch");
+eq(await g.ev(brief("2026-12-25")), ["S morning 07:00", "P Starts and turns 15:00", "S after-16:00 16:20"], "a whole-body activity");
+eq(await g.ev(brief("2026-12-26")), ["P Swim 08:00", "S after-10:00 10:20"], "a weekend morning practice: no morning stretch");
 eq(await g.ev(brief("2026-12-27")), ["S morning 09:00"], "an empty weekend day: a later morning stretch");
 eq(await g.ev(`planDay("2026-12-21").find(i => i.key === "after-18:00").ids`), ["latreach", "doorway", "uppertrap"], "after swimming: chest, back and neck");
 eq(await g.ev(`planDay("2026-12-22").find(i => i.key === "after-20:00").ids`),
@@ -170,7 +170,7 @@ await g.click('[data-act="tab"][data-to="today"]');
 
 /* ---- it all survives a relaunch ---- */
 const saved = await g.ev(`localStorage.getItem(KEY)`);
-ok(saved && JSON.parse(saved).v === 3, "saved under ribbon:state:v1 (the key never changes) with data version 3");
+ok(saved && JSON.parse(saved).v === 4, "saved under ribbon:state:v1 (the key never changes) with data version 4");
 g.close();
 g = await boot(FILE, { storage: { [KEY]: saved } });
 ok(g.errors.length === 0, "boots from saved data: " + g.errors.join(" | "));
@@ -219,7 +219,7 @@ await setField(g, 'input[data-set="actname"][data-id="' + await g.ev(`state.acts
 await g.click('[data-act="addentry"][data-day="wed"]');
 eq(await g.ev(`state.week.wed.length`), 1, "a practice can be added to a free day");
 await setField(g, 'select[data-set="eact"][data-day="wed"]', await g.ev(`state.acts[4].id`));
-eq(await g.ev(brief("2026-12-23")), ["S morning 07:00", "P Volleyball 16:00", "S after-17:00 17:15"], "the new sport shows up in the plan, with a stretch after");
+eq(await g.ev(brief("2026-12-23")), ["S morning 07:00", "P Volleyball 16:00", "S after-17:00 17:20"], "the new sport shows up in the plan, with a stretch after");
 await g.ev(`window.confirm = () => true`);
 await g.click('[data-act="delact"][data-id="dry"]');
 eq(await g.ev(`[state.acts.some(a => a.id === "dry"), state.week.tue.some(e => e.act === "dry")]`), [false, false],
@@ -238,7 +238,7 @@ eq([after.acts.length, after.prefs.morningWeekday], [4, "06:45"], "settings are 
 g.close();
 
 /* ---- newer or broken data ---- */
-const newer = JSON.stringify({v: 4, acts: [{id:"swim", name:"Swim", kind:"upper"}], week: {}, days: {}, future: {x: 1}});
+const newer = JSON.stringify({v: 5, acts: [{id:"swim", name:"Swim", kind:"upper"}], week: {}, days: {}, future: {x: 1}});
 g = await boot(FILE, { storage: { [KEY]: newer } });
 ok(g.errors.length === 0, "boots on newer data");
 eq(await g.ev(`readOnly`), true, "newer data runs read-only");
@@ -278,12 +278,12 @@ const ROUND1 = JSON.stringify({v:1, acts:[{id:"swim", name:"Swim", kind:"upper"}
 g = await boot(FILE, { storage: { [KEY]: ROUND1 } });
 ok(g.errors.length === 0, "boots on Round 1 data: " + g.errors.join(" | "));
 eq(await g.ev(`[state.v, state.days["2026-12-15"].logs.t1.effort, !!state.days["2026-12-15"].done["after-18:00"], state.week.tue.length, state.seq]`),
-   [3, 70, true, 3, 12], "Round 1's log, done stretches, week and ids all come through the migration");
+   [4, 70, true, 3, 12], "Round 1's log, done stretches, week and ids all come through the migration");
 eq(await g.ev(`state.acts.map(a => [a.id, a.strength])`), [["swim", false], ["bball", false], ["dry", true], ["turns", false]], "dry land is marked as a strength day");
 eq(await g.ev(`[typeof state.dates, Array.isArray(state.workouts), Array.isArray(state.goals.swim), Array.isArray(state.goals.tests), state.prefs.hwMin, state.prefs.extraPerWeek]`),
    ["object", true, true, true, 0, 2], "the new parts start empty; homework is off until it's set");
-eq(await g.ev(brief("2026-12-22")), ["P Dry land 06:30", "S after-07:30 07:45", "P Basketball 16:00", "P Swim 18:00", "S after-20:00 20:15"], "the plan is the same as in Round 1");
-eq(await g.ev(`save(); JSON.parse(localStorage.getItem(KEY)).v`), 3, "saving writes data version 3 under the same key");
+eq(await g.ev(brief("2026-12-22")), ["P Dry land 06:30", "S after-07:30 07:50", "P Basketball 16:00", "P Swim 18:00", "S after-20:00 20:20"], "the plan is the same as in Round 1");
+eq(await g.ev(`save(); JSON.parse(localStorage.getItem(KEY)).v`), 4, "saving writes data version 4 under the same key");
 g.close();
 
 /* ---- the new content is sourced and inside the teen guidelines ---- */
@@ -358,7 +358,7 @@ for(const x of sug){
 }
 ok(!sug.some(x => x.d === "2026-12-27" && x.wid === "s-easy"), "a recovery day doesn't get the recovery routine suggested twice");
 await g.ev(`state.workouts.push({id:"wl", name:"Mobility", light:true, goals:[], items:[{ex:"walk", sets:1, secs:300, reps:0}], stretch:[]})`);
-ok((await g.ev(`suggestWeek("2026-12-21")`)).some(x => x.d === "2026-12-27" && x.wid === "wl"), "an easy workout of the player's own can land on a recovery day");
+ok(!(await g.ev(`suggestWeek("2026-12-21")`)).some(x => x.d === "2026-12-27"), "nothing is suggested on a recovery day, not even an easy workout (it can still be added by hand)");
 await g.ev(`state.workouts = []`);
 ok(await has(g, ".wb.sugg"), "suggestions show on the week, dashed");
 await g.click(`[data-act="drop"][data-key="${sug[0].key}"]`);
@@ -388,7 +388,7 @@ ok((await g.ev(`weekTips("2026-12-21")`)).includes("noday"), "training all seven
 /* ---- homework ---- */
 await g.ev(`go({s:"settings"})`);
 await g.click('[data-act="pref"][data-set="hwMin"][data-v="60"]');
-eq(await g.ev(`planDay("2026-12-22").filter(i => i.type === "hw").map(i => [i.at, i.end])`), [["15:00", "16:00"]], "Ribbon picks: the first free hour after school");
+eq(await g.ev(`planDay("2026-12-22").filter(i => i.type === "hw").map(i => [i.at, i.end])`), [["20:30", "21:30"]], "Ribbon picks the first free hour after school, around getting ready and driving (none before practice on this day)");
 ok(await g.ev(`["2026-12-21", "2026-12-28"].flatMap(ws => suggestWeek(ws)).every(x => { const s = mins(x.at), e = s + workoutMinutes(workoutOf(x.wid));
      return planDay(x.d).every(i => { const a = mins(i.at), b = a + lengthOf(i); return b <= s || a >= e; }); })`) && await g.ev(`suggestWeek("2026-12-28").length > 0`),
    "suggestions never overlap homework");
@@ -508,7 +508,7 @@ ok(!/Z\r\nDTEND|DTSTART:\d+T\d+Z/.test(ics), "times float in the iPad's own time
 /* ---- backup and restore ---- */
 const bk = await g.ev(`backupText()`);
 const bj = JSON.parse(bk);
-eq([bj.app, bj.data.v, bj.data.goals.tests.length], ["ribbon", 3, 1], "a backup holds everything");
+eq([bj.app, bj.data.v, bj.data.goals.tests.length], ["ribbon", 4, 1], "a backup holds everything");
 await g.ev(`window.confirm = () => true`);
 await g.ev(`state.goals.tests = []; state.workouts = []; save()`);
 eq(await g.ev(`restoreFrom(${JSON.stringify(bk)})`), "Restored", "a backup restores");
@@ -539,11 +539,11 @@ const ROUND24 = JSON.stringify({v:2, acts:[{id:"swim", name:"Swim", kind:"upper"
 g = await boot(FILE, { storage: { [KEY]: ROUND24 } });
 ok(g.errors.length === 0, "boots on Rounds 2–4 data: " + g.errors.join(" | "));
 eq(await g.ev(`[state.v, state.dates["2026-12-15"].planned[0].wid, state.dates["2026-12-20"].recovery, state.days["2026-12-15"].logs.t1.effort, state.goals.swim[0].goal, state.seq]`),
-   [3, "s-core", true, 70, "1:10.00", 20], "workouts, recovery days, logs and goals all come through");
+   [4, "s-core", true, 70, "1:10.00", 20], "workouts, recovery days, logs and goals all come through");
 eq(await g.ev(`[state.run.on, state.prefs.schoolOn, state.prefs.schoolStart, state.prefs.hwMin]`), [false, false, "08:00", 60], "runs and school blocks start off; homework is as it was");
 await g.ev(`window.__t = new Date(2026, 11, 21, 8, 0).getTime(); clock = () => window.__t; go({s:"today", d:todayKey()})`);
 eq(await g.ev(`planDay("2026-12-23").filter(i => i.type === "hw").map(i => [i.at, i.end])`), [["15:00", "16:00"]], "homework lands where it did before");
-eq(await g.ev(`save(); JSON.parse(localStorage.getItem(KEY)).v`), 3, "and saves as data version 3, same key");
+eq(await g.ev(`save(); JSON.parse(localStorage.getItem(KEY)).v`), 4, "and saves as data version 4, same key");
 
 /* ---- school: a block in the day, off by the week ---- */
 await g.click('[data-act="tab"][data-to="settings"]');
@@ -714,6 +714,232 @@ const gl = await text(g, ".glance");
 ok(/Last week/.test(gl) && /effort 85% on average/.test(gl) && /tired or sore after 2 sessions/.test(gl), "the week looks back at last week: sessions, effort, tired or sore");
 ok(/light week switch/.test(gl), "...and points to the light week when it was a tiring one");
 ok(g.errors.length === 0, "no errors through school, homework and runs: " + g.errors.join(" | "));
+g.close();
+
+
+/* ===== Routines, buffers, water, fuel, groceries, tip reactions, a clean slate and a balanced week ===== */
+
+/* ---- data from the build in PR #48 (version 3), exactly as it saved it, comes through ---- */
+const ROUND48 = JSON.stringify({v:3, acts:[{id:"swim", name:"Swim", kind:"upper", strength:false, exercises:[]}, {id:"bball", name:"Basketball", kind:"legs", strength:false, exercises:[]},
+  {id:"dry", name:"Dry land", kind:"whole", strength:true, exercises:[]}, {id:"turns", name:"Starts and turns", kind:"whole", strength:false, exercises:[]}],
+  week:TEST_WEEK, prefs:{morningWeekday:"07:00", morningWeekend:"09:00", sound:true, hwMin:0, hwWhen:"pick", hwAt:"16:00", schoolOn:true, schoolStart:"08:00", schoolEnd:"15:00",
+    schoolDays:["mon", "tue", "wed", "thu", "fri"], extraPerWeek:2, lastBackup:"", planOn:true, planAt:"10:00"},
+  days:{"2026-12-16":{done:{"w:r9":"x"}, logs:{"w:r9":{name:"Easy run", start:"16:00", end:"16:20", feel:"Good", effort:50, at:"x", miles:1.5, secs:1000, run:"easy"}}}},
+  dates:{"2026-12-16":{skip:[], moved:{}, extras:[], planned:[{id:"r9", wid:"run", kind:"run", at:"16:00", miles:1.5, lo:1055, hi:1175, style:"easy"}], dropped:[], recovery:false, light:false, school:{off:true}, hw:null}},
+  workouts:[], exercises:[], stretches:[], goals:{swim:[], tests:[]}, run:{on:true, perWeek:2, mile:"9:00", startMiles:1.5, start:"2026-12-14"}, seq:30});
+g = await boot(FILE, { storage: { [KEY]: ROUND48 } });
+ok(g.errors.length === 0, "boots on version 3 data: " + g.errors.join(" | "));
+eq(await g.ev(`[state.v, state.acts.map(a => a.buf), state.dates["2026-12-16"].planned[0].miles, state.dates["2026-12-16"].school.off, state.run.mile, state.run.goal, state.days["2026-12-16"].logs["w:r9"].secs]`),
+   [4, [20, 20, 20, 20], 1.5, true, "9:00", "", 1000], "runs, school days off, logs and the mile come through; activities get a 20-minute buffer");
+eq(await g.ev(`[state.routines.map(r => r.id), state.recipes.length, state.groceries.length, Object.keys(state.tips.saved).length, state.hiddenStarters.length]`),
+   [["r-practice", "r-meet", "r-game", "r-workout", "r-rest"], 16, 0, 0, 0], "starter checklists and recipes arrive, the grocery list starts empty");
+ok(await g.ev(`state.recipes.every(r => !r.ing.concat(r.steps, [r.name]).some(t => /lettuce|salad|protein powder|calorie/i.test(t)))`), "no salads, lettuce, protein powder or calorie counts in the starter recipes");
+await g.ev(`window.__t = new Date(2026, 11, 21, 8, 0).getTime(); clock = () => window.__t; window.confirm = () => true; state.prefs.schoolOn = false; go({s:"today", d:todayKey()})`);
+
+/* ---- buffers: getting ready and driving ---- */
+eq(await g.ev(`planDay("2026-12-21").filter(i => i.type === "stretch").map(i => i.at)`), ["07:00", "18:20"], "the stretch after swim waits for the 20-minute drive home");
+ok(/Get ready 3:40 pm · home about 6:20 pm/.test(await text(g, ".tl")), "Today shows when to get ready and when she's home");
+const spansOk = async (ws, label) => {
+  const bad = await g.ev(`(() => { const out = [];
+    for(const d of weekDays(${JSON.stringify(ws)})){
+      const items = planDay(d).concat(suggestWeek(${JSON.stringify(ws)}).filter(x => x.d === d).map(x => ({type:"workout", at:x.at, wid:x.wid, light:x.light, buf:bufExtra()})),
+                                     runWeek(${JSON.stringify(ws)}).runs.filter(x => x.d === d).map(x => ({...x, type:"run", buf:bufExtra()})));
+      const sp = items.filter(i => ["practice", "meet", "game", "workout", "run", "hw"].includes(i.type)).map(i => [spanOf(i), d + " " + i.type + " " + i.at]);
+      for(let i = 0; i < sp.length; i++) for(let j = i + 1; j < sp.length; j++){
+        const [a, an] = sp[i], [b, bn] = sp[j];
+        const both = /practice|meet|game/.test(an) && /practice|meet|game/.test(bn);
+        if(!both && a[0] < b[1] && b[0] < a[1]) out.push(an + " / " + bn);
+      } }
+    return out; })()`);
+  ok(bad.length === 0, `${label}: nothing lands in anyone's getting-ready or driving time ${bad.join(", ")}`);
+};
+await g.ev(`state.prefs.hwMin = 60; state.prefs.extraPerWeek = 4; save()`);
+await spansOk("2026-12-21", "this week");
+await g.click('[data-act="tab"][data-to="settings"]');
+await setField(g, 'select[data-set="actbuf"][data-id="swim"]', "0");
+ok(await has(g, 'select[data-set="actbuf"][data-id="swim"]'), "the buffer menu isn't repainted away while it's open");
+eq(await g.ev(`[actOf("swim").buf, planDay("2026-12-21").find(i => i.key && i.key.startsWith("after-")).at]`), [0, "18:15"], "a buffer can be turned off per activity (say, practice at school)");
+await setField(g, 'select[data-set="actbuf"][data-id="swim"]', "20");
+await setField(g, "#bufx", "30");
+eq(await g.ev(`state.prefs.bufExtra`), 30, "runs and workouts have their own getting-ready time");
+await spansOk("2026-12-21", "with 30 minutes for runs and workouts");
+await setField(g, "#bufx", "20");
+
+/* ---- a balanced week: one extra a day, nothing on a recovery day, a day kept free ---- */
+await g.ev(`dateRec("2026-12-27").recovery = true; save()`);
+const bal = await g.ev(`(() => { const ws = "2026-12-21", sw = suggestWeek(ws), rw = runWeek(ws);
+  const per = {}; for(const d of weekDays(ws)) per[d] = planDay(d).filter(i => i.type === "workout" || i.type === "run").length;
+  for(const x of sw) per[x.d]++; for(const x of rw.runs) per[x.d]++;
+  const free = weekDays(ws).filter(d => !planDay(d).some(i => i.type === "practice" || isEvent(i) || i.type === "workout" || i.type === "run") && !sw.some(x => x.d === d) && !rw.runs.some(x => x.d === d));
+  return {max:Math.max(...Object.values(per)), onRecovery:sw.concat(rw.runs).some(x => x.d === "2026-12-27"), free:free.length, n:sw.length + rw.runs.length, held:!!sw.heldFree}; })()`);
+ok(bal.n > 0, "the week still gets suggestions");
+eq([bal.max <= 1, bal.onRecovery, bal.free >= 1], [true, false, true], "one extra a day at most, none on the recovery day, and at least one day left free");
+ok(await g.ev(`(() => { const ws = "2026-12-21"; return suggestWeek(ws).concat(runWeek(ws).runs).every(x => !heavyDay(planDay(x.d))); })()`), "nothing extra on a day with more than 2 hours of practice");
+eq(await g.ev(`trainingMins(planDay("2026-12-22")) > HEAVY`), true, "...like the made-up Tuesday: dry land, basketball and swim");
+ok(await g.ev(`(() => { const ws = "2026-12-21", runs = runWeek(ws).runs; return runs.every(r => !suggestWeek(ws).some(x => x.d === r.d)); })()`), "runs are placed first, and workouts fit around them");
+await g.ev(`dateRec("2026-12-23").school = {off:true}; state.prefs.schoolOn = true; save()`);
+eq(await g.ev(`planDay("2026-12-23").find(i => i.key === "morning").at`), "09:00", "a day off school starts at the weekend morning time");
+await g.ev(`dateRec("2026-12-23").school = null; state.prefs.schoolOn = false; save()`);
+
+/* ---- runs: add, change and put back by hand ---- */
+await g.ev(`go({s:"week", ws:"2026-12-21"})`);
+await g.click('[data-act="additem"][data-d="2026-12-24"]');
+await g.click('[data-act="addkind"][data-v="run"]');
+ok(await has(g, '.sheet [data-act="addrunstyle"][data-v="steady"]') && await has(g, "#sh-miles"), "+ Add has Run, with its kind, distance and aim");
+eq(await g.ev(`Number(document.querySelector("#sh-miles").value) > 0 && document.querySelector("#sh-lo").value !== ""`), true, "...filled in with this week's plan");
+await setField(g, "#sh-start", "07:00", "input");
+await setField(g, "#sh-miles", "1.2", "input");
+await g.click('[data-act="saveadd"]');
+const added = await g.ev(`peekDate("2026-12-24").planned.find(p => p.kind === "run")`);
+eq([added && added.miles, added && added.at, added && added.style], [1.2, "07:00", "easy"], "a run added by hand lands on that day");
+await g.click(`[data-act="editrun"][data-d="2026-12-24"]`);
+await g.click('[data-act="unplanrun"]');
+eq(await g.ev(`[peekDate("2026-12-24").planned.some(p => p.kind === "run"), peekDate("2026-12-24").dropped.length]`), [false, 0], "taking a run off locks nothing out");
+const rk = (await g.ev(`runWeek("2026-12-21").runs`))[0];
+if(rk){
+  await g.click(`[data-act="drop"][data-key="${rk.key}"]`);
+  ok(/Show 1 hidden suggestion/.test(await g.ev(`document.getElementById("app").textContent`)), "a skipped suggestion can be shown again");
+  await g.click('[data-act="unhide"]');
+  ok((await g.ev(`runWeek("2026-12-21").runs`)).some(r => r.key === rk.key), "...and it's back");
+}
+
+/* ---- usual routines ---- */
+await g.ev(`go({s:"today", d:"2026-12-21"})`);
+const picks = await g.ev(`[...document.querySelectorAll('[data-act="rpick"]')].map(b => b.textContent.trim())`);
+eq(picks[0], "Practice day", "Today offers the checklists, the one that fits the day first");
+await g.click('[data-act="rpick"][data-id="r-practice"]');
+ok(/Practice day/.test(await g.ev(`document.getElementById("app").textContent`)) && await has(g, 'input[data-act="rcheck"]'), "one tap and the day has its checklist");
+await setField(g, 'input[data-act="rcheck"][data-id="r-practice-2"]', true);
+eq(await g.ev(`[!!peekDay("2026-12-21").checks["r-practice-2"], /1 of 6/.test(document.getElementById("app").textContent)]`), [true, true], "ticking a step sticks, and the card counts");
+await g.click('[data-act="tab"][data-to="settings"]');
+await setField(g, 'input[data-set="rname"][data-id="r-practice"]', "Swim practice day");
+ok(await has(g, 'input[data-set="rname"][data-id="r-practice"]'), "renaming doesn't repaint the field away");
+await g.click('[data-act="raddi"][data-id="r-practice"]');
+await setField(g, 'input[data-set="ritem"][data-id="r-practice"]:last-of-type', "x");
+await g.ev(`(() => { const all = document.querySelectorAll('input[data-set="ritem"][data-id="r-practice"]'); const el = all[all.length - 1]; el.value = "Hair dryer"; el.dispatchEvent(new Event("change", {bubbles:true})); })()`);
+eq(await g.ev(`[routineOf("r-practice").name, routineOf("r-practice").items.length, routineOf("r-practice").items.slice(-1)[0].text]`), ["Swim practice day", 7, "Hair dryer"], "checklists can be renamed and added to");
+await g.click('[data-act="rdelitem"][data-id="r-practice"][data-i="r-practice-1"]');
+eq(await g.ev(`routineOf("r-practice").items.length`), 6, "...and a step removed");
+await g.click('[data-act="rnew"]');
+eq(await g.ev(`state.routines.length`), 6, "a new checklist of her own");
+await g.click('[data-act="rdel"][data-id="r-game"]');
+ok(await g.ev(`!routineOf("r-game")`), "any checklist can be deleted, starters too");
+await g.click('[data-act="rrestore"]');
+ok(await g.ev(`!!routineOf("r-game")`), "...and the starters brought back");
+await g.ev(`dateRec("2026-12-26").extras.push({id:"m1", type:"meet", act:"swim", start:"08:00", end:"12:00", name:"Meet", one:""}); save(); go({s:"week", ws:"2026-12-21"})`);
+await g.click('[data-act="rfill"]');
+eq(await g.ev(`weekDays("2026-12-21").map(d => peekDate(d).routine)`), ["r-practice", "r-practice", "r-rest", "r-practice", "r-practice", "r-meet", "r-rest"],
+   "Fill in checklists picks one for every day: practice days, the meet, and rest days");
+ok(await has(g, '.rchip[data-act="rsheet"]'), "each day shows its checklist, tap to change");
+await g.click('.rchip[data-d="2026-12-23"]');
+await g.click('[data-act="rpick"][data-d="2026-12-23"][data-id="r-workout"]');
+eq(await g.ev(`peekDate("2026-12-23").routine`), "r-workout", "...and changing one is a tap");
+
+/* ---- water ---- */
+await g.ev(`go({s:"today", d:"2026-12-21"})`);
+await g.click('[data-act="water"][data-n="8"]');
+await g.click('[data-act="water"][data-n="20"]');
+await g.click('[data-act="water"][data-n="-8"]');
+eq(await g.ev(`peekDay("2026-12-21").water`), 20, "water adds up: +8, a bottle, −8");
+ok(/20 of 90 oz/.test(await text(g, ".water")), "the card shows progress to the goal");
+ok(/12 to 20 oz between 1:00 pm and 2:00 pm, then 6 to 8 oz right before/.test(await text(g, ".water")), "on a practice day it says when to drink before practice");
+await g.click('[data-act="tab"][data-to="settings"]');
+await setField(g, "#wgoal", "100");
+await setField(g, "#wbottle", "24");
+eq(await g.ev(`[state.prefs.waterGoal, state.prefs.bottle]`), [100, 24], "the goal and bottle size are settings");
+await setField(g, "#wgoal", "5");
+eq(await g.ev(`state.prefs.waterGoal`), 100, "a silly goal is refused");
+const ics3 = await g.ev(`weekIcs("2026-12-21")`);
+ok(/Water: drink 12 to 20 oz before Swim\r\nTRIGGER:-PT2H/.test(ics3) && /Time to get ready for Swim\. Fill your water bottle\.\r\nTRIGGER:-PT20M/.test(ics3), "Calendar reminds to drink two hours before practice, and to get ready and fill the bottle");
+ok(/carbs and protein within an hour/.test(ics3), "...and after practice, water and a snack");
+await setField(g, 'input[data-set="waterOn"]', false);
+ok(!/Water:/.test(await g.ev(`weekIcs("2026-12-21")`)), "water reminders can be turned off");
+await setField(g, 'input[data-set="waterOn"]', true);
+await g.ev(`dayRec("2026-12-20").water = 104; save(); go({s:"progress"})`);
+ok(/Water, the last 7 days/.test(await g.ev(`document.getElementById("app").textContent`)) && /Goal met 1 of 7 days/.test(await g.ev(`document.getElementById("app").textContent`)), "Progress shows the week's water");
+
+/* ---- fuel, meals for a day, the grocery list ---- */
+eq(await g.ev(`[groceryItem("1/2 cup rolled oats"), groceryItem("1 can black beans"), groceryItem("Salt and pepper"), groceryItem("1/2 apple, chopped"), groceryItem("2 green onions"), groceryItem("1 1/2 cups chocolate milk")]`),
+   ["Rolled oats", "Black beans", "Salt and pepper", "Apple", "Green onions", "Chocolate milk"], "ingredients become shopping-list items");
+await g.click('[data-act="tab"][data-to="fuel"]');
+eq(await g.ev(`document.querySelectorAll(".wgrid .wcard").length`), 16, "Fuel shows the starter recipes");
+await g.click('[data-act="fcat"][data-v="dinner"]');
+eq(await g.ev(`[...new Set([...document.querySelectorAll(".wgrid .wcard h3")].map(h => state.recipes.find(r => r.name === h.textContent).cat))]`), ["dinner"], "the kind chips filter the list");
+await g.click('[data-act="fcat"][data-v="all"]');
+await g.click('[data-act="recipe"][data-id="f-oats"]');
+ok(/You need/.test(await text(g, ".sheet")) && /rolled oats/.test(await text(g, ".sheet")), "a recipe opens with what you need and how");
+await g.click('.sheet [data-act="mealsheet"][data-id="f-oats"]');
+await setField(g, "#sh-day", "2026-12-22", "input");
+await g.click('[data-act="savemeal"]');
+eq(await g.ev(`[peekDate("2026-12-22").meals.map(m => [m.rid, m.slot]), state.groceries.length]`), [[["f-oats", "breakfast"]], 6], "added to a day as breakfast, with its 6 ingredients on the grocery list");
+await g.click('[data-act="togroc"][data-id="f-oats"]');
+eq(await g.ev(`state.groceries.length`), 6, "sending it again doesn't double the list");
+await g.ev(`go({s:"today", d:"2026-12-22"})`);
+ok(/Classic overnight oats/.test(await text(g, "#app")) && /Breakfast/.test(await g.ev(`document.getElementById("app").textContent`)), "Today shows the day's meals");
+await g.click('[data-act="tab"][data-to="groceries"]');
+await setField(g, "#gnew", "Bananas", "input");
+await g.click('[data-act="gadd"]');
+eq(await g.ev(`state.groceries.slice(-1)[0].text`), "Bananas", "the grocery list takes her own items");
+await setField(g, 'input[data-act="gcheck"]', true);
+eq(await g.ev(`state.groceries.filter(x => x.done).length`), 1, "...ticks them off");
+await g.click('[data-act="greset"]');
+eq(await g.ev(`state.groceries.filter(x => x.done).length`), 0, "Reset unticks everything and keeps the list");
+await g.click(`[data-act="gdel"]`);
+eq(await g.ev(`state.groceries.length`), 6, "an item can be removed");
+await g.click('[data-act="gclear"]');
+eq(await g.ev(`state.groceries.length`), 0, "...or the whole list cleared");
+await g.click('[data-act="tab"][data-to="fuel"]');
+await g.click('[data-act="newrecipe"]');
+await setField(g, "#fname", "Honey yogurt bowl", "input");
+await setField(g, "#fing", "1 cup plain Greek yogurt\n1 tbsp honey\n1/2 cup granola", "input");
+await g.click('[data-act="saverecipe"]');
+eq(await g.ev(`(() => { const r = state.recipes.find(r => r.name === "Honey yogurt bowl"); return r && [r.cat, r.ing.length]; })()`), ["mine", 3], "she can add her own favorite");
+await g.click('[data-act="recipe"][data-id="f-toast"]');
+await g.click('[data-act="editrecipe"][data-id="f-toast"]');
+await g.click('[data-act="delrecipe"]');
+ok(await g.ev(`!recipeOf("f-toast")`), "any recipe can be removed, starters too");
+await g.click('[data-act="restorerecipes"]');
+ok(await g.ev(`!!recipeOf("f-toast")`), "...and the starters brought back");
+
+/* ---- tips: helpful, or not ---- */
+await g.ev(`go({s:"fuel"})`);
+await g.click('[data-act="tipsave"][data-k="fuelAfter"]');
+ok(await g.ev(`!!state.tips.saved.fuelAfter`), "Helpful saves a tip");
+await g.ev(`go({s:"progress"})`);
+ok(/Tips you saved/.test(await g.ev(`document.getElementById("app").textContent`)) && /Chocolate milk works/.test(await g.ev(`document.getElementById("app").textContent`)), "...and it shows on Progress");
+await g.ev(`go({s:"fuel"})`);
+await g.click('[data-act="tiphide"][data-k="foodFirst"]');
+ok(!/Protein powders aren't needed/.test(await g.ev(`document.getElementById("app").textContent`)), "Not helpful hides a tip");
+await g.click('[data-act="tab"][data-to="settings"]');
+ok(/1 tip hidden/.test(await g.ev(`document.getElementById("app").textContent`)), "Settings says how many are hidden");
+await g.click('[data-act="tipsunhide"]');
+ok(await g.ev(`!Object.keys(state.tips.hidden).length`), "...and brings them back");
+
+/* ---- a clean slate: starters can be hidden ---- */
+await g.ev(`go({s:"workouts"})`);
+await g.click('[data-act="hidew"][data-id="s-core"]');
+ok(await g.ev(`!document.querySelector('[data-act="dow"][data-id="s-core"]') && !suggestWeek("2026-12-28").some(x => x.wid === "s-core")`), "a hidden starter is gone from the list and from suggestions");
+await g.click('[data-act="unhidew"]');
+ok(await has(g, '[data-act="dow"][data-id="s-core"]'), "...until she shows it again");
+
+/* ---- the mile goal ---- */
+await g.click('[data-act="tab"][data-to="settings"]');
+await setField(g, "#rungoal", "8:30");
+await g.ev(`go({s:"progress"})`);
+ok(/goal 8:30, 30 s to go/.test(await g.ev(`document.getElementById("app").textContent`)), "a mile goal, and how far off it is");
+
+/* ---- the Sunday sit-down, step by step ---- */
+await g.ev(`window.__t = new Date(2026, 11, 27, 10, 0).getTime(); go({s:"week", ws:"2026-12-28"})`);
+ok(/Plan the week: \d of 5 done/.test(await text(g, ".plansteps")), "the week being planned shows the steps");
+await g.click('[data-act="planok"]');
+await g.click('[data-act="rfill"]');
+if(await has(g, '[data-act="keepall"]')) await g.click('[data-act="keepall"]');
+await g.ev(`dateRec("2026-12-29").meals.push({id:"mz", rid:"f-bowl", slot:"dinner"}); dateRec("2026-12-28").sent = true; save(); render()`);
+ok(/This week is planned\. Let it run\./.test(await text(g, ".plansteps")), "every step done: the week is planned");
+ok(/getting ready and driving/.test(await text(g, ".glance")), "the glance counts the time getting ready and driving");
+await g.ev(`go({s:"today", d:"2026-12-29"})`);
+ok(!/ am: a meal by [1-6]:\d\d am/.test(await text(g, "#app")), "the fuel hint never says to eat a meal before dawn");
+ok(g.errors.length === 0, "no errors through routines, buffers, water, fuel, groceries, tips and the plan: " + g.errors.join(" | "));
 g.close();
 
 process.exit(report("ribbon") ? 0 : 1);
