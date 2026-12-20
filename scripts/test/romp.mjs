@@ -1308,6 +1308,192 @@ if (await g.ev(`(() => { try{ return !!document.createElement("canvas").getConte
 }
 g.close();
 
+/* ---- Comics: tilting someone, and twisting the photo straight ---- */
+g = await boot(FILE);
+await g.ev("paused = true");
+await g.ev(`(() => { book = []; window.__bob = keepInBook(${J(D.stick)}, "Bob");
+  openComics(); newComic(); setLayout(1); openScene(0); addCast(__bob); return true; })()`);
+eq(await g.ev("curPanel().cast[0].tilt"), 0, "someone new in a panel stands straight");
+await g.click("#cTiltR"); await g.click("#cTiltR");
+eq(await g.ev("curPanel().cast[0].tilt"), 30, "↻ tilts the chosen one 15° at a time");
+await g.click("#cFlip");
+eq(await g.ev("[curPanel().cast[0].facing, curPanel().cast[0].tilt]"), [-1, -30], "flipped, it leans the other way too");
+await g.ev("curPanel().cast[0].tilt = 165; renderSceneView()");
+await g.click("#cTiltR");
+eq(await g.ev("curPanel().cast[0].tilt"), 180, "upside down at 180°");
+await g.click("#cTiltR");
+eq(await g.ev("curPanel().cast[0].tilt"), -165, "and on round, back toward straight");
+// lying down: Bob on his side stays on his side, on the floor, as he plays
+await g.ev("curPanel().cast[0].tilt = 90; curPanel().cast[0].facing = 1; changeSel(m => {})");
+const lying = await g.ev(`(() => { const m = curPanel().cast[0], low = restY(m); m.tilt = 0; const tall = restY(m); m.tilt = 90; m.y = low;
+  startPlay([[0, 0]], 0, "scene"); for(let i = 0; i < 60 * 6; i++) sceneTick(STEP);
+  const c = scene.cast[0], a = normAngle(c.body.getAngle() - c.rest), tilt = normAngle(c.rest);
+  stopPlay(); return {lowerWhenLying: low > tall, tilt: +tilt.toFixed(2), off: +Math.abs(a).toFixed(2)}; })()`);
+ok(lying.lowerWhenLying, "lying down, his middle is nearer the floor than standing");
+ok(Math.abs(lying.tilt - Math.PI / 2) < .7 && lying.off < .5, "after 6 seconds playing he's still lying down: " + J(lying));
+// hit-testing follows the tilt: a tap on the tilted figure still picks it
+eq(await g.ev(`(() => { const cv = document.getElementById("cSceneCv"), r = cv.getBoundingClientRect(), R = cSceneRect, m = curPanel().cast[0];
+  const cx = r.left + R.x + m.x * R.w, cy = r.top + R.y + m.y * R.h;
+  cSel = -1; return castAt({currentTarget: cv, clientX: cx, clientY: cy}); })()`), 0, "a tap on him, lying down, still picks him");
+const keptTilt = await g.ev(`JSON.parse(localStorage.getItem("romp:comics:v1")).comics[0].pages[0].panels[0].cast[0].tilt`);
+eq(keptTilt, 90, "the tilt is saved with him");
+eq(await g.ev(`cleanCast({doodle: "a", x: .5, y: .5}).tilt`), 0, "a comic saved before tilting existed stands everyone straight");
+await g.ev("closeComics()");
+// the photo: two fingers twist it about their middle; nearly straight snaps straight
+if (await g.ev(`(() => { try{ return !!document.createElement("canvas").getContext("2d"); }catch(e){ return false; } })()`)) {
+  await g.ev(`(() => { openCard(); const c = document.createElement("canvas"); c.width = 400; c.height = 300;
+    const x = c.getContext("2d"); x.fillStyle = "#eee"; x.fillRect(0, 0, 400, 300); x.lineWidth = 8; x.strokeStyle = "#222"; x.strokeRect(100, 80, 200, 140);
+    return setPhoto(c, 400, 300); })()`);
+  const twist = await g.ev(`(() => { const r = pad.getBoundingClientRect(), w = r.width || padPx, h = r.height || padPx;
+    const at = (id, x, y) => ({pointerId: id, pointerType: "touch", clientX: r.left + x / PAD * w, clientY: r.top + y / PAD * h, preventDefault(){}});
+    const t0 = {...traceAt}, mid = [(500 - t0.x) / t0.s, (500 - t0.y) / t0.s];    // the photo's pixel under the pad's middle
+    padDown(at(2, 400, 500)); padDown(at(3, 600, 500));
+    padMove(at(2, 500, 400)); padMove(at(3, 500, 600));                              // a quarter turn, clockwise
+    padUp(at(2, 500, 400)); padUp(at(3, 500, 600));
+    const t = traceAt, c = Math.cos(t.r), sn = Math.sin(t.r);
+    const still = [t.x + t.s * (c * mid[0] - sn * mid[1]), t.y + t.s * (sn * mid[0] + c * mid[1])].map(Math.round);
+    const turned = +t.r.toFixed(3);
+    padDown(at(4, 400, 500)); padDown(at(5, 600, 500));
+    padMove(at(4, 400, 506)); padMove(at(5, 600, 494));                              // back a little, not quite straight
+    padUp(at(4, 400, 506)); padUp(at(5, 600, 494));
+    const back = +traceAt.r.toFixed(3);
+    return {turned, still, scale: +(traceAt.s / t0.s).toFixed(2), back}; })()`);
+  eq([twist.turned, twist.still, twist.scale], [+(Math.PI / 2).toFixed(3), [500, 500], 1],
+     "two fingers twist the photo about their middle, without changing its size");
+  ok(Math.abs(twist.back - (Math.PI / 2 - 0.06)) < .01, "a small twist turns it a little: " + twist.back);
+  await g.ev(`(() => { traceAt.r = .03; const r = pad.getBoundingClientRect();
+    const at = (id, x, y) => ({pointerId: id, pointerType: "touch", clientX: r.left + x / PAD * (r.width || padPx), clientY: r.top + y / PAD * (r.height || padPx), preventDefault(){}});
+    padDown(at(6, 400, 500)); padDown(at(7, 600, 500)); padUp(at(6, 400, 500)); padUp(at(7, 600, 500)); return true; })()`);
+  eq(await g.ev("traceAt.r"), 0, "let go nearly straight, it snaps straight");
+  await g.ev("closeCard()");
+}
+g.close();
+
+/* ---- Comics: play from a panel, Next, placing anywhere, no hearts, sets ---- */
+g = await boot(FILE);
+await g.ev("paused = true");
+await g.ev(`(() => { book = []; window.__bob = keepInBook(${J(D.stick)}, "Bob"); window.__ann = keepInBook(${J(D.ball)}, "Ann");
+  openComics(); newComic(); setLayout(3); for(let i = 0; i < 3; i++){ openScene(i); addCast(__bob); addCast(__ann); }
+  showCView("cPage"); return true; })()`);
+// a tap on the page chooses a panel; Play from here starts there; a tap on the chosen one opens it
+const tapPanel = i => g.ev(`(() => { const cv = document.getElementById("cPageCv"), r = cv.getBoundingClientRect(), R = cPageRect, p = cComic.pages[0].panels[${i}];
+  cv.dispatchEvent(new MouseEvent("click", {bubbles: true, clientX: r.left + R.x + (p.x + p.w / 2) * R.w, clientY: r.top + R.y + (p.y + p.h / 2) * R.h})); return true; })()`);
+await tapPanel(2);
+eq(await g.ev("[cPick, document.getElementById('cScene').hidden, !document.getElementById('cPickRow').hidden]"), [2, true, true],
+   "a tap on a panel chooses it (and doesn't open it)");
+await g.click("#cPlayHere");
+eq(await g.ev("[cPlay.i, scene.panel === cComic.pages[0].panels[2]]"), [2, true], "Play from here starts at the chosen panel");
+// Next always goes on, even with the script still going
+await g.ev(`(() => { stopPlay(); const p = cComic.pages[0].panels[0]; p.beats = [{who: 0, do: "say", text: "a long line that takes its time", when: "open"}]; startPlay(playList(cComic), 0, "page");
+  for(let i = 0; i < 60; i++) sceneTick(STEP); return true; })()`);
+await g.click("#cNext");
+eq(await g.ev("cPlay.i"), 1, "Next goes to the next panel at once, script or no script");
+await g.ev("cPlay.i = 2; showPlayPanel()");
+await g.click("#cNext");
+ok(await g.ev("!document.getElementById('cEnd').hidden"), "and after the last: The end");
+await g.ev("stopPlay()");
+await tapPanel(2); await tapPanel(2);
+ok(await g.ev("!document.getElementById('cScene').hidden && cPanelI === 2"), "a tap on the chosen panel opens it");
+// placing: someone let go up in the air stays there, and drops when the panel starts
+const air = await g.ev(`(() => { const p = curPanel(), cv = document.getElementById("cSceneCv"), r = cv.getBoundingClientRect(), R = cSceneRect, m = p.cast[0];
+  const cx = r.left + R.x + m.x * R.w, cy = r.top + R.y + m.y * R.h;
+  sceneDown({currentTarget: cv, pointerId: 3, clientX: cx, clientY: cy});
+  sceneMove({pointerId: 3, clientX: cx, clientY: r.top + R.y + .2 * R.h}); sceneUp({pointerId: 3});
+  const placed = m.y;
+  startPlay([[0, 2]], 0, "scene"); const c = scene.cast[0], y0 = toU(c.body.getPosition().y);
+  for(let i = 0; i < 60 * 3; i++) sceneTick(STEP);
+  const y1 = toU(c.body.getPosition().y); stopPlay();
+  return {placed: +placed.toFixed(2), startsUp: y0 < PANEL_H * .35, lands: y1 > PANEL_H * .6}; })()`);
+eq(air, {placed: .2, startsUp: true, lands: true}, "someone let go up in the air stays there, starts there and drops to the floor when it plays");
+// no hearts in a comic
+eq(await g.ev(`(() => { const p = curPanel(); p.cast[0].x = .45; p.cast[1].x = .55; p.cast[0].y = p.cast[1].y = .7;
+  startPlay([[0, 2]], 0, "scene"); let hearts = 0;
+  for(let i = 0; i < 60 * 12; i++){ sceneTick(STEP); for(const c of chars) if(c.heart > 0) hearts++; }
+  stopPlay(); return hearts; })()`), 0, "two side by side in a panel for 12 seconds: no hearts");
+// sets
+await g.click("#cSetBtn");
+eq(await g.ev("[...document.querySelectorAll('#cSetList .dname')].map(e => e.textContent)"), ["No set", "Hills", "A room", "The park", "+ Draw a set"],
+   "the set shelf: none, three built in, and draw your own");
+await g.ev(`[...document.querySelectorAll('#cSetList .dcard')][1].querySelector(".thumb").click()`);
+eq(await g.ev("[curPanel().set, document.getElementById('cSetSheet').hidden]"), ["stock:hills", true], "picking Hills puts it behind the panel");
+const onHill = await g.ev(`(() => { const p = curPanel(); p.cast.length = 1; p.beats = []; p.cast[0].x = .5; p.cast[0].y = .1;
+  startPlay([[0, 2]], 0, "scene"); for(let i = 0; i < 60 * 4; i++) sceneTick(STEP);
+  const c = scene.cast[0], y = toU(c.body.getPosition().y); stopPlay(); return Math.round(y); })()`);
+ok(onHill < 720 * .75, "the set's lines are solid: someone dropped over the hill stands on it, well above the floor (" + onHill + " of " + 720 + ")");
+await g.click("#cSetBtn");
+await g.ev(`document.querySelector('#cNewSet .thumb').click()`);
+eq(await g.ev("[cardOpen, document.getElementById('done').textContent]"), [true, "Use this set"], "+ Draw a set opens the drawing card");
+await g.ev(`(() => { strokes = ${J(D.worm)}; document.getElementById("nameIn").value = "Castle"; syncCard(); letItGo(); return true; })()`);
+const setSaved = await g.ev(`(() => { const d = JSON.parse(localStorage.getItem("romp:sets:v1")); return [d.v, d.sets.map(t => t.name), curPanel().set === d.sets[0].id, book.length]; })()`);
+eq(setSaved, [1, ["Castle"], true, 2], "a drawn set is kept on the set shelf (not in the book) and used in the panel");
+await g.click("#cSetBtn");
+await g.ev(`(() => { const rm = document.querySelector("#cSetList .remove"); rm.click(); rm.click(); return true; })()`);
+eq(await g.ev(`[sets.length, setById(curPanel().set), JSON.parse(localStorage.getItem("romp:sets:v1")).sets.length]`), [0, null, 0],
+   "removing a set: panels that used it just have none");
+await g.ev(`document.getElementById("cSetClose").click(); startPlay([[0, 2]], 0, "scene"); for(let i = 0; i < 30; i++) sceneTick(STEP); stopPlay()`);
+ok(true, "and they still play");
+g.close();
+g = await boot(FILE, {storage: {"romp:sets:v1": JSON.stringify({v: 7, sets: []})}});
+eq(await g.ev("setsReadOnly"), true, "sets saved by a newer build are left alone");
+g.close();
+
+/* ---- Use the drawing: a photo's own lines made into strokes ---- */
+g = await boot(FILE);
+await g.ev("paused = true");
+// on made-up ink (no canvas needed): a pencil ring, a dot, a red crayon line, and a line running off the edge
+const lifted = await g.ev(`(() => {
+  const N = 200, d = new Uint8ClampedArray(N * N * 4);
+  const ink = (x, y, r, g, b) => { if(x < 0 || y < 0 || x >= N || y >= N) return; const i = (y * N + x) * 4; d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255; };
+  for(let y = 0; y < N; y++) for(let x = 0; x < N; x++){
+    const r = Math.hypot(x - 100, y - 90);
+    if(r > 47.5 && r < 52.5) ink(x, y, 90, 90, 95);                    // the ring, 5 cells wide
+    if(Math.hypot(x - 30, y - 30) < 3) ink(x, y, 60, 60, 60);           // an eye
+    if(x >= 40 && x <= 160 && Math.abs(y - 170) < 2.5) ink(x, y, 215, 40, 40);   // red crayon
+    if(x <= 60 && Math.abs(y - 15) < 2) ink(x, y, 90, 90, 95);          // runs off the left edge
+  }
+  const out = inkToStrokes(d, N, 5, 0);
+  const box = s => { const xs = [], ys = []; for(let i = 0; i < s.p.length; i += 3){ xs.push(s.p[i]); ys.push(s.p[i + 1]); }
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+  const dots = out.filter(s => s.p.length === 3), lines = out.filter(s => s.p.length > 3);
+  const ring = lines.find(s => box(s)[3] < 800), red = lines.find(s => box(s)[1] > 800);
+  return {n: out.length, valid: validStrokes(out), dots: dots.map(s => [s.p[0], s.p[1]]),
+    ring: ring && {box: box(ring), w: ring.p[2], c: ring.c}, red: red && {box: box(red), c: COLORS[red.c]},
+    edge: lines.some(s => box(s)[1] < 120)};
+})()`);
+ok(lifted.valid && lifted.n <= 5, "made-up ink lifts to a handful of valid strokes: " + lifted.n);
+ok(lifted.dots.length === 1 && Math.abs(lifted.dots[0][0] - 152) < 12 && Math.abs(lifted.dots[0][1] - 152) < 12, "a small blob is a dot, where it was: " + J(lifted.dots));
+ok(lifted.ring && lifted.ring.box.every((v, i) => Math.abs(v - [252, 202, 752, 702][i]) < 25), "the ring is a line round where the ring was: " + J(lifted.ring && lifted.ring.box));
+ok(lifted.ring && lifted.ring.w > 120 && lifted.ring.w < 260 && lifted.ring.c === 0, "a pencil line keeps its weight, in the pen's colour: " + (lifted.ring && lifted.ring.w));
+ok(lifted.red && /^#(D7263D|9E1B32|FF6FA8)$/i.test(lifted.red.c), "a red crayon line stays red: " + (lifted.red && lifted.red.c));
+ok(!lifted.edge, "a line running off the pad is left out");
+// the whole way: Photo, then Use the drawing
+if (await g.ev(`(() => { try{ return !!document.createElement("canvas").getContext("2d"); }catch(e){ return false; } })()`)) {
+  await g.ev(`(() => { openCard(); const c = document.createElement("canvas"); c.width = 900; c.height = 700; const x = c.getContext("2d");
+    const gr = x.createLinearGradient(0, 0, 900, 0); gr.addColorStop(0, "#a3a39c"); gr.addColorStop(1, "#efeee6"); x.fillStyle = gr; x.fillRect(0, 0, 900, 700);
+    x.strokeStyle = "#3a3a40"; x.lineWidth = 7; x.lineCap = "round"; x.beginPath();
+    x.arc(450, 200, 60, 0, 7); x.moveTo(450, 260); x.lineTo(450, 420); x.moveTo(370, 320); x.lineTo(530, 320);
+    x.moveTo(450, 420); x.lineTo(390, 560); x.moveTo(450, 420); x.lineTo(510, 560); x.stroke();
+    x.fillStyle = "#3a3a40"; x.beginPath(); x.arc(428, 190, 7, 0, 7); x.arc(472, 190, 7, 0, 7); x.fill();
+    return setPhoto(c, 900, 700); })()`);
+  ok(await g.ev(`!document.getElementById("photoBar").hidden && !!document.getElementById("photoLift")`), "the photo's bar offers Use the drawing");
+  const t0 = Date.now();
+  await g.click("#photoLift");
+  const ms = Date.now() - t0;
+  const got = await g.ev(`({n: strokes.length, valid: validStrokes(strokes), photo: !!tracePic, bar: document.getElementById("photoBar").hidden,
+    dots: strokes.filter(s => s.p.length === 3).length, undo: !document.getElementById("undo").disabled})`);
+  ok(got.n >= 5 && got.n <= 20 && got.valid, "a photo of a stick figure becomes its own lines: " + got.n + " strokes");
+  eq([got.photo, got.bar, got.dots, got.undo], [false, true, 2, true], "the photo goes, the bar goes, both eyes are dots, and Undo is ready");
+  ok(ms < 3000, "and it takes a moment, not an age: " + ms + " ms");
+  await g.click("#undo");
+  eq(await g.ev("[strokes.length, !!tracePic]"), [0, true], "one Undo takes it all back, photo and all");
+  await g.click("#photoBtn"); await g.click("#photoLift");
+  await g.ev(`(() => { document.getElementById("nameIn").value = "Lifted"; letItGo(); return true; })()`);
+  const kept = await g.ev(`(() => { const p = book.find(b => b.name === "Lifted"); return p && {valid: validStrokes(p.strokes), keys: Object.keys(p)}; })()`);
+  ok(kept && kept.valid && !kept.keys.some(k => /photo|pic|image/i.test(k)), "kept in the book as an ordinary doodle, lines only");
+  ok(!(await g.ev(`JSON.stringify(localStorage).includes("data:image")`)), "and no picture is saved");
+}
+g.close();
+
 /* ---- zoom lock and rotation ---- */
 g = await boot(FILE);
 await checkZoomLock(g, DIR, {ok, eq});

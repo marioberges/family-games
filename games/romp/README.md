@@ -129,11 +129,25 @@ usual pens and fills. It is the first step towards Comics (see the design doc
   drawing on a big page fills it. Specks and the photo's edges (shadows, the
   table) don't count towards the box.
 - **Moved by hand.** While the photo's bar is up, one finger drags the photo
-  and two pinch it; nothing draws. *Trace it!* (or picking a colour, the
+  and two pinch and twist it, so a drawing done at a slant can be stood up
+  straight before it's traced (let go within 3° of straight and it snaps
+  straight); nothing draws. *Trace it!* (or picking a colour, the
   eraser or Fill) goes back to drawing; *Photo* again brings the bar back;
   *New photo* and *No photo* do what they say. Tinker hides the photo.
 - **Never kept.** Only the lines drawn over it are saved, as an ordinary
   doodle. The photo is dropped when the card closes.
+- **Use the drawing.** In place of tracing, the photo's own lines become
+  strokes, so the doodle is the child's drawing, wobbles and all, and still
+  an ordinary doodle (erase, fill, Tinker, keep in the book). The photo as it
+  sits on the pad is read at 500 cells across: the ink is closed up a little,
+  specks are dropped, and it is thinned to a one-cell skeleton (Zhang-Suen),
+  walked into lines between ends and forks. Each point's width is twice its
+  distance to the paper (×0.75), so a line keeps its weight; a blob too small
+  to thin is a dot. Lines drawn in a colour take the nearest palette colour,
+  pencil takes the pen's. A line that runs off the pad is left out (the
+  floor, a neighbour, a panel's border): zoom in on one figure and its
+  surroundings mostly drop away. One Undo takes it all back, photo included.
+  On the pool comic's figures: 50–200 strokes, 7–15 KB, 30–100 ms.
 
 ## Tinker: doodles you design to move
 
@@ -277,11 +291,16 @@ panels, each panel a scene with a cast, played one panel at a time, full
 screen. Design: the "Romp Comics" design doc.
 
 - **A comic** is pages; a new page asks how many panels (1–4, laid out like
-  a comic page). Tap a panel to open it.
+  a comic page). Tap a panel to choose it (*▶ Play from here*, *✏️ Change
+  this panel*); tap it again to open it.
 - **A panel** gets its cast from the book (*+ From my book*) or a new drawing
   (*+ Draw someone*, which keeps it in the book too). Drag someone to move
-  them; let go and they land on the floor, as they will when it plays. *Flip*
-  mirrors the whole doodle (lines, fills, hinges); *Smaller*/*Bigger* step
+  them, anywhere, up in the air too: they start there and drop when the
+  panel plays. *Flip*
+  mirrors the whole doodle (lines, fills, hinges, and which way it leans);
+  *↺*/*↻* tilt it 15° at a time, so someone can lean, lie down or stand on
+  their head; playing, it stands at that tilt (its self-righting aims there,
+  held harder the more it leans, or gravity would pull a lean over); *Smaller*/*Bigger* step
   through seven sizes. Up to six in a panel.
 - **Playing.** Each panel is a small Romp world of its own: its bottom is the
   floor, its top and sides are walls, and it is 720 world units tall, so a
@@ -327,6 +346,19 @@ screen. Design: the "Romp Comics" design doc.
      to how tall it was drawn; words become *say* steps in reading order.
      An empty page is filled; otherwise the page is added. The photo itself
      is never kept.
+- **Sets.** *🏞 Set* puts a set behind a panel: built in (*Hills*, *A room*,
+  *The park*) or drawn on the drawing card (*+ Draw a set*; trace one with
+  Photo too). A set covers its panel with its bottom on the floor, and its
+  lines are solid (edges on the panel's ground, so everything treats them as
+  ground): characters stand on drawn hills, bump into drawn walls, jump onto
+  a drawn table. Fills are only colour. Sets are kept on their own shelf,
+  `romp:sets:v1` (`{v: 1, sets: [{id, name, strokes, made}]}`); a removed
+  set leaves its panels with none. With a set, someone new in a panel starts
+  up high and drops onto it.
+- **No hearts in a comic**: characters don't greet each other there; the
+  story says who likes whom.
+- **Next** on the play bar goes to the next panel at once; a tap on the
+  panel moves the script along first.
 - **The same each time.** Each panel keeps a seed, and while it plays
   `Math.random` is a generator seeded from it, so a panel plays out the same
   way every time.
@@ -369,7 +401,7 @@ and goes read-only, rather than dropping a drawing it can't read.
 Sprites and colliders are rebuilt from strokes on load.
 
 `romp:comics:v1` holds the comics: `{v: 1, comics: [{id, name, made, pages:
-[{aspect, panels: [{x, y, w, h, seed, cast: [{doodle, x, y, size, facing}],
+[{aspect, panels: [{x, y, w, h, seed, cast: [{doodle, x, y, size, facing, tilt}],
 beats: [{who, do: "walk", to} | {who, do: "say", text}, when]}]}]}]}`; `who`
 is a cast member's place in the cast, `when` is open, tap, with or after. Page and panel positions are fractions; `doodle` is a book
 page's id. A doodle removed from the book leaves an empty place in its panels

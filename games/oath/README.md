@@ -86,7 +86,7 @@ points.
 ## Content
 
 Every fact was looked up, and `../../notes/oath-coverage.md` gives the source
-and the passage for each card. The clues are written for a nine-year-old: plain,
+and the passage for each card. The clues are written for ages 8 to 10: plain,
 specific, never unkind about anyone, and recent presidents get exactly the same
 treatment as everyone else. Legends are left out; the one that appears (Taft
 and the bathtub) is labelled untrue.

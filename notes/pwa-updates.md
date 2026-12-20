@@ -251,7 +251,7 @@ concluded "second cold launch." Combine that with iOS's freezing and you get:
 
 A cold start happens when: the device reboots, iOS evicts the app under memory pressure,
 or someone swipes it out of the app switcher. None of those are things you can ask a
-seven-year-old to do reliably. **This — not the missing `VERSION` bump — is why the
+young child to do reliably. **This — not the missing `VERSION` bump — is why the
 family would still be on the old build.**
 
 The fix is not a new caching strategy. It is to make **resume behave like a launch**:

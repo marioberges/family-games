@@ -17,9 +17,26 @@ tried on the iPad or with the real gear. What it does in detail: Lark's README, 
 
 **Prizes (16 Dec 2026, Mario):** the instruments arrive one at a time as prizes. Christmas Day
 brings only the PO-12; the FM-1 and then the MiniLab 3 are wrapped presents on the map, earned by a
-sticker for every adventure of the stage before (Done counts) and unwrapped by a grown-up. Later: a
-laptop stage (the MiniLab into Lark on the Mac in Chrome, which has Web MIDI; the Fast Track Pro).
-Branch `lark-gear-prizes`, on top of `lark-gear`.
+sticker for every adventure of the stage before (Done counts) and unwrapped by a grown-up. Merged
+18 Dec 2026 (#29, #30).
+
+**18 Dec 2026, Mario, after trying it:** (1) the FM-1 has no piano keys but rubber pill buttons
+laid out like them, so draw what the child will see; the PO-12 drawing checked the same way (it was
+missing sound, pattern, bpm, funct, FX, play and write, all named in Meet the PO-12). (2) After the
+last present, point at the next one: the computer, with GarageBand. Shown, not unwrappable; its
+adventures (GarageBand, the MiniLab into the Mac, recording the PO-12 and FM-1 track by track) are
+a later update, and become the fourth present. Branch `lark-gear-fm1-computer`.
+
+**19 Dec 2026, Mario:** a pair of PreSonus Eris 3.5 speakers are gifts too. Second present, after the
+PO-12 (which has its own small speaker); if it is too quiet on the day, Mic check's "Unwrap the next
+present now" brings the speakers out at once. Order: PO-12, speakers, FM-1, MiniLab 3, then the
+computer. Saved progress is renumbered (`v:2`). Branch `lark-gear-speakers`, on top of
+`lark-gear-fm1-computer`.
+
+**19 Dec 2026, Mario:** a printed booklet with each present, so the child isn't tied to the iPad.
+Built in Lark from the same missions and drawings (Mic check → Booklet 1-4, a print view over
+Lark); the Grown-ups page became a list of sections (`GROWN`) that both the page and the booklets
+use. Branch `lark-gear-booklets`, on top of `lark-gear-speakers`.
 
 It grows out of "The Little Groove Lab", a static guide Mario made with another agent
 (handoff of 29 Nov 2026). That guide has the curriculum and the safety rules, but nothing in it plays
