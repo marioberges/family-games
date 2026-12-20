@@ -180,8 +180,31 @@ eq(await g.ev(`document.querySelectorAll(".entry").length`), 8, "the eight usual
 await setField(g, 'input[data-set="estart"][data-id="t4"]', "18:30");
 eq(await g.ev(`state.week.tue.find(e => e.id === "t4").start`), "18:30", "a start time can change");
 ok((await g.ev(brief("2026-12-22"))).includes("P Swim 18:30"), "...and the plan follows it");
+/* the iPad's time wheel sends change while it is still turning: a repaint then
+   swaps the field out from under the picker and closes it (seen 19 Dec 2026) */
+for(const sel of ['input[data-set="estart"][data-id="t4"]', 'input[data-set="eend"][data-id="t4"]', "#mw", "#me",
+                  'select[data-set="eact"][data-id="t4"]', 'select[data-set="actkind"][data-id="swim"]', 'input[data-set="sound"]']){
+  const same = await g.ev(`(() => {
+    const el = document.querySelector(${JSON.stringify(sel)});
+    el.dispatchEvent(new Event("change", {bubbles:true}));
+    el.dispatchEvent(new Event("change", {bubbles:true}));
+    return document.contains(el);
+  })()`);
+  ok(same, "a change keeps the same field on screen, so a picker stays open: " + sel);
+}
 await setField(g, 'input[data-set="estart"][data-id="t4"]', "21:00");
-eq(await g.ev(`state.week.tue.find(e => e.id === "t4").end`), "22:00", "a start after the end pushes the end out an hour");
+eq(await g.ev(`state.week.tue.find(e => e.id === "t4").end`), "20:00", "while the wheel turns, a start past the end is left alone");
+await setField(g, 'input[data-set="estart"][data-id="t4"]', "21:00", "focusout");
+eq(await g.ev(`[state.week.tue.find(e => e.id === "t4").end, document.querySelector('input[data-set="eend"][data-id="t4"]').value]`), ["22:00", "22:00"],
+   "leaving the field pushes the end out an hour, on screen too");
+await setField(g, 'input[data-set="eend"][data-id="t3"]', "15:30");
+await setField(g, 'input[data-set="eend"][data-id="t3"]', "15:30", "focusout");
+eq(await g.ev(`state.week.tue.find(e => e.id === "t3").start`), "14:30", "an end before the start pulls the start back an hour");
+await setField(g, 'input[data-set="estart"][data-id="t3"]', "17:00");
+await g.click('[data-act="tab"][data-to="today"]');
+eq(await g.ev(`(e => [e.start, e.end])(state.week.tue.find(e => e.id === "t3"))`), ["17:00", "18:00"],
+   "a field never left is put right on the way out of Settings");
+await g.ev(`go({s:"settings"})`);
 await setField(g, 'input[data-set="actname"][data-id="swim"]', "Swimming");
 eq(await g.ev(`state.acts.find(a => a.id === "swim").name`), "Swimming", "an activity can be renamed");
 ok(await g.ev(`[...document.querySelectorAll('select[data-set="eact"] option[value="swim"]')].every(o => o.textContent === "Swimming")`),
