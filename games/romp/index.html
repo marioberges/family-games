@@ -144,6 +144,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
   font-weight:600;font-size:14px;line-height:1.2}
 #photoBar .tool{padding:8px 11px;font-size:14px;white-space:nowrap;flex:none}
 #photoBar[hidden]{display:none}
+#showBtn[hidden]{display:none}
 #photoBar .spacer{flex:1}
 #photoBar .go{background:var(--gold)}
 @media (max-width:760px){ #photoBar{flex-wrap:wrap;justify-content:flex-end} }
@@ -197,7 +198,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
 .cscript{width:290px;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
 .cscript ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
 .beat{background:#fff;border-radius:14px;padding:8px 10px;box-shadow:inset 0 0 0 2px rgba(11,30,45,.07);display:grid;
-  grid-template-columns:1fr auto auto;gap:4px 6px;align-items:center;font-size:15px}
+  grid-template-columns:1fr auto auto auto;gap:4px 6px;align-items:center;font-size:15px}
+.beat.on{box-shadow:inset 0 0 0 3px var(--gold)}
 .beat .what{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .beat select{grid-column:1 / -1;font:inherit;font-size:14px;padding:6px;border-radius:10px;border:2px solid rgba(11,30,45,.12);background:#fff}
 .beat .tool{padding:5px 9px;font-size:14px}
@@ -455,7 +457,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
   <input type="file" id="cPhotoIn" accept="image/*" hidden>
   <div id="cSetSheet" class="overlay" hidden>
     <div class="panel" role="dialog" aria-label="Sets">
-      <div class="panelhead"><h2>Pick a set</h2><span class="sub">What's behind everyone. Its lines are solid.</span><div class="spacer"></div>
+      <div class="panelhead"><h2>Pick a set</h2><span class="sub">What's behind everyone. Its lines are solid, unless they're Just for show.</span><div class="spacer"></div>
         <button class="tool" id="cSetClose">Not now</button></div>
       <div class="cshelf" id="cSetList"></div>
     </div>
@@ -483,6 +485,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
       <button class="sw more" id="moreBtn" aria-label="More colours" aria-pressed="false" aria-expanded="false"></button>
       <button class="tool" id="eraser" aria-pressed="false">Eraser</button>
       <button class="tool" id="fillBtn" aria-pressed="false">Fill</button>
+      <button class="tool" id="showBtn" aria-pressed="false" hidden>Just for show</button>
       <button class="tool" id="photoBtn" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3.5 8.5h3.5l2-3h6l2 3h3.5v11h-17z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>Photo</span></button>
       <div id="tinkerTools"><div class="seg tseg" role="group" aria-label="Tinker tools">
           <button data-tt="hinge" aria-pressed="true">Hinge</button><button data-tt="muscle" aria-pressed="false">Muscle</button><button data-tt="spring" aria-pressed="false">Springy ink</button></div>
@@ -2478,6 +2481,7 @@ function setPhoto(src, w, h){
 }
 function setPhotoMode(on){
   photoMode = !!(on && tracePic && cardOpen);
+  if(photoMode && marking) setMark(false);
   photoPts.clear();
   $("photoBar").hidden = !photoMode;
   $("card").classList.toggle("photo", photoMode);
@@ -2770,7 +2774,7 @@ function stepBack(){
 let erasing = false, eraseMark = null, erasedAny = false;
 function setEraser(on){
   erasing = !!on;
-  if(erasing){ setFill(false); setPhotoMode(false); }
+  if(erasing){ setFill(false); setPhotoMode(false); setMark(false); }
   $("eraser").setAttribute("aria-pressed", String(erasing));
 }
 $("eraser").addEventListener("click", () => setEraser(!erasing));
@@ -2782,11 +2786,58 @@ $("eraser").addEventListener("click", () => setEraser(!erasing));
 let filling = false;
 function setFill(on){
   filling = !!on;
-  if(filling) setPhotoMode(false);
+  if(filling){ setPhotoMode(false); setMark(false); }
   if(filling && erasing){ erasing = false; $("eraser").setAttribute("aria-pressed", "false"); }
   $("fillBtn").setAttribute("aria-pressed", String(filling));
 }
 $("fillBtn").addEventListener("click", () => setFill(!filling));
+
+/* Just for show (sets only): a line marked this way stays in the picture, but
+   nothing bumps into it or stands on it, for speed lines, splashes, water and
+   a speech bubble's leftover tail. A swipe switches each line it touches once,
+   solid to just for show or back; on the pad those lines are drawn dashed. */
+let marking = false, markedAny = false, markTouched = null;
+function setMark(on){
+  marking = !!on;
+  if(marking){ setEraser(false); setFill(false); setPhotoMode(false); }
+  $("showBtn").setAttribute("aria-pressed", String(marking));
+}
+$("showBtn").addEventListener("click", () => setMark(!marking));
+function markAt(x, y, r){
+  for(const s of strokes){
+    if(isFill(s) || markTouched.has(s)) continue;
+    const p = s.p, n = p.length / 3;
+    let hit = false;
+    for(let i = 0; i < n && !hit; i++){
+      hit = Math.hypot(p[3 * i] - x, p[3 * i + 1] - y) <= r + p[3 * i + 2] / 20 ||
+        (i < n - 1 && segDist(x, y, p[3 * i], p[3 * i + 1], p[3 * i + 3], p[3 * i + 4]) <= r + Math.max(p[3 * i + 2], p[3 * i + 5]) / 20);
+    }
+    if(!hit) continue;
+    markTouched.add(s);
+    if(s.deco) delete s.deco; else s.deco = 1;
+    markedAny = true;
+  }
+}
+function markRub(e){
+  const [x, y] = toPad(e), r = eraserRadius(e);
+  markAt(x, y, r);
+  eraseMark = [x, y, r];
+}
+// a show-only line on the pad: broken into dashes, so it reads as see-through
+function decoMarks(g, st){
+  const p = st.p;
+  if(p.length < 6) return;
+  let w = 0;
+  for(let i = 2; i < p.length; i += 3) w += p[i] / 10;
+  w /= p.length / 3;
+  g.save();
+  g.beginPath(); g.moveTo(p[0], p[1]);
+  for(let i = 3; i < p.length; i += 3) g.lineTo(p[i], p[i + 1]);
+  g.strokeStyle = "#fff"; g.lineWidth = w * 1.3 + 4; g.lineCap = "butt"; g.lineJoin = "round";
+  g.setLineDash([Math.max(6, w * 1.1), Math.max(10, w * 1.6)]); g.lineDashOffset = -Math.max(6, w * 1.1);
+  g.stroke();
+  g.restore();
+}
 
 /* The cells a tap at (x, y) would fill, or null. Walls are every line on the
    pad (the squiggle's too), a little fat so colour can't squeeze through a
@@ -2904,7 +2955,7 @@ function eraseAt(x, y, r){
     for(let i = 0; i < n; i++){
       if(keep[i]) run.push(p[3 * i], p[3 * i + 1], p[3 * i + 2]);
       if(!keep[i] || i === n - 1 || !link[i]){
-        if(run.length >= 6) out.push({c: s.c, p: run});   // crumbs of a single point go
+        if(run.length >= 6) out.push(s.deco ? {c: s.c, p: run, deco: 1} : {c: s.c, p: run});   // crumbs of a single point go
         run = [];
       }
     }
@@ -3023,6 +3074,10 @@ function padDown(e){
     erasedAny = false;
     rub(e);
     redrawPad();
+  } else if(marking){
+    markedAny = false; markTouched = new Set();
+    markRub(e);
+    redrawPad();
   } else {
     if(tinkering) stopWiggle();
     cur = {c: tinkering ? SPRING_INK : colorIdx, p: []};
@@ -3038,6 +3093,11 @@ function padMove(e){
   const list = evs && evs.length ? evs : [e];
   if(erasing){
     for(const ev of list) rub(ev);
+    redrawPad();
+    return;
+  }
+  if(marking){
+    for(const ev of list) markRub(ev);
     redrawPad();
     return;
   }
@@ -3065,6 +3125,11 @@ function padUp(e){
   if(erasing){
     if(!erasedAny) history.pop();      // a swipe that rubbed out nothing isn't a step
     eraseMark = null;
+    redrawPad();
+  }
+  if(marking){
+    if(!markedAny) history.pop();      // nor is one that switched nothing
+    eraseMark = null; markTouched = null;
     redrawPad();
   }
   curId = null; cur = null; curPen = false;
@@ -3163,6 +3228,7 @@ function redrawPad(){
   drawFills(pctx, strokes);
   if(sqMode) drawSqBase(pctx, sqBase, sqReveal ? Math.min(1, (performance.now() - sqReveal) / SQ_REVEAL_MS) : 1, COLORS[SQ_INK]);
   drawLines(pctx, strokes);
+  for(const st of strokes) if(st.deco && !isFill(st)) decoMarks(pctx, st);
   if(tinkering) drawTinker(pctx);
   if(eraseMark){
     pctx.beginPath(); pctx.arc(eraseMark[0], eraseMark[1], eraseMark[2], 0, Math.PI * 2);
@@ -3262,7 +3328,8 @@ function openCard(edit){
   cardOpen = true;
   strokes = editing ? clone(editing.strokes) : []; cur = null; curId = null;
   hinges = editing ? cleanHinges(editing.hinges) : [];
-  history = []; eraseMark = null; setEraser(false); setFill(false); setTinker(false);
+  history = []; eraseMark = null; setEraser(false); setFill(false); setTinker(false); setMark(false);
+  $("showBtn").hidden = true;        // sets only
   tracePic = null; setPhotoMode(false);
   const L = LAYOUTS[layoutId];
   const title = $("cardTitle");
@@ -3286,7 +3353,7 @@ function closeCard(){
   if(sqMode){ sqCurrent.name = $("nameIn").value; saveSq(); }
   endMake();
   cardOpen = false; curId = null; cur = null; curPen = false; editing = null; sqMode = false; cardFor = null;
-  showMore(false); setTinker(false);
+  showMore(false); setTinker(false); setMark(false);
   tracePic = null; setPhotoMode(false);       // the photo is only a guide: never kept
   try{ $("nameIn").blur(); }catch(e){}
   $("card").hidden = true;
@@ -4620,7 +4687,8 @@ function restY(m){
    photo too), kept on its own shelf and used in as many panels as you like.
    It covers the panel, its bottom on the panel's floor, and its LINES are
    solid: characters stand on drawn hills, bump into drawn walls, jump onto a
-   drawn table. Fills are only colour. A few come built in. */
+   drawn table. Fills are only colour, and so is a line marked Just for
+   show. A few come built in. */
 const SETS_KEY = "romp:sets:v1";       // never changes; `v` inside does
 const SETS_V = 1, MAX_SETS = 30;
 let sets = [], setsReadOnly = false;
@@ -4693,7 +4761,7 @@ function drawSet(g, set, Ws){
 function solidSet(set, Ws){
   const {sc, ox, oy} = setFrame(Ws);
   for(const st of set.strokes){
-    if(isFill(st) || !st.p || st.p.length < 6) continue;
+    if(isFill(st) || st.deco || !st.p || st.p.length < 6) continue;     // fills and lines just for show: only looks
     let last = null;
     for(let i = 0; i < st.p.length; i += 3){
       const q = [ox + st.p[i] * sc, oy + st.p[i + 1] * sc], end = i + 3 >= st.p.length;
@@ -4707,7 +4775,7 @@ function solidSet(set, Ws){
 function openSets(){
   const list = $("cSetList"), p = curPanel();
   list.textContent = "";
-  const card = (label, draw, on, act, rm) => {
+  const card = (label, draw, on, act, rm, ed) => {
     const c = document.createElement("div");
     c.className = "dcard" + (on ? " on" : "");
     const th = document.createElement("button");
@@ -4717,6 +4785,15 @@ function openSets(){
     const nm = document.createElement("div");
     nm.className = "dname"; nm.textContent = label;
     c.append(th, nm);
+    if(ed){                    // one of yours: open it on the drawing card again, as the book's Change does
+      const row = document.createElement("div");
+      row.className = "drow";
+      const b = document.createElement("button");
+      b.className = "tool edit"; b.textContent = "Change";
+      b.addEventListener("click", ed);
+      row.appendChild(b);
+      c.appendChild(row);
+    }
     if(rm){
       let armed = 0;
       const b = document.createElement("button");
@@ -4739,24 +4816,35 @@ function openSets(){
     return c;
   };
   const use = id => { p.set = id; $("cSetSheet").hidden = true; saveComics(); renderSceneView(); };
+  // the drawing card for a set: a new one, or one of yours to change in place,
+  // so every panel that uses it changes too
+  const setCard = t => {
+    $("cSetSheet").hidden = true;
+    openCard(t ? {strokes: t.strokes, name: t.name} : undefined);
+    const cb = (strokes, name) => {
+      if(t){
+        t.strokes = clone(strokes); if(name) t.name = name; t.edited = Date.now();
+        saveSets();
+        if(p.set === t.id) renderSceneView(); else openSets();   // back to where the change shows
+        return;
+      }
+      const n = {id: "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name || "Set " + (sets.length + 1), strokes: clone(strokes), made: Date.now()};
+      sets.push(n); saveSets(); use(n.id);
+    };
+    cb.isSet = true;
+    cardFor = cb;
+    $("showBtn").hidden = false;
+    $("cardTitle").textContent = t ? "Changing " + t.name + ": every panel with this set changes too."
+      : "Draw a set: hills, walls, a room. Its lines are solid, unless you make them Just for show.";
+    $("done").textContent = t ? "Save the set" : "Use this set";
+  };
   card("No set", null, !p.set, () => use(undefined));
   for(const t of STOCK_SETS) card(t.name, t, p.set === t.id, () => use(t.id));
   for(const t of sets) card(t.name, t, p.set === t.id, () => use(t.id), setsReadOnly ? null : () => {
     sets = sets.filter(o => o !== t); saveSets(); openSets();       // panels using it go back to no set
-  });
+  }, setsReadOnly ? null : () => setCard(t));
   if(!setsReadOnly && sets.length < MAX_SETS){
-    const add = card("+ Draw a set", null, false, () => {
-      $("cSetSheet").hidden = true;
-      openCard();
-      const cb = (strokes, name) => {
-        const t = {id: "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name || "Set " + (sets.length + 1), strokes: clone(strokes), made: Date.now()};
-        sets.push(t); saveSets(); use(t.id);
-      };
-      cb.isSet = true;
-      cardFor = cb;
-      $("cardTitle").textContent = "Draw a set: hills, walls, a room. Its lines will be solid.";
-      $("done").textContent = "Use this set";
-    });
+    const add = card("+ Draw a set", null, false, () => setCard(null));
     add.id = "cNewSet";
   }
   $("cSetSheet").hidden = false;
@@ -5332,7 +5420,7 @@ function panelAt(e, rect, pg){
   const fx = (e.clientX - r.left - rect.x) / rect.w, fy = (e.clientY - r.top - rect.y) / rect.h;
   return pg.panels.findIndex(p => fx >= p.x && fx <= p.x + p.w && fy >= p.y && fy <= p.y + p.h);
 }
-function openScene(i){ cPanelI = i; cSel = -1; cAim = false; $("cSayRow").hidden = true; showCView("cScene"); }
+function openScene(i){ cPanelI = i; cSel = -1; cAim = false; endRedo(); $("cSayRow").hidden = true; showCView("cScene"); }
 
 /* one panel: place, flip, size; drag someone to move them */
 let cSceneRect = null, cDrag = null;
@@ -5351,10 +5439,10 @@ function renderSceneView(){
     $("cBigger").disabled = m.size >= SIZES[SIZES.length - 1];
     $("cWalk").disabled = $("cSay").disabled = p.beats.length >= MAX_BEATS || comicsReadOnly;
   }
-  if(cSel < 0){ cAim = false; $("cSayRow").hidden = true; }
+  if(cSel < 0){ cAim = false; endRedo(); $("cSayRow").hidden = true; }
   const aimName = cSel >= 0 ? castName(p.cast[cSel]) : "";
   $("cAim").hidden = !cAim;
-  $("cAim").textContent = "Tap where " + aimName + " walks to";
+  $("cAim").textContent = (cRedo >= 0 ? "Tap where " + aimName + " walks to now" : "Tap where " + aimName + " walks to");
   renderBeats();
   drawSceneView();
 }
@@ -5374,17 +5462,38 @@ function renderBeats(){
     up.className = "tool"; up.textContent = "↑"; up.disabled = i === 0; up.setAttribute("aria-label", "Earlier");
     const rm = document.createElement("button");
     rm.className = "tool"; rm.textContent = "✕"; rm.setAttribute("aria-label", "Take this out");
+    const ed = document.createElement("button");
+    ed.className = "tool"; ed.textContent = "✎"; ed.disabled = comicsReadOnly;
+    ed.setAttribute("aria-label", b.do === "walk" ? "Change where they walk" : "Change what they say");
+    if(i === cRedo) li.classList.add("on");
     const sel = document.createElement("select");
     for(const w of i === 0 ? ["open", "tap"] : ["after", "with", "tap"]){
       const o = document.createElement("option"); o.value = w; o.textContent = WHEN_SAY[w]; sel.appendChild(o);
     }
     sel.value = i === 0 ? (b.when === "tap" ? "tap" : "open") : (b.when === "open" ? "with" : b.when);
-    li.append(what, up, rm, sel);
+    li.append(what, ed, up, rm, sel);
     ol.appendChild(li);
-    up.addEventListener("click", () => { p.beats.splice(i - 1, 0, p.beats.splice(i, 1)[0]); saveComics(); renderSceneView(); });
-    rm.addEventListener("click", () => { p.beats.splice(i, 1); saveComics(); renderSceneView(); });
+    up.addEventListener("click", () => { endRedo(); p.beats.splice(i - 1, 0, p.beats.splice(i, 1)[0]); saveComics(); renderSceneView(); });
+    rm.addEventListener("click", () => { endRedo(); p.beats.splice(i, 1); saveComics(); renderSceneView(); });
+    ed.addEventListener("click", () => changeBeat(i));
     sel.addEventListener("change", () => { b.when = sel.value; saveComics(); });
   });
+}
+/* Change a step in place: a walk gets a new place to walk to (tap it on the
+   panel, as when it was added), a bubble gets its words back to edit. Its
+   timing and its place in the list stay; those have their own controls. */
+let cRedo = -1;              // the step being changed, or -1
+function endRedo(){ cRedo = -1; $("cSayOk").textContent = "Add"; }
+function changeBeat(i){
+  const p = curPanel(), b = p.beats[i];
+  if(!b || comicsReadOnly) return;
+  if(cRedo === i){ endRedo(); cAim = false; $("cSayRow").hidden = true; renderSceneView(); return; }   // tapped again: never mind
+  cRedo = i; cSel = b.who;
+  if(b.do === "walk"){ cAim = true; $("cSayRow").hidden = true; renderSceneView(); return; }
+  cAim = false;
+  $("cSayRow").hidden = false; $("cSayIn").value = b.text || ""; $("cSayOk").textContent = "Change";
+  renderSceneView();
+  try{ $("cSayIn").focus(); }catch(e){}
 }
 function addBeat(b){
   const p = curPanel();
@@ -5447,7 +5556,9 @@ function sceneDown(e){
   if(cAim && cSel >= 0 && cSceneRect){
     const r = e.currentTarget.getBoundingClientRect();
     cAim = false;
-    addBeat({who: cSel, do: "walk", to: clamp((e.clientX - r.left - cSceneRect.x) / cSceneRect.w, 0, 1)});
+    const to = clamp((e.clientX - r.left - cSceneRect.x) / cSceneRect.w, 0, 1), b = curPanel().beats[cRedo];
+    if(b && b.do === "walk"){ b.to = to; endRedo(); saveComics(); renderSceneView(); }
+    else { endRedo(); addBeat({who: cSel, do: "walk", to}); }
     return;
   }
   const i = castAt(e);
@@ -5868,21 +5979,24 @@ $("cDraw").addEventListener("click", () => {
   $("cardTitle").textContent = "Drawing someone for your comic";
   $("done").textContent = "Put it in";
 });
-$("cWalk").addEventListener("click", () => { if(cSel < 0) return; $("cSayRow").hidden = true; cAim = !cAim; renderSceneView(); });
+$("cWalk").addEventListener("click", () => { if(cSel < 0) return; if(cRedo >= 0){ endRedo(); cAim = false; } $("cSayRow").hidden = true; cAim = !cAim; renderSceneView(); });
 $("cSay").addEventListener("click", () => {
   if(cSel < 0) return;
-  cAim = false; $("cSayRow").hidden = false; $("cSayIn").value = ""; renderSceneView();
+  endRedo(); cAim = false; $("cSayRow").hidden = false; $("cSayIn").value = ""; renderSceneView();
   try{ $("cSayIn").focus(); }catch(e){}
 });
 const sayIt = () => {
   const text = $("cSayIn").value.replace(/\s+/g, " ").trim().slice(0, 80);
   $("cSayRow").hidden = true;
   try{ $("cSayIn").blur(); }catch(e){}
+  const b = cRedo >= 0 ? curPanel().beats[cRedo] : null;
+  if(b && b.do === "say"){ if(text) b.text = text; endRedo(); saveComics(); renderSceneView(); return; }   // empty: keeps the old words
+  endRedo();
   if(text && cSel >= 0) addBeat({who: cSel, do: "say", text});
 };
 $("cSayOk").addEventListener("click", sayIt);
 $("cSayIn").addEventListener("keydown", e => { if(e.key === "Enter") sayIt(); });
-$("cSayNo").addEventListener("click", () => { $("cSayRow").hidden = true; });
+$("cSayNo").addEventListener("click", () => { $("cSayRow").hidden = true; if(cRedo >= 0){ endRedo(); renderSceneView(); } });
 $("cShake").addEventListener("click", () => { const p = curPanel(); p.seed = newSeed(); saveComics(); startPlay([[cPageI, cPanelI]], 0, "scene"); });
 $("cSceneCv").addEventListener("pointerdown", sceneDown);
 $("cSceneCv").addEventListener("pointermove", sceneMove);

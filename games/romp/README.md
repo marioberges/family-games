@@ -313,7 +313,10 @@ screen. Design: the "Romp Comics" design doc.
   or *Say* (type the words, up to 80 letters). Each step joins a list beside
   the panel and starts, as PowerPoint does it, *as the panel opens* (the
   first), *after the one before*, *with the one before*, or *on a tap*; ↑
-  reorders, ✕ takes a step out. Walks show as numbered arrows on the floor.
+  reorders, ✕ takes a step out, and ✎ changes it in place: a walk gets a new
+  spot (tap it on the panel; the step is outlined meanwhile), a bubble gets
+  its words back to edit (*Change*; emptied words keep the old ones). Its
+  timing and place in the list stay. Walks show as numbered arrows on the floor.
   Playing, a walk hops briskly to its spot (jumping over anyone in the way,
   twice at most) and ends when it arrives or stops getting closer; a bubble
   stays up 1.4 s plus a third of a second a word, its tail following the
@@ -351,9 +354,17 @@ screen. Design: the "Romp Comics" design doc.
   Photo too). A set covers its panel with its bottom on the floor, and its
   lines are solid (edges on the panel's ground, so everything treats them as
   ground): characters stand on drawn hills, bump into drawn walls, jump onto
-  a drawn table. Fills are only colour. Sets are kept on their own shelf,
-  `romp:sets:v1` (`{v: 1, sets: [{id, name, strokes, made}]}`); a removed
-  set leaves its panels with none. With a set, someone new in a panel starts
+  a drawn table. Fills are only colour. *Just for show*, on a set's drawing
+  card only, makes a line only colour too: a swipe switches each line it
+  touches once, solid to just for show or back (one step for Undo), and the
+  pad draws those lines dashed. For speed lines, splashes and a bubble's
+  leftover tail, which would otherwise be walls. The line keeps `deco: 1`;
+  the eraser keeps it on both halves. *Change* on one of your sets opens it
+  on the drawing card again; *Save the set* changes it in place, so every
+  panel with it changes. Sets are kept on their own shelf,
+  `romp:sets:v1` (`{v: 1, sets: [{id, name, strokes, made, edited?}]}`; a
+  stroke may carry `deco: 1`, which an older build just treats as solid); a
+  removed set leaves its panels with none. With a set, someone new in a panel starts
   up high and drops onto it.
 - **No hearts in a comic**: characters don't greet each other there; the
   story says who likes whom.
