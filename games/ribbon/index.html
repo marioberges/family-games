@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ribbon — stretch, recover, keep track</title>
+<meta name="description" content="A week of swim and basketball practices, with stretching and recovery fitted around it, and a note after every session.">
+
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#FFF1F5">
+<meta name="color-scheme" content="light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ribbon">
+
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
+<link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152.png">
+<link rel="apple-touch-icon" sizes="120x120" href="icons/apple-touch-icon-120.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<!-- launch screens: without these iOS shows a white flash on every cold start -->
+<link rel="apple-touch-startup-image" href="icons/splash/320x568@2x.png" media="screen and (device-width:320px) and (device-height:568px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash/375x667@2x.png" media="screen and (device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash/414x736@3x.png" media="screen and (device-width:414px) and (device-height:736px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash/375x812@3x.png" media="screen and (device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash/390x844@3x.png" media="screen and (device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash/393x852@3x.png" media="screen and (device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash/402x874@3x.png" media="screen and (device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash/414x896@2x.png" media="screen and (device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash/414x896@3x.png" media="screen and (device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash/428x926@3x.png" media="screen and (device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash/430x932@3x.png" media="screen and (device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash/440x956@3x.png" media="screen and (device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash/744x1133@2x.png" media="screen and (device-width:744px) and (device-height:1133px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash/1133x744@2x.png" media="screen and (device-width:744px) and (device-height:1133px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape)">
+<link rel="apple-touch-startup-image" href="icons/splash/768x1024@2x.png" media="screen and (device-width:768px) and (device-height:1024px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash/1024x768@2x.png" media="screen and (device-width:768px) and (device-height:1024px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape)">
+<link rel="apple-touch-startup-image" href="icons/splash/810x1080@2x.png" media="screen and (device-width:810px) and (device-height:1080px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash/1080x810@2x.png" media="screen and (device-width:810px) and (device-height:1080px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape)">
+<link rel="apple-touch-startup-image" href="icons/splash/820x1180@2x.png" media="screen and (device-width:820px) and (device-height:1180px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash/1180x820@2x.png" media="screen and (device-width:820px) and (device-height:1180px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape)">
+<link rel="apple-touch-startup-image" href="icons/splash/834x1112@2x.png" media="screen and (device-width:834px) and (device-height:1112px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash/1112x834@2x.png" media="screen and (device-width:834px) and (device-height:1112px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape)">
+<link rel="apple-touch-startup-image" href="icons/splash/834x1194@2x.png" media="screen and (device-width:834px) and (device-height:1194px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash/1194x834@2x.png" media="screen and (device-width:834px) and (device-height:1194px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape)">
+<link rel="apple-touch-startup-image" href="icons/splash/1024x1366@2x.png" media="screen and (device-width:1024px) and (device-height:1366px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash/1366x1024@2x.png" media="screen and (device-width:1024px) and (device-height:1366px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape)">
+<link rel="apple-touch-startup-image" href="icons/splash/1032x1376@2x.png" media="screen and (device-width:1032px) and (device-height:1376px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash/1376x1032@2x.png" media="screen and (device-width:1032px) and (device-height:1376px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape)">
+
+<style>
+/* ---- zoom lock: this block is identical in every game ----
+   iOS has ignored user-scalable=no and maximum-scale since iOS 10, so each game
+   stops accidental zoom itself and leaves scrolling, dragging and drawing alone.
+   touch-action:manipulation keeps one-finger panning but turns off
+   double-tap-to-zoom, and the tap delay that comes with it. It is not
+   inherited, and the browser only combines it up to the nearest scroller, so it
+   goes on every element; anything that sets its own (none, on a drawing or
+   dragging surface) is more specific and still wins. Pinch is the script's job.
+   Text fields get 16px: any smaller and iOS zooms in when one takes focus.
+   :where() keeps that at zero specificity, so a game's own size wins; keep any
+   size you set on a text field at 16px or more. */
+*{touch-action:manipulation}
+:where(input:not([type=range],[type=checkbox],[type=radio],[type=button],[type=submit],[type=reset],[type=color],[type=file]),textarea,select){font-size:16px}
+/* ---- end zoom lock ---- */
+
+:root{
+  --milk:#FFF1F5;      /* ground */
+  --dot:#F8CBD7;       /* Ribbon's polka dot: bigger and pinker than Patch's */
+  --bow:#EC7F9C; --bow-hi:#F6B3C5; --bow-lo:#DA6585; --knot:#C24E73;
+  --blush:#FCE2E9; --blush-2:#F8CFDA;
+  --cherry:#A12A50;    /* the accent you read: buttons, times, numbers */
+  --ink:#3B2830;       /* body text, a plum brown, never black */
+  --mute:#80606B; --line:#F0C6D2;
+  --gold:#C3933A; --gold-bg:#FBF1DE;
+  --serif: ui-serif, "New York", "Iowan Old Style", Palatino, Georgia, serif;
+  --round: ui-rounded, "SF Pro Rounded", Nunito, "Varela Round", system-ui, -apple-system, sans-serif;
+  --r-card:26px; --r-panel:16px;
+  --pad: clamp(16px, 3.4vw, 32px);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--milk)}
+body{
+  margin:0;min-height:100vh;color:var(--ink);background:var(--milk);
+  background-image:radial-gradient(var(--dot) 3.2px, transparent 3.8px);background-size:30px 30px;
+  font:17px/1.45 var(--round);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-tap-highlight-color:transparent;
+}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--bow);outline-offset:2px;border-radius:10px}
+p{margin:0 0 .6em}
+h1,h2,h3{font-family:var(--serif);font-weight:500;margin:0;letter-spacing:-.01em}
+h2{font-size:1.55rem;line-height:1.2}
+h3{font-size:1.15rem;line-height:1.3}
+.wrap{max-width:1180px;margin:0 auto;padding:16px var(--pad) 48px}
+.mute{color:var(--mute)} .small{font-size:.88rem}
+[hidden]{display:none!important}
+
+/* ---------- top bar ---------- */
+.top{display:flex;align-items:center;gap:14px;margin-bottom:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px}
+.brand svg{width:52px;height:35px}
+.brand b{font-family:var(--serif);font-weight:500;font-size:1.75rem;letter-spacing:-.02em}
+.tabs{margin-left:auto;display:flex;gap:6px;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:5px}
+.tabs button{border:0;background:transparent;padding:9px 20px;border-radius:999px;font-weight:600;color:var(--mute)}
+.tabs button[aria-current="page"]{background:var(--cherry);color:#fff}
+
+/* ---------- pieces ---------- */
+.card{background:#fff;border:1.5px solid var(--line);border-radius:var(--r-card);padding:22px 24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;
+  padding:12px 22px;min-height:48px;background:var(--cherry);color:#fff;font-weight:600;text-decoration:none}
+.btn.soft{background:var(--blush);color:var(--cherry)}
+.btn.ghost{background:transparent;color:var(--cherry);padding-left:8px;padding-right:8px}
+.btn.small{min-height:40px;padding:8px 16px;font-size:.92rem}
+.btn:disabled{background:var(--blush-2);color:var(--mute);cursor:default}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:#fff;border-radius:999px;
+  padding:9px 16px;font-weight:600;color:var(--mute);min-height:44px}
+.chip[aria-pressed="true"]{background:var(--cherry);border-color:var(--cherry);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cols{display:grid;gap:18px;align-items:start}
+.two{grid-template-columns:1.25fr 1fr}
+.two.wide{grid-template-columns:1.5fr 1fr}
+@media (max-width:860px){ .two, .two.wide{grid-template-columns:1fr} }
+.mini{display:inline-block;width:24px;height:16px;vertical-align:-3px;margin-right:4px}
+
+/* ---------- today ---------- */
+.daynav{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.daynav button.arrow{border:0;background:var(--blush);color:var(--cherry);border-radius:999px;width:44px;height:44px;font-size:1.3rem;line-height:1}
+.daynav .when{flex:1;min-width:0}
+.daynav h2{font-size:1.7rem}
+.tl{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.slot{display:grid;grid-template-columns:84px 1fr 128px;gap:12px;align-items:center}
+@media (max-width:600px){ .slot{grid-template-columns:64px 1fr} .slot .act{grid-column:2} }
+.slot .time{font-weight:700;color:var(--mute);font-size:.92rem;text-align:right}
+.blk{border-radius:14px;padding:12px 14px;border:1.5px solid var(--line);background:#fff;line-height:1.3}
+.blk b{display:block;font-weight:700}
+.blk .t{display:block;color:var(--mute);font-size:.85rem;margin-top:2px}
+.blk.practice{border-left:5px solid var(--cherry)}
+.blk.stretch{background:var(--blush);border-color:var(--bow-hi)}
+.blk.stretch b{color:var(--cherry)}
+.blk.stretch.done{background:linear-gradient(135deg,#FCE2E9,#FFF7FA)}
+.slot .act{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.slot .act .btn{width:100%}
+.logged{display:flex;align-items:center;justify-content:center;gap:4px;color:var(--cherry);font-weight:700;font-size:.9rem;
+  border:1.5px solid var(--line);background:#fff;border-radius:999px;min-height:44px}
+.didit{display:flex;align-items:center;justify-content:center;gap:4px;color:var(--cherry);font-weight:700;border:0;background:transparent;min-height:44px}
+.setup{background:var(--blush);border-radius:var(--r-panel);padding:16px 18px;margin:14px 0 4px}
+.setup b{display:block;font-family:var(--serif);font-weight:500;font-size:1.2rem;margin-bottom:2px}
+.empty{border:1.5px dashed var(--line);border-radius:16px;padding:18px;text-align:center;color:var(--mute)}
+.str{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-top:1.5px solid var(--blush)}
+.str:first-of-type{border-top:0}
+.str b{font-weight:700}
+.str .h{color:var(--cherry);font-weight:700;white-space:nowrap}
+.tip{font-size:.85rem;color:var(--mute);margin:12px 0 0}
+
+/* ---------- a stretch session ---------- */
+.sess{max-width:760px;margin:0 auto;text-align:center}
+.sess .of{color:var(--mute);font-weight:600}
+.sess h2{font-size:2rem;margin:6px 0 2px}
+.sess .side{display:inline-block;background:var(--blush);color:var(--cherry);font-weight:700;border-radius:999px;padding:4px 14px;margin:4px 0 10px}
+.sess .how{max-width:34em;margin:0 auto 14px;font-size:1.05rem}
+.ring{position:relative;width:min(300px,62vw);height:min(300px,62vw);margin:6px auto 10px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .num{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--serif);font-size:clamp(3rem,12vw,4.6rem);color:var(--cherry)}
+.ring .num small{display:block;font-family:var(--round);font-size:1rem;color:var(--mute);margin-top:-8px}
+.ring .num span{display:block;line-height:1}
+.sess .ctl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0 14px}
+.sess .ctl .btn{min-width:150px}
+.pips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.pips i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.pips i.done{background:var(--bow)}
+.pips i.now{background:var(--cherry)}
+.finish svg.big{width:150px;height:100px;margin:10px auto}
+
+/* ---------- the log ---------- */
+.field{margin:0 0 20px}
+.field > label, .field > .lbl{display:block;font-weight:700;margin:0 0 8px}
+textarea, input[type=text]{width:100%;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font-size:16px}
+textarea{min-height:64px;resize:vertical}
+.effort{display:flex;align-items:center;gap:18px}
+.effort input{flex:1;accent-color:var(--cherry);height:44px}
+.pct{font-family:var(--serif);font-size:2.4rem;color:var(--cherry);line-height:1;min-width:3.2ch;text-align:right}
+.hist{display:grid;gap:8px}
+.hist div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-top:1.5px solid var(--blush)}
+.hist div:first-child{border-top:0}
+.hist b{font-weight:700}
+.hist .e{color:var(--cherry);font-weight:700}
+
+/* ---------- settings ---------- */
+.set + .set{margin-top:26px}
+.set h3{margin:0 0 2px}
+.acts{display:grid;gap:8px;margin-top:10px}
+.actrow{display:grid;grid-template-columns:1fr 1fr 44px;gap:8px;align-items:center}
+select, input[type=time]{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;min-height:44px;font-size:16px;width:100%}
+.x{border:0;background:var(--blush);color:var(--cherry);border-radius:999px;width:44px;height:44px;font-size:1.2rem;line-height:1}
+.days{display:grid;gap:12px;margin-top:10px}
+.day{display:grid;grid-template-columns:56px 1fr;gap:8px;align-items:start}
+.day > b{padding-top:10px}
+.entries{display:grid;gap:8px}
+.entry{display:grid;grid-template-columns:1.5fr 1fr auto 1fr 44px;gap:6px;align-items:center}
+.entry .to{color:var(--mute);font-size:.9rem}
+.addday{justify-self:start}
+.toggle{display:flex;align-items:center;gap:12px}
+.toggle input{width:26px;height:26px;accent-color:var(--cherry)}
+.times{display:grid;grid-template-columns:auto 140px;gap:8px 12px;align-items:center;max-width:360px;margin-top:8px}
+.rules{margin:8px 0 0;padding-left:1.1em}
+.rules li{margin:0 0 6px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:var(--ink);color:#fff;border-radius:999px;padding:10px 18px;font-size:.92rem;z-index:9}
+.ro{background:var(--gold-bg);border:1.5px solid #E7CB93;border-radius:var(--r-panel);padding:10px 14px;margin:0 0 14px;font-size:.92rem}
+</style>
+<script>
+/* ---- zoom lock: this block is identical in every game ----
+   Pinch. Safari turns a two-finger pinch (and a trackpad pinch on an iPad
+   keyboard) into its own gesturestart/change/end events, and cancelling those
+   is what stops the page zooming. A two-finger touchmove that is scaling is
+   cancelled as well, as a second line, unless one of the touches is the
+   Pencil (a hand resting while it writes or draws). One finger is never
+   touched, so scrolling, dragging, drawing, the Pencil and Scribble behave as
+   before, and a game's own handlers still see every event. Guarded: where
+   these events don't exist, nothing ever fires them. Double-tap is handled in
+   CSS (touch-action). */
+(function zoomLock(){
+  try{
+    const stop = e => e.preventDefault();
+    ["gesturestart", "gesturechange", "gestureend"].forEach(t =>
+      document.addEventListener(t, stop, {passive:false}));
+    const pencil = t => Array.prototype.some.call(t, x => x.touchType === "stylus");
+    document.addEventListener("touchmove", e => {
+      const t = e.touches;
+      if(t && t.length > 1 && typeof e.scale === "number" && e.scale !== 1 && !pencil(t)) stop(e);
+    }, {passive:false});
+  }catch(e){}
+})();
+/* ---- end zoom lock ---- */
+</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- the bow: Ribbon's mark. The logo, every stretch, and a finished one. -->
+    <symbol id="bow" viewBox="0 0 120 80">
+      <path d="M58 36 C40 10 8 6 8 28 C8 46 36 48 58 40Z" style="fill:var(--bow)"/>
+      <path d="M62 36 C80 10 112 6 112 28 C112 46 84 48 62 40Z" style="fill:var(--bow)"/>
+      <path d="M58 36 C44 22 20 18 18 28 C17 36 36 40 58 39Z" style="fill:var(--bow-hi)"/>
+      <path d="M62 36 C76 22 100 18 102 28 C103 36 84 40 62 39Z" style="fill:var(--bow-hi)"/>
+      <path d="M55 42 L36 76 L46 72 L52 78 L60 44Z" style="fill:var(--bow-lo)"/>
+      <path d="M65 42 L84 76 L74 72 L68 78 L60 44Z" style="fill:var(--bow-lo)"/>
+      <rect x="51" y="30" width="18" height="16" rx="6" style="fill:var(--knot)"/>
+    </symbol>
+  </defs>
+</svg>
+<main id="app" class="wrap"></main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script>
+(async function(){
+"use strict";
+
+const $ = s => document.querySelector(s);
+const app = $("#app");
+const MIN = 60 * 1000;
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const bow = (cls = "mini") => `<svg class="${cls}" aria-hidden="true"><use href="#bow"/></svg>`;
+let clock = () => Date.now();          /* the test rig swaps this to move time */
+let toastTimer = 0;
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2800);
+}
+
+/* ============ the stretches ============
+   Every one, and every rule about holding them, is from notes/ribbon-sources.md;
+   the test suite checks that each source link below is written down there.
+   Static stretching goes after practice, on warm muscles, 30 seconds a hold.
+   For swimming: no stretch that pulls on the shoulder joint itself (the arm
+   across the chest, the elbow overhead). A swimmer's shoulder is loose already. */
+const SOURCES = {
+  nemours: "https://www.nemours.org/kidshealth/teens/articles/stretching.html",
+  edelman: "https://www.gomotionapp.com/czwilsc/UserFiles/Image/LSC%20Meetings/lsc071023ConventionStretching.pdf",
+  ta: "https://www.therapeuticassociates.com/the-swimmers-guide-to-stretching/",
+  cmh: "https://news.childrensmercy.org/stretch-it-out/"
+};
+const STRETCHES = {
+  warmup:   {name:"Warm up first", hold:180, sides:false, src:["nemours"],
+             how:"March or jog in place, easy, until you feel warm. Stretching cold muscles can hurt them."},
+  latreach: {name:"Child's pose reach", hold:30, sides:true, src:["edelman", "ta"],
+             how:"Kneel and sit back toward your heels. Walk both hands forward, then over to one side."},
+  doorway:  {name:"Doorway chest stretch", hold:30, sides:true, src:["edelman", "ta"],
+             how:"Forearm flat on a door frame, elbow a bit below your shoulder. Step through until you feel it across your chest, not in the shoulder."},
+  uppertrap:{name:"Neck and upper back", hold:30, sides:true, src:["edelman", "ta"],
+             how:"Sit tall and hold the seat of the chair with one hand. Gently tip your head away and down, nose toward the other armpit."},
+  calf:     {name:"Calf at the wall", hold:30, sides:true, src:["cmh"],
+             how:"Hands on a wall, one foot back, heel down, toes pointing at the wall. Lean in until you feel the calf."},
+  hamstring:{name:"Seated hamstring", hold:30, sides:true, src:["cmh"],
+             how:"Sit with one leg out straight. Keep your back tall and lean forward from your hips, chest first."},
+  quad:     {name:"Standing quad", hold:30, sides:true, src:["cmh"],
+             how:"Hold a wall. Bend one knee and hold that ankle behind you, knees side by side. Stand tall."},
+  hipflexor:{name:"Kneeling hip flexor", hold:30, sides:true, src:["cmh"],
+             how:"Kneel on one knee, other foot in front. Back straight, push your hips forward until you feel the front of the hip."},
+  pigeon:   {name:"Pigeon", hold:30, sides:true, src:["cmh"],
+             how:"From hands and knees, bring one knee forward behind your hand and slide the other leg back. You'll feel it in your bottom."}
+};
+/* the order a stretch comes in when two sets are put together */
+const ORDER = ["warmup", "latreach", "doorway", "uppertrap", "calf", "hamstring", "quad", "hipflexor", "pigeon"];
+const KINDS = {
+  upper: {label:"Upper body", short:"chest, back and neck", ids:["latreach", "doorway", "uppertrap"]},
+  legs:  {label:"Legs and hips", short:"legs and hips",     ids:["calf", "hamstring", "quad", "hipflexor", "pigeon"]},
+  whole: {label:"Whole body", short:"whole body",           ids:["latreach", "doorway", "calf", "hamstring", "hipflexor"]}
+};
+const MORNING = ["warmup", "doorway", "uppertrap", "calf", "hipflexor"];
+const SWITCH = 5;            /* seconds between holds, to change sides or move */
+const AFTER = 15;            /* minutes after practice: out of the pool, changed */
+const JOIN = 60;             /* practices this close together share one stretch */
+
+/* ============ the week ============ */
+const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+const DAY_NAMES = {sun:"Sunday", mon:"Monday", tue:"Tuesday", wed:"Wednesday", thu:"Thursday", fri:"Friday", sat:"Saturday"};
+const SETTINGS_ORDER = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+/* A starting list of activities, and an empty usual week. The player fills in
+   the week in Settings, on the iPad, so real practice times live only in that
+   device's localStorage and never in this repo. Everything here can be changed
+   in Settings: the activities, which stretches follow each, and the times. */
+const defaultActivities = () => [
+  {id:"swim",  name:"Swim",             kind:"upper"},
+  {id:"bball", name:"Basketball",       kind:"legs"},
+  {id:"dry",   name:"Dry land",         kind:"whole"},
+  {id:"turns", name:"Starts and turns", kind:"whole"}
+];
+const defaultWeek = () => ({mon:[], tue:[], wed:[], thu:[], fri:[], sat:[], sun:[]});
+const defaultPrefs = () => ({morningWeekday:"07:00", morningWeekend:"09:00", sound:true});
+
+/* ============ storage ============ */
+const KEY = "ribbon:state:v1";         /* namespaced: the origin is shared by every game */
+const STATE_V = 1;
+/* v -> fn(blob) returning the v+1 shape. None yet. A build meeting data newer
+   than it understands runs read-only, so it can't save over the log. */
+const MIGRATIONS = {};
+const defaults = () => ({v:STATE_V, acts:defaultActivities(), week:defaultWeek(), prefs:defaultPrefs(), days:{}, seq:10});
+let state = defaults();
+let readOnly = false, updateReady = false;
+const store = (() => {
+  try{ localStorage.setItem("__t", "1"); localStorage.removeItem("__t"); return localStorage; }catch(e){}
+  return null;
+})();
+function save(){
+  if(readOnly || !store) return;
+  try{ store.setItem(KEY, JSON.stringify(state)); }catch(e){ console.warn("save failed:", e); }
+}
+function load(){
+  let blob = null;
+  try{ const s = store && store.getItem(KEY); blob = s ? JSON.parse(s) : null; }catch(e){ blob = null; }
+  if(!blob || typeof blob !== "object") return;
+  let v = blob.v || 1;
+  if(v > STATE_V){
+    readOnly = true;
+    console.warn(`saved data is v${v}, this build speaks v${STATE_V}: running read-only`);
+  }else{
+    while(v < STATE_V && MIGRATIONS[v]){ blob = MIGRATIONS[v](blob); v++; }
+  }
+  const obj = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
+  const acts = Array.isArray(blob.acts) ? blob.acts.filter(a => a && typeof a.id === "string" && typeof a.name === "string" && KINDS[a.kind]) : null;
+  const week = {};
+  for(const d of DAYS){
+    const list = obj(blob.week)[d];
+    week[d] = Array.isArray(list) ? list.filter(e => e && typeof e.id === "string" && typeof e.act === "string" && isTime(e.start) && isTime(e.end)) : [];
+  }
+  state = {...defaults(), ...blob,
+    acts: acts || defaultActivities(),
+    week: blob.week ? week : defaultWeek(),
+    prefs: {...defaultPrefs(), ...obj(blob.prefs)},
+    days: obj(blob.days),
+    seq: Number.isFinite(blob.seq) ? blob.seq : 10,
+    v: readOnly ? blob.v : STATE_V};
+}
+const newId = p => { state.seq = (state.seq || 10) + 1; return p + state.seq; };
+const dayRec = d => (state.days[d] = state.days[d] || {done:{}, logs:{}},
+                     state.days[d].done = state.days[d].done || {}, state.days[d].logs = state.days[d].logs || {}, state.days[d]);
+const peekDay = d => state.days[d] || {done:{}, logs:{}};
+
+/* ============ time ============ */
+const isTime = s => typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+const mins = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+const hhmm = n => { n = Math.max(0, Math.min(23 * 60 + 59, Math.round(n))); return String(Math.floor(n / 60)).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0"); };
+function fmt(s){
+  const n = mins(s), h = Math.floor(n / 60), m = n % 60;
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+}
+const dkey = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+const parseD = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+const todayKey = () => dkey(new Date(clock()));
+const shift = (k, n) => { const dt = parseD(k); dt.setDate(dt.getDate() + n); return dkey(dt); };
+const dayOf = k => DAYS[parseD(k).getDay()];
+const longDate = k => parseD(k).toLocaleDateString("en-US", {month:"long", day:"numeric"});
+const shortDate = k => parseD(k).toLocaleDateString("en-US", {weekday:"short", month:"short", day:"numeric"});
+
+/* ============ the plan for a day ============
+   Practices from the usual week, a stretch after each run of practices (ones
+   within an hour of each other share one, after the last), and a morning
+   stretch on a morning with nothing before noon. */
+const actOf = id => state.acts.find(a => a.id === id);
+function stretchIds(kinds){
+  const want = new Set(kinds.flatMap(k => KINDS[k] ? KINDS[k].ids : []));
+  return ORDER.filter(id => want.has(id));
+}
+function stretchLabel(kinds){
+  const ks = [...new Set(kinds)];
+  if(ks.includes("whole") && ks.length > 1){
+    const rest = ks.filter(k => k !== "whole");
+    return ["whole body", ...rest.map(k => KINDS[k].short)].join(" + ");
+  }
+  return ks.map(k => KINDS[k].short).join(" + ");
+}
+function planDay(d){
+  const entries = (state.week[dayOf(d)] || [])
+    .filter(e => actOf(e.act) && isTime(e.start) && isTime(e.end) && mins(e.end) > mins(e.start))
+    .slice().sort((a, b) => mins(a.start) - mins(b.start));
+  const items = [];
+  let group = null;
+  const close = () => {
+    if(!group) return;
+    const at = hhmm(group.end + AFTER);
+    items.push({type:"stretch", key:"after-" + hhmm(group.end), at, ids:stretchIds(group.kinds),
+                label:"Stretch: " + stretchLabel(group.kinds), why:"right after practice, while you're warm"});
+    group = null;
+  };
+  for(const e of entries){
+    const a = actOf(e.act);
+    items.push({type:"practice", id:e.id, at:e.start, end:e.end, name:a.name, kind:a.kind});
+    if(group && mins(e.start) - group.end <= JOIN){ group.end = Math.max(group.end, mins(e.end)); group.kinds.push(a.kind); }
+    else{ close(); group = {end:mins(e.end), kinds:[a.kind]}; }
+  }
+  close();
+  if(!entries.some(e => mins(e.start) < 12 * 60)){
+    const wknd = dayOf(d) === "sat" || dayOf(d) === "sun";
+    items.push({type:"stretch", key:"morning", at:wknd ? state.prefs.morningWeekend : state.prefs.morningWeekday,
+                ids:MORNING.slice(), label:"Morning stretch", why:"a free morning: warm up, then stretch"});
+  }
+  items.sort((a, b) => mins(a.at) - mins(b.at) || (a.type === "practice" ? -1 : 1));
+  return items;
+}
+const stepsOf = ids => ids.flatMap(id => STRETCHES[id].sides ? [{id, side:"left"}, {id, side:"right"}] : [{id}]);
+const minutesOf = ids => Math.max(1, Math.round(stepsOf(ids).reduce((n, s) => n + STRETCHES[s.id].hold + SWITCH, 0) / 60));
+
+/* ============ views ============ */
+let view = {s:"today", d:todayKey(), follow:true};
+function go(v){
+  if(v.s !== "stretch"){ stopSession(); sess = null; }
+  if(v.s === "today") v.follow = v.d === todayKey();   /* on today: move with the date */
+  if(updateReady && (v.s === "today" || v.s === "settings")){ try{ location.reload(); return; }catch(e){} }
+  view = v; render(); try{ window.scrollTo(0, 0); }catch(e){}
+}
+function topBar(){
+  const on = s => view.s === s || (s === "today" && view.s !== "settings") ? ' aria-current="page"' : "";
+  return `<div class="top"><div class="brand">${bow("")}<b>Ribbon</b></div>
+    <nav class="tabs"><button data-act="tab" data-to="today"${on("today")}>Today</button><button data-act="tab" data-to="settings"${on("settings")}>Settings</button></nav></div>
+    ${readOnly ? `<div class="ro">This iPad has notes from a newer Ribbon. You can look, but nothing new is saved until Ribbon updates.</div>` : ""}`;
+}
+function render(){
+  if(view.s === "settings") app.innerHTML = topBar() + settingsView();
+  else if(view.s === "stretch") app.innerHTML = topBar() + sessionView();
+  else if(view.s === "log") app.innerHTML = topBar() + logView();
+  else app.innerHTML = topBar() + todayView();
+  if(view.s === "stretch") paintTimer();
+}
+
+/* ---- today ---- */
+function summary(items){
+  const names = [...new Set(items.filter(i => i.type === "practice").map(i => i.name.toLowerCase()))];
+  if(!names.length) return "A free day. Stretch when it suits you.";
+  const list = names.length === 1 ? names[0] : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+  return list.charAt(0).toUpperCase() + list.slice(1) + " today. Ribbon adds a stretch after.";
+}
+const weekEmpty = () => DAYS.every(d => !(state.week[d] || []).length);
+function todayView(){
+  const d = view.d, items = planDay(d), rec = peekDay(d), isToday = d === todayKey();
+  const slots = items.map(it => {
+    if(it.type === "practice"){
+      const lg = rec.logs[it.id];
+      const act = lg ? `<button class="logged" data-act="log" data-id="${esc(it.id)}">${bow()}${lg.effort}% effort</button>`
+                     : `<button class="btn soft" data-act="log" data-id="${esc(it.id)}">Log it</button>`;
+      return `<div class="slot"><span class="time">${fmt(it.at)}</span>
+        <div class="blk practice"><b>${esc(it.name)}</b><span class="t">until ${fmt(it.end)}</span></div>
+        <div class="act">${act}</div></div>`;
+    }
+    const done = !!rec.done[it.key];
+    const act = done ? `<button class="didit" data-act="undo" data-key="${esc(it.key)}" aria-label="Done. Tap to undo.">${bow()}Done</button>`
+                     : `<button class="btn" data-act="start" data-key="${esc(it.key)}">Start</button>
+                        <button class="btn ghost small" data-act="did" data-key="${esc(it.key)}">I did it</button>`;
+    return `<div class="slot"><span class="time">${fmt(it.at)}</span>
+      <div class="blk stretch${done ? " done" : ""}"><b>${bow()}${esc(it.label)}</b><span class="t">About ${minutesOf(it.ids)} min · ${esc(it.why)}</span></div>
+      <div class="act">${act}</div></div>`;
+  }).join("");
+  const next = items.find(i => i.type === "stretch" && !rec.done[i.key]) || items.find(i => i.type === "stretch");
+  const side = next ? `<div class="card"><h3>${next.key === "morning" ? "This morning's stretch" : "Next stretch"}</h3>
+      <p class="small mute">${esc(next.label.replace(/^Stretch: /, "").replace(/^./, c => c.toUpperCase()))}, at ${fmt(next.at)}</p>
+      ${next.ids.map(id => `<div class="str"><b>${esc(STRETCHES[id].name)}</b><span class="h">${STRETCHES[id].hold >= 60 ? STRETCHES[id].hold / 60 + " min" : STRETCHES[id].hold + " s" + (STRETCHES[id].sides ? " each side" : "")}</span></div>`).join("")}
+      <p class="tip">A gentle pull, never pain, and no bouncing. Stop if anything pinches.</p></div>` : "";
+  return `<div class="cols two">
+    <section class="card">
+      <div class="daynav">
+        <button class="arrow" data-act="day" data-n="-1" aria-label="Day before">‹</button>
+        <div class="when"><h2>${DAY_NAMES[dayOf(d)]}</h2><span class="mute">${longDate(d)}${isToday ? " · today" : ""}</span></div>
+        ${isToday ? "" : `<button class="btn soft small" data-act="day" data-n="0">Today</button>`}
+        <button class="arrow" data-act="day" data-n="1" aria-label="Day after">›</button>
+      </div>
+      <p class="mute" style="margin:0">${esc(summary(items))}</p>
+      ${weekEmpty() ? `<div class="setup"><b>Start with your usual week</b>
+        <p class="small mute">Put in your practices once, with their times, and Ribbon fits a stretch after each one, every week. You can change them any time.</p>
+        <button class="btn" data-act="tab" data-to="settings">Set up my week</button></div>` : ""}
+      <div class="tl">${slots || `<div class="empty">Nothing planned.</div>`}</div>
+    </section>
+    <div class="cols">${side}</div>
+  </div>`;
+}
+
+/* ---- a stretch session ----
+   One step per hold (two for a stretch done on each side). Start runs the
+   whole thing: a hold, a few seconds to switch, the next hold, and so on, so
+   nobody has to touch the iPad mid-stretch. Pause stops the clock. */
+let sess = null, tickTimer = 0, wake = null, audio = null;
+function openSession(d, key){
+  const it = planDay(d).find(i => i.type === "stretch" && i.key === key);
+  if(!it) return;
+  sess = {d, key, label:it.label, steps:stepsOf(it.ids), i:0, phase:"ready", left:0, last:0, finished:false};
+  sess.left = STRETCHES[sess.steps[0].id].hold * 1000;
+  view = {s:"stretch", d, key}; render(); try{ window.scrollTo(0, 0); }catch(e){}
+}
+function stopSession(){
+  clearInterval(tickTimer); tickTimer = 0;
+  if(wake){ try{ wake.release(); }catch(e){} wake = null; }
+}
+function run(){
+  if(!sess || sess.finished) return;
+  if(sess.phase === "ready" || sess.phase === "paused") sess.phase = sess.wasSwitch ? "switch" : "hold";
+  sess.last = clock();
+  clearInterval(tickTimer); tickTimer = setInterval(tick, 200);
+  try{ if(navigator.wakeLock && !wake) navigator.wakeLock.request("screen").then(w => { wake = w; }).catch(() => {}); }catch(e){}
+  ping(0);
+}
+function pause(){
+  if(!sess || (sess.phase !== "hold" && sess.phase !== "switch")) return;
+  sess.wasSwitch = sess.phase === "switch";
+  sess.phase = "paused"; clearInterval(tickTimer); tickTimer = 0;
+}
+function tick(){
+  if(!sess || (sess.phase !== "hold" && sess.phase !== "switch")) return;
+  const now = clock(); sess.left -= now - sess.last; sess.last = now;
+  while(sess.left <= 0 && !sess.finished){
+    if(sess.phase === "hold"){
+      ping(2);
+      if(sess.i >= sess.steps.length - 1){ finish(); return; }
+      sess.phase = "switch"; sess.left += SWITCH * 1000; sess.i++;
+    }else{
+      ping(1);
+      sess.phase = "hold"; sess.left += STRETCHES[sess.steps[sess.i].id].hold * 1000;
+    }
+    render();
+  }
+  paintTimer();
+}
+function skip(){
+  if(!sess || sess.finished) return;
+  if(sess.i >= sess.steps.length - 1){ finish(); return; }
+  sess.i++; sess.left = STRETCHES[sess.steps[sess.i].id].hold * 1000; sess.wasSwitch = false;
+  if(sess.phase === "switch") sess.phase = "hold";
+  sess.last = clock(); render();
+}
+function finish(){
+  clearInterval(tickTimer); tickTimer = 0;
+  sess.finished = true; sess.phase = "done";
+  dayRec(sess.d).done[sess.key] = new Date(clock()).toISOString(); save();
+  if(wake){ try{ wake.release(); }catch(e){} wake = null; }
+  render();
+}
+/* a soft tone when a hold ends (two notes) or starts (one); made on the first
+   tap of Start, which is what lets iOS play it */
+function ping(n){
+  if(!state.prefs.sound) return;
+  try{
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if(audio.state === "suspended") audio.resume();
+    if(!n) return;
+    for(let k = 0; k < n; k++){
+      const t = audio.currentTime + k * 0.22, o = audio.createOscillator(), g = audio.createGain();
+      o.type = "sine"; o.frequency.value = k ? 988 : 784;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + 0.2);
+    }
+  }catch(e){}
+}
+const R = 52, C = 2 * Math.PI * R;
+function paintTimer(){
+  if(!sess || sess.finished) return;
+  const num = $("#num"), arc = $("#arc");
+  if(!num || !arc) return;
+  const total = (sess.phase === "switch" || (sess.phase === "paused" && sess.wasSwitch)) ? SWITCH * 1000 : STRETCHES[sess.steps[sess.i].id].hold * 1000;
+  const s = Math.max(0, Math.ceil(sess.left / 1000));
+  num.textContent = s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : String(s);
+  arc.setAttribute("stroke-dashoffset", String(C * (1 - Math.max(0, sess.left) / total)));
+}
+function sessionView(){
+  if(!sess) return `<div class="card"><p>That stretch isn't on today's plan any more.</p><button class="btn" data-act="tab" data-to="today">Back to today</button></div>`;
+  if(sess.finished) return `<section class="card sess finish">
+      ${bow("big")}
+      <h2>Done. That counts.</h2>
+      <p class="mute">${esc(sess.label.replace(/^Stretch: /, "").replace(/^./, c => c.toUpperCase()))}, ${sess.steps.length} holds.</p>
+      <div class="ctl"><button class="btn" data-act="tab" data-to="today">Back to today</button></div>
+    </section>`;
+  const st = sess.steps[sess.i], S = STRETCHES[st.id];
+  const switching = sess.phase === "switch" || (sess.phase === "paused" && sess.wasSwitch);
+  const running = sess.phase === "hold" || sess.phase === "switch";
+  const pips = sess.steps.map((_, k) => `<i class="${k < sess.i ? "done" : k === sess.i ? "now" : ""}"></i>`).join("");
+  const label = switching ? (st.side === "right" && sess.steps[sess.i - 1] && sess.steps[sess.i - 1].id === st.id ? "Switch sides" : "Next up") : sess.phase === "ready" ? "Get in position" : sess.phase === "paused" ? "Paused" : "Hold";
+  return `<section class="card sess">
+    <span class="of">${sess.i + 1} of ${sess.steps.length}</span>
+    <div class="pips">${pips}</div>
+    <h2>${esc(S.name)}</h2>
+    ${st.side ? `<span class="side">${st.side === "left" ? "Left side" : "Right side"}</span>` : ""}
+    <p class="how">${esc(S.how)}</p>
+    <div class="ring">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${R}" fill="none" stroke="#F8CFDA" stroke-width="9"/>
+        <circle id="arc" cx="60" cy="60" r="${R}" fill="none" stroke="${switching ? "#F6B3C5" : "#EC7F9C"}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg>
+      <div class="num"><span><span id="num"></span><small>${label}</small></span></div>
+    </div>
+    <div class="ctl">
+      ${running ? `<button class="btn" data-act="pause">Pause</button>` : `<button class="btn" data-act="run">${sess.phase === "ready" ? "Start" : "Keep going"}</button>`}
+      <button class="btn soft" data-act="skip">${sess.i >= sess.steps.length - 1 ? "Finish" : "Skip"}</button>
+    </div>
+    <button class="btn ghost small" data-act="tab" data-to="today">Stop for now</button>
+    <p class="tip">A gentle pull, never pain, and no bouncing. Stop if anything pinches.</p>
+  </section>`;
+}
+
+/* ---- the log, after a practice ---- */
+const FEELS = ["Strong", "Good", "Okay", "Tired", "Sore"];
+let draft = null;
+function openLog(d, id){
+  const it = planDay(d).find(i => i.type === "practice" && i.id === id);
+  if(!it) return;
+  const old = peekDay(d).logs[id];
+  draft = old ? {...old} : {feel:"", feelNote:"", hardest:"", how:"", effort:75};
+  draft.name = it.name; draft.start = it.at; draft.end = it.end;
+  view = {s:"log", d, id}; render(); try{ window.scrollTo(0, 0); }catch(e){}
+}
+function history(){
+  const out = [];
+  for(const [d, rec] of Object.entries(state.days)) for(const lg of Object.values((rec && rec.logs) || {})) if(lg && Number.isFinite(lg.effort)) out.push({d, ...lg});
+  return out.sort((a, b) => (b.d + b.start).localeCompare(a.d + a.start));
+}
+function logView(){
+  if(!draft) return `<div class="card"><p>That practice isn't on the plan any more.</p><button class="btn" data-act="tab" data-to="today">Back to today</button></div>`;
+  const past = history().filter(h => !(h.d === view.d && h.start === draft.start)).slice(0, 6);
+  return `<div class="cols two">
+    <section class="card">
+      <h2>How was ${esc(draft.name.toLowerCase())}?</h2>
+      <p class="mute">${shortDate(view.d)}, ${fmt(draft.start)} to ${fmt(draft.end)}</p>
+      <div class="field" style="margin-top:16px"><span class="lbl">How did it feel?</span>
+        <div class="row">${FEELS.map(f => `<button class="chip" data-act="feel" data-v="${f}" aria-pressed="${draft.feel === f}">${f}</button>`).join("")}</div>
+        <input type="text" id="feelNote" style="margin-top:8px" placeholder="Anything to add? (optional)" value="${esc(draft.feelNote)}">
+      </div>
+      <div class="field"><label for="hardest">What was the hardest part?</label>
+        <textarea id="hardest">${esc(draft.hardest)}</textarea></div>
+      <div class="field"><label for="how">How do you think you did?</label>
+        <textarea id="how">${esc(draft.how)}</textarea></div>
+      <div class="field"><label for="effort">How much effort did you put in?</label>
+        <div class="effort"><input type="range" id="effort" min="0" max="100" step="5" value="${draft.effort}"><span class="pct" id="pct">${draft.effort}%</span></div>
+        <p class="small mute" style="margin-top:4px">Your own call. It's just for you.</p></div>
+      <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-act="tab" data-to="today">Cancel</button><button class="btn" data-act="savelog">Save</button></div>
+    </section>
+    <section class="card">
+      <h3>Your last sessions</h3>
+      ${past.length ? `<div class="hist" style="margin-top:8px">${past.map(h => `<div><b>${esc(h.name)}</b><span class="e">${h.effort}%</span><span class="small mute">${shortDate(h.d)}${h.feel ? " · " + esc(h.feel) : ""}</span></div>`).join("")}</div>`
+                    : `<p class="small mute">Your notes show up here after you save a few.</p>`}
+    </section>
+  </div>`;
+}
+function readDraft(){
+  if(!draft) return;
+  const v = id => { const el = document.getElementById(id); return el ? el.value : ""; };
+  draft.feelNote = v("feelNote"); draft.hardest = v("hardest"); draft.how = v("how");
+  const e = Number(v("effort")); if(Number.isFinite(e)) draft.effort = Math.max(0, Math.min(100, Math.round(e)));
+}
+function saveLog(){
+  readDraft();
+  const rec = dayRec(view.d);
+  rec.logs[view.id] = {name:draft.name, start:draft.start, end:draft.end, feel:draft.feel, feelNote:draft.feelNote.trim(),
+                       hardest:draft.hardest.trim(), how:draft.how.trim(), effort:draft.effort, at:new Date(clock()).toISOString()};
+  save(); const d = view.d; draft = null;
+  toast("Saved"); go({s:"today", d});
+}
+
+/* ---- settings: everything about the week is the player's to change ---- */
+function settingsView(){
+  const kindOpts = sel => Object.entries(KINDS).map(([k, v]) => `<option value="${k}"${k === sel ? " selected" : ""}>${esc(v.label)}</option>`).join("");
+  const actOpts = sel => state.acts.map(a => `<option value="${esc(a.id)}"${a.id === sel ? " selected" : ""}>${esc(a.name)}</option>`).join("");
+  const acts = state.acts.map(a => `<div class="actrow">
+      <input type="text" aria-label="Name" data-set="actname" data-id="${esc(a.id)}" value="${esc(a.name)}">
+      <select aria-label="Stretch after" data-set="actkind" data-id="${esc(a.id)}">${kindOpts(a.kind)}</select>
+      <button class="x" data-act="delact" data-id="${esc(a.id)}" aria-label="Remove ${esc(a.name)}">×</button></div>`).join("");
+  const days = SETTINGS_ORDER.map(d => {
+    const list = (state.week[d] || []).slice().sort((a, b) => mins(a.start) - mins(b.start));
+    return `<div class="day"><b>${DAY_NAMES[d].slice(0, 3)}</b><div class="entries">
+      ${list.map(e => `<div class="entry">
+        <select aria-label="Activity" data-set="eact" data-day="${d}" data-id="${esc(e.id)}">${actOpts(e.act)}</select>
+        <input type="time" aria-label="Starts" data-set="estart" data-day="${d}" data-id="${esc(e.id)}" value="${e.start}">
+        <span class="to">to</span>
+        <input type="time" aria-label="Ends" data-set="eend" data-day="${d}" data-id="${esc(e.id)}" value="${e.end}">
+        <button class="x" data-act="delentry" data-day="${d}" data-id="${esc(e.id)}" aria-label="Remove">×</button></div>`).join("")}
+      ${list.length ? "" : `<span class="small mute" style="padding-top:10px">Nothing usually. A morning stretch is planned.</span>`}
+      <button class="btn soft small addday" data-act="addentry" data-day="${d}"${state.acts.length ? "" : " disabled"}>+ Add</button>
+    </div></div>`;
+  }).join("");
+  return `<div class="cols two wide">
+    <section class="card">
+      <div class="set"><h3>Your usual week</h3>
+        <p class="small mute">Change it when the season or the times change. Ribbon puts a stretch after each practice, and one on free mornings.</p>
+        <div class="days">${days}</div></div>
+    </section>
+    <div class="cols">
+      <section class="card">
+        <div class="set"><h3>What you do</h3>
+          <p class="small mute">Add a new sport or rename one. The second box picks the stretches that come after it: upper body for swimming, legs and hips for basketball, whole body for dry land.</p>
+          <div class="acts">${acts}</div>
+          <button class="btn soft small" style="margin-top:10px" data-act="addact">+ Add an activity</button></div>
+        <div class="set"><h3>Morning stretch</h3>
+          <div class="times"><label for="mw">School days</label><input type="time" id="mw" data-set="morningWeekday" value="${state.prefs.morningWeekday}">
+            <label for="me">Weekends</label><input type="time" id="me" data-set="morningWeekend" value="${state.prefs.morningWeekend}"></div></div>
+        <div class="set"><label class="toggle"><input type="checkbox" data-set="sound"${state.prefs.sound ? " checked" : ""}><span>A soft beep when each hold ends</span></label></div>
+      </section>
+      <section class="card">
+        <h3>How Ribbon stretches</h3>
+        <ul class="rules small">
+          <li>After practice, while your muscles are warm. Stretching cold muscles can hurt them, so the morning stretch starts with a warm-up.</li>
+          <li>30 seconds a hold. A gentle pull, never pain, and no bouncing.</li>
+          <li>No stretches that pull on the shoulder joint, like the arm pulled across your chest or the elbow pulled overhead. A swimmer's shoulder is loose already, so Ribbon stretches the chest, back and neck instead.</li>
+        </ul>
+      </section>
+    </div>
+  </div>`;
+}
+function setting(el){
+  const k = el.dataset.set, id = el.dataset.id, d = el.dataset.day;
+  if(k === "actname"){
+    const a = actOf(id);
+    if(a){ a.name = el.value.trim() || a.name; el.value = a.name;
+      /* rename in place: a repaint here would steal the next field tapped */
+      app.querySelectorAll('select[data-set="eact"] option').forEach(o => { if(o.value === a.id) o.textContent = a.name; }); }
+  }
+  else if(k === "actkind"){ const a = actOf(id); if(a && KINDS[el.value]) a.kind = el.value; }
+  else if(k === "eact" || k === "estart" || k === "eend"){
+    const e = (state.week[d] || []).find(x => x.id === id);
+    if(!e) return;
+    if(k === "eact" && actOf(el.value)) e.act = el.value;
+    if(k === "estart" && isTime(el.value)){ e.start = el.value; if(mins(e.end) <= mins(e.start)) e.end = hhmm(mins(e.start) + 60); }
+    if(k === "eend" && isTime(el.value)){ e.end = el.value; if(mins(e.end) <= mins(e.start)) e.start = hhmm(mins(e.end) - 60); }
+  }
+  else if(k === "morningWeekday" || k === "morningWeekend"){ if(isTime(el.value)) state.prefs[k] = el.value; }
+  else if(k === "sound"){ state.prefs.sound = !!el.checked; }
+  save();
+  if(k !== "actname") render();
+}
+
+/* ============ events ============ */
+app.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-act]");
+  if(!b || b.disabled) return;
+  const a = b.dataset.act;
+  if(a === "tab") go(b.dataset.to === "settings" ? {s:"settings"} : {s:"today", d:view.d || todayKey()});
+  else if(a === "day"){ const n = Number(b.dataset.n); go({s:"today", d:n ? shift(view.d, n) : todayKey()}); }
+  else if(a === "start") openSession(view.d, b.dataset.key);
+  else if(a === "did"){ dayRec(view.d).done[b.dataset.key] = new Date(clock()).toISOString(); save(); render(); }
+  else if(a === "undo"){ delete dayRec(view.d).done[b.dataset.key]; save(); render(); }
+  else if(a === "run"){ run(); render(); }
+  else if(a === "pause"){ pause(); render(); }
+  else if(a === "skip") skip();
+  else if(a === "log") openLog(view.d, b.dataset.id);
+  else if(a === "feel"){ readDraft(); draft.feel = draft.feel === b.dataset.v ? "" : b.dataset.v; render(); }
+  else if(a === "savelog") saveLog();
+  else if(a === "addact"){
+    state.acts.push({id:newId("a"), name:"New activity", kind:"whole"}); save(); render();
+    const inputs = app.querySelectorAll('[data-set="actname"]'); const last = inputs[inputs.length - 1];
+    if(last){ try{ last.focus(); last.select(); }catch(e){} }
+  }
+  else if(a === "delact"){
+    const act = actOf(b.dataset.id); if(!act) return;
+    const uses = DAYS.reduce((n, d) => n + (state.week[d] || []).filter(e => e.act === act.id).length, 0);
+    if(uses && !confirm(`${act.name} is in your week ${uses === 1 ? "once" : uses + " times"}. Remove it from your week too?`)) return;
+    state.acts = state.acts.filter(x => x.id !== act.id);
+    for(const d of DAYS) state.week[d] = (state.week[d] || []).filter(e => e.act !== act.id);
+    save(); render();
+  }
+  else if(a === "addentry"){
+    const d = b.dataset.day, list = state.week[d] = state.week[d] || [];
+    const last = list.slice().sort((x, y) => mins(x.start) - mins(y.start)).pop();
+    const start = last ? hhmm(Math.min(mins(last.end) + 30, 22 * 60)) : "16:00";
+    list.push({id:newId("e"), act:state.acts[0].id, start, end:hhmm(mins(start) + 60)}); save(); render();
+  }
+  else if(a === "delentry"){ const d = b.dataset.day; state.week[d] = (state.week[d] || []).filter(e => e.id !== b.dataset.id); save(); render(); }
+});
+app.addEventListener("change", ev => { if(ev.target.dataset && ev.target.dataset.set) setting(ev.target); });
+app.addEventListener("input", ev => {
+  if(ev.target.id === "effort"){ const p = $("#pct"); if(p) p.textContent = ev.target.value + "%"; if(draft) draft.effort = Number(ev.target.value); }
+});
+document.addEventListener("visibilitychange", () => {
+  /* iOS may freeze the page mid-hold; the clock catches up from real time when it comes back */
+  if(document.visibilityState === "visible" && sess && (sess.phase === "hold" || sess.phase === "switch")) tick();
+  /* left open overnight on today: come back to the new today */
+  if(document.visibilityState === "visible" && view.s === "today" && view.follow && view.d !== todayKey()) go({s:"today", d:todayKey()});
+});
+
+load();
+render();
+
+/* ---- update delivery ----
+   Cache-first shell, and iOS freezes rather than relaunches a home-screen app,
+   so check for a new worker when the app comes back, and switch to it at the
+   next boundary (going back to Today or Settings), where everything is saved. */
+if("serviceWorker" in navigator){
+  try{
+    const reg = await navigator.serviceWorker.register("sw.js", {updateViaCache:"none"});
+    reg.addEventListener("updatefound", () => {
+      const sw = reg.installing;
+      if(!sw) return;
+      sw.addEventListener("statechange", () => {
+        if(sw.state === "installed" && navigator.serviceWorker.controller) updateReady = true;
+      });
+    });
+    let lastCheck = 0;
+    const maybeCheck = () => {
+      if(document.visibilityState !== "visible") return;
+      if(Date.now() - lastCheck < 15 * MIN) return;
+      lastCheck = Date.now();
+      reg.update().catch(() => {});
+    };
+    document.addEventListener("visibilitychange", maybeCheck);
+    window.addEventListener("pageshow", maybeCheck);
+    maybeCheck();
+  }
+  catch(e){ console.warn("Service worker didn't register:", e); }
+}
+})();
+</script>
+</body>
+</html>

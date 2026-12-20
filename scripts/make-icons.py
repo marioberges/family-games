@@ -57,7 +57,18 @@ RIBBON_LO = (0xD9, 0x71, 0x8D); KNOT = (0xC9, 0x58, 0x7A)
 PATCH_IN = (0xF7, 0xD3, 0xDC); CHERRY = (0x9E, 0x2B, 0x4E)
 SKIN_BANDS = [(0.70, (0xF7, 0xD3, 0xDC)), (0.80, (0xF1, 0xBD, 0xB8)), (0.90, (0xFF, 0xF1, 0xD6))]
 
+# Ribbon: a rosier pink than Patch, and bigger polka dots.
+R_MILK = (0xFF, 0xF1, 0xF5); R_DOT = (0xF8, 0xCB, 0xD7)
+R_BOW = (0xEC, 0x7F, 0x9C); R_BOW_HI = (0xF6, 0xB3, 0xC5)
+R_BOW_LO = (0xDA, 0x65, 0x85); R_KNOT = (0xC2, 0x4E, 0x73)
+
 SPECS = {
+    "ribbon": {
+        # Ribbon's mark is the bow, its name. On the icon it sits on the
+        # polka-dot ground the app uses; the launch screen is the plain ground.
+        "icon": dict(bg=R_MILK, mark="bow", dots=R_DOT, bow=R_BOW, hi=R_BOW_HI, lo=R_BOW_LO, knot=R_KNOT),
+        "splash": dict(bg=R_MILK, mark="bow", bow=R_BOW, hi=R_BOW_HI, lo=R_BOW_LO, knot=R_KNOT),
+    },
     "lark": {
         # Lark's mark is a tune drawn the way the game draws it: dots that rise
         # and fall (sol sol mi la sol mi, "Rain, rain"), first dot in gold,
@@ -295,7 +306,10 @@ def cubic(p0, p1, p2, p3, n=24):
 
 
 def draw_bow(cv, cx, cy, box, spec):
-    """The bow from Patch's index.html (#bow, a 120 x 80 symbol), as polygons."""
+    """The bow from Patch's index.html (#bow, a 120 x 80 symbol), as polygons.
+    A spec may give its own bow, hi, lo and knot colours (Ribbon does)."""
+    c_bow, c_hi = spec.get("bow", RIBBON), spec.get("hi", RIBBON_HI)
+    c_lo, c_knot = spec.get("lo", RIBBON_LO), spec.get("knot", KNOT)
     k = box / 120.0
     ox, oy = cx - 60 * k, cy - 42 * k
     P = lambda pts: [(ox + x * k, oy + y * k) for x, y in pts]
@@ -304,13 +318,13 @@ def draw_bow(cv, cx, cy, box, spec):
     for sign in (1, -1):
         m = (lambda x: x) if sign == 1 else (lambda x: 120 - x)
         L = lambda pts: [(m(x), y) for x, y in pts]
-        cv.polygon(P(L([(55, 42), (36, 76), (46, 72), (52, 78), (60, 44)])), RIBBON_LO)
+        cv.polygon(P(L([(55, 42), (36, 76), (46, 72), (52, 78), (60, 44)])), c_lo)
     for sign in (1, -1):
         m = (lambda x: x) if sign == 1 else (lambda x: 120 - x)
         q = lambda x, y: (m(x), y)
-        cv.polygon(loop(q(58, 36), q(40, 10), q(8, 6), q(8, 28), q(8, 46), q(36, 48), q(58, 40)), RIBBON)
-        cv.polygon(loop(q(58, 36), q(44, 22), q(20, 18), q(18, 28), q(17, 36), q(36, 40), q(58, 39)), RIBBON_HI)
-    cv.polygon(P([(51, 30), (69, 30), (69, 46), (51, 46)]), KNOT)
+        cv.polygon(loop(q(58, 36), q(40, 10), q(8, 6), q(8, 28), q(8, 46), q(36, 48), q(58, 40)), c_bow)
+        cv.polygon(loop(q(58, 36), q(44, 22), q(20, 18), q(18, 28), q(17, 36), q(36, 40), q(58, 39)), c_hi)
+    cv.polygon(P([(51, 30), (69, 30), (69, 46), (51, 46)]), c_knot)
 
 
 def draw_patchdot(cv, cx, cy, box, spec):
@@ -377,8 +391,20 @@ def draw_mark(cv, cx, cy, box, spec):
             cv.circle(left + i * pitch, top + j * pitch, r, rgb)
 
 
+def draw_dots(cv, size, rgb):
+    """A polka-dot ground, seven dots across, offset every other row."""
+    pitch = size / 7.0
+    r = pitch * 0.11
+    for j in range(8):
+        for i in range(8):
+            x = (i + (0.5 if j % 2 else 0.0)) * pitch
+            cv.circle(x, j * pitch + pitch / 2, r, rgb)
+
+
 def render_icon(size, spec, inset=1.0):
     cv = Canvas(size, size, spec["bg"])
+    if spec.get("dots"):
+        draw_dots(cv, size, spec["dots"])
     if spec.get("floor"):
         draw_floor(cv, size)
         # sit the patch a little high, so the skin shows under it
