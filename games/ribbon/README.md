@@ -55,25 +55,67 @@ hold, never to pain. For swimming: chest, back and neck, and nothing that pulls
 on the shoulder joint itself (the arm across the chest, the elbow overhead),
 following a physical therapist's review for swimmers.
 
+## Rounds 2–4, and custom workouts (this build)
+
+Built together, to be reviewed together.
+
+**The week.** A Week tab, Monday to Sunday, with arrows to other weeks. On a
+Sunday, Today offers to plan next week. A practice can be changed or skipped for
+one week without touching the usual week. Meets and games go on their day; a
+game carries one thing to work on, shown on game day and asked about in the log.
+Any day can be a recovery day (the Easy recovery routine: 10 minutes of easy
+movement, 5 of massage, gentle stretches), and the week offers one when there's
+none. Homework time is a setting (how much, Ribbon picks / after practice / a set
+time, school days, when school ends) and gets a block in free time.
+
+**Workouts.** Three starters (Core strength, Legs and hips, Easy recovery), each
+copyable and changeable, and a builder for your own: exercises from the starter
+list or new ones of your own, sets, reps or seconds, strength or easy, and the goals
+it works toward. A workout runs like a stretch: timed exercises count down, a set
+of reps waits for Done, 30 seconds' rest between, and it can be logged after.
+
+**Suggestions and tips.** Each week Ribbon suggests up to N workouts (a setting,
+default 2) in free time; the player keeps, moves or drops each. Hard ones stay off
+recovery days, competition days and the day before, and days next to another
+strength day (activities have a Strength day switch); easy ones can go anywhere,
+recovery days included. Ribbon never blocks a plan. Instead it shows sourced tips
+where they apply: strength two days in a row, more than 3 strength days, no day
+off all week, a hard workout on a recovery day, the day before competing, sleep
+on recovery days, and why only easy workouts were suggested in a full week.
+
+**Progress.** Swim goal times (event, goal, every time with its date, best and how
+far to go; meets coming up are flagged). Strength tests (three starters or your
+own, every 2–4 weeks, results drawn as a line, due ones on Today). A bow for each
+stretch, recovery day and workout kept this month. Effort over the last 12 logs.
+Workouts done toward each goal.
+
+**Round 4.** "Add this week to Calendar" makes an .ics file (local times, an
+alert 10 minutes before each of Ribbon's sessions) to share into Calendar. Each
+activity keeps an editable list of exercises (the coach's dry land, say), and the
+log can tick which ones were done. Your own stretches join the sets you pick.
+
+**Keeping it safe.** Ribbon asks iPadOS to keep its data (`navigator.storage.persist`),
+and Settings can save a backup file and restore one.
+
+Every new tip, starter exercise and test is sourced in `notes/ribbon-sources.md`.
+
 ## Saved data
 
-`localStorage["ribbon:state:v1"]`, versioned from the start (`v: 1`):
+`localStorage["ribbon:state:v1"]`, data version 2 (v1 data migrates on first read):
 
 ```
-acts   [{id, name, kind}]           kind: upper | legs | whole
-week   {mon: [{id, act, start, end}], ...}   "HH:MM", 24-hour
-prefs  {morningWeekday, morningWeekend, sound}
-days   {"YYYY-MM-DD": {done: {stretchKey: iso}, logs: {entryId: {name, start, end, feel, feelNote, hardest, how, effort, at}}}}
-seq    the last id handed out
+acts       [{id, name, kind, strength, exercises:[name]}]    kind: upper | legs | whole
+week       {mon: [{id, act, start, end}], ...}               the usual week, "HH:MM"
+prefs      {morningWeekday, morningWeekend, sound, hwMin, hwWhen, hwAt, schoolEnd, schoolDays, extraPerWeek, lastBackup}
+days       {"YYYY-MM-DD": {done: {key: iso}, logs: {id: {name, start, end, feel, feelNote, hardest, how, effort, at, did?, one?, oneHow?}}}}
+dates      {"YYYY-MM-DD": {skip:[entryId], moved:{entryId:{start,end}}, extras:[{id, type: practice|meet|game, act, name, start, end, one}],
+                           planned:[{id, wid, at}], dropped:[suggestionKey], recovery}}
+workouts   [{id, name, light, goals:[goalId], items:[{ex, sets, reps, secs}], stretch:[stretchId]}]
+exercises  [{id, name, how, mode: reps|secs, sides}]          the player's own
+stretches  [{id, name, how, hold, sides, after:[kind|"morning"]}]   the player's own
+goals      {swim:[{id, event, goal, times:[{d, t}]}], tests:[{id, name, unit, every, from, results:[{d, v}]}]}
+seq        the last id handed out
 ```
 
-A log keeps the practice's name and times as they were, so changing the week
+A log keeps the session's name and times as they were, so changing the week
 later doesn't rewrite the history. A build that meets newer data runs read-only.
-
-## Later rounds
-
-2. The week: a Sunday plan, one week's changes, meets and games, homework time,
-   recovery days that count, lighter days before a meet or game.
-3. Progress: goal times, strength tests, a bow for each session kept, effort
-   over time, one thing to work on before a game.
-4. Calendar and lists: an .ics export of the week, editable exercise lists.

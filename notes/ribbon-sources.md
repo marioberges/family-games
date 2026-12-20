@@ -68,3 +68,39 @@ hamstring, kneeling hip flexor. No new sources.
 
 Lighter days before a meet or game, recovery days, and anything about strength
 tests are for later rounds; they need their own sources.
+
+## Rounds 2–4: workouts, recovery days and Ribbon's tips
+
+Checked on 19 December 2026. Ribbon never blocks a plan: these turn into tips
+that show up on the day they apply, each naming its source.
+
+| Tip or rule in Ribbon | What we took from it | Link |
+|---|---|---|
+| Strength work 2–3 days a week, not on back-to-back days; 1–2 sets of 8–15 reps to start | Low- to moderate-intensity resistance exercise 2–3 times a week on non-consecutive days, 1–2 sets at first, building to up to 4 sets of 8–15. | Canadian Society for Exercise Physiology position paper, Behm, Faigenbaum, Falk & Klentrou, Appl. Physiol. Nutr. Metab. 33:547–561 (2008): https://doi.org/10.1139/H08-020 (read at https://sfu.ca/~ryand/kin343/CSEPKids.pdf) |
+| Warm up first and cool down with gentle stretching; technique before load | Dynamic warm-up in each session, a cool-down of less intense stretching, proper technique and supervision. | American Academy of Pediatrics, "Resistance Training for Children and Adolescents" (Stricker, Faigenbaum, McCambridge, Pediatrics, June 2020), news summary 26 May 2020: https://www.healthychildren.org/English/news/Pages/Guidance-on-Resistance-Training-for-Children.aspx |
+| Keep at least one day a week free of training | Not more than 5–6 days a week of play or training; 2–3 months a year off any one sport; add no more than 10–20% to the weekly load at a time. | American Academy of Pediatrics (Brenner & Watson), "Preventing Overuse Injuries in Young Athletes", updated 22 Jan 2024: https://www.healthychildren.org/English/health-issues/injuries-emergencies/sports-injuries/Pages/Preventing-Overuse-Injuries.aspx |
+| A recovery day is easy movement and massage, not hard work | A meta-analysis of 99 studies: active recovery, massage, compression and water immersion reduce soreness and perceived fatigue; massage worked best. Ribbon's recovery day is 10 minutes of easy movement, 5 minutes of massage (a foam roller or hands; a foam roller as self-massage is our reading, not the review's) and gentle stretches. | Dupuy et al., "An Evidence-Based Approach for Choosing Post-exercise Recovery Techniques…", Frontiers in Physiology 9:403 (2018): https://pmc.ncbi.nlm.nih.gov/articles/PMC5932411 |
+| The day before a meet or game, keep the extra work light | Before competition, performance improves most when training volume drops (by 41–60% over about two weeks) while intensity stays the same. Ribbon applies the spirit of it to the day before: no hard extra workout. | Bosquet et al., "Effects of tapering on performance: a meta-analysis", Med Sci Sports Exerc 39(8):1358–65 (2007): https://pubmed.ncbi.nlm.nih.gov/17762369/ |
+| Sleep is recovery too | Teenagers 13–18 should sleep 8–10 hours per 24 hours. | American Academy of Sleep Medicine, Teen Sleep Duration Health Advisory (updated 3 Apr 2016): https://aasm.org/advocacy/position-statements/teen-sleep-duration-health-advisory/ |
+
+## Starter exercises
+
+The starter workouts (Core strength, Legs and hips, Easy recovery) are built
+from these. A starter can be copied and changed, or a workout built from
+scratch; exercises the player adds aren't sourced, they're the player's own.
+
+| Exercise | Source | Notes |
+|---|---|---|
+| Plank, side plank, bird dog (quadruped), bridge, superman | Mayo Clinic, "Exercises to improve your core strength" (25 Aug 2023): https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/core-strength/art-20546851 | One set of 12–15 reps, holds of three deep breaths; Mayo's side-plank video says to build toward 60 seconds. |
+| Dead bug | Harvard Health, "The many benefits of the dead bug", reviewed by a physical therapist: https://www.health.harvard.edu/exercise-and-fitness/the-many-benefits-of-the-dead-bug | Opposite arm and leg lower slowly while the back stays flat. |
+| Squat, calf raise | NHS, "Strength exercises": https://www.nhs.uk/live-well/exercise/strength-and-flexibility-exercises/strength-exercises/ | Slow and controlled, a chair for balance if wanted. |
+| Push-up (also a strength test) | The FitnessGram 90° push-up, as described at https://www.topendsports.com/testing/tests/pushup.htm (citing the Cooper Institute's FitnessGram manual) | Lower to a 90° elbow bend, body straight; the test keeps a pace of one every 3 seconds. |
+| Easy movement, massage | Dupuy et al. 2018 (above) | The recovery-day steps. |
+
+Starter sets and reps sit inside the CSEP range above (1–2 sets of 8–15).
+
+## Strength tests
+
+Starters: plank hold and side-plank hold (seconds, Mayo Clinic above) and the
+90° push-up (FitnessGram above). The player picks which to repeat and how often
+(every 2, 3 or 4 weeks) and can add others.
