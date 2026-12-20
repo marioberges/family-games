@@ -140,7 +140,7 @@ kid's steps. Decisions and build order: [`notes/lark-gear-plan.md`](../../notes/
   grown-up"). The sticker wall gets its space, and the Grown-ups page gets "What
   comes next": GarageBand on the Mac, the MiniLab by USB-C, the PO-12 and FM-1
   recorded one track at a time, Lark's takes as a first track. Those adventures
-  become the fourth present when they are written.
+  become the next present when they are written.
 - **Eleven adventures, 43 missions**, any one open at any time once unwrapped,
   "Carry on" to the next, a sticker per adventure (gold when Lark heard every
   mission it can). The drum machine: Meet the PO-12, Robot Beat, Your beat in
@@ -208,6 +208,20 @@ kid's steps. Decisions and build order: [`notes/lark-gear-plan.md`](../../notes/
 - **Grown-ups page:** Christmas morning, Setups A (no wires), B (speakers, one
   instrument per cable), C (MiniLab to FM-1, Type A, channel 1) and D (FM-1
   through the PO-12 on SY0), helping Lark hear, and a note of the FM-1 firmware.
+- **Printed booklets** (Mario, 19 Dec 2026): one per present, to put in with
+  it, so the child can follow the steps on paper. Mic check → Booklet 1-4
+  opens a print view over Lark (Print, Close). Each is built from the same
+  missions, drawings and Grown-ups sections as the screen, so they can't drift:
+  a cover (name line, how it works, a sticker circle per adventure), a page or
+  two per adventure (a tick box per mission; PO-12 cards, FM-1 buttons and
+  tunes as letters; tables for the drums and the band's song plan; lines to
+  write names in), "Lark can listen on the iPad" or "On the iPad, with Lark"
+  where Lark's ears are needed, the next present's hint (never its name), and
+  a grown-ups' page with that present's setups (`GROWN[].book`). Colour,
+  US Letter or A4; about 13, 6, 16 and 5 pages. "For a print shop" adds 7 mm
+  each side for a binding, "My own beats" (blank PO-12 cards) or "My own
+  tunes" (letter boxes and outline keys to colour) pages, and a back cover;
+  the PDFs made for Mario pad those to a multiple of 4 (20, 8, 20, 8 pages).
 
 ## Studio (added 1 Dec 2026)
 
