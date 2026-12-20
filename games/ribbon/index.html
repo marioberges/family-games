@@ -447,6 +447,7 @@ const minutesOf = ids => Math.max(1, Math.round(stepsOf(ids).reduce((n, s) => n 
 /* ============ views ============ */
 let view = {s:"today", d:todayKey(), follow:true};
 function go(v){
+  if(view.s === "settings") settleAll();   /* in case a field was never left */
   if(v.s !== "stretch"){ stopSession(); sess = null; }
   if(v.s === "today") v.follow = v.d === todayKey();   /* on today: move with the date */
   if(updateReady && (v.s === "today" || v.s === "settings")){ try{ location.reload(); return; }catch(e){} }
@@ -754,13 +755,37 @@ function setting(el){
     const e = (state.week[d] || []).find(x => x.id === id);
     if(!e) return;
     if(k === "eact" && actOf(el.value)) e.act = el.value;
-    if(k === "estart" && isTime(el.value)){ e.start = el.value; if(mins(e.end) <= mins(e.start)) e.end = hhmm(mins(e.start) + 60); }
-    if(k === "eend" && isTime(el.value)){ e.end = el.value; if(mins(e.end) <= mins(e.start)) e.start = hhmm(mins(e.end) - 60); }
+    if(k === "estart" && isTime(el.value)) e.start = el.value;
+    if(k === "eend" && isTime(el.value)) e.end = el.value;
   }
   else if(k === "morningWeekday" || k === "morningWeekend"){ if(isTime(el.value)) state.prefs[k] = el.value; }
   else if(k === "sound"){ state.prefs.sound = !!el.checked; }
   save();
-  if(k !== "actname") render();
+  /* Never repaint here. iPadOS sends change while a time wheel is still turning,
+     and a repaint swaps the field out from under its picker, which closes it
+     mid-spin (seen on the iPad, 19 Dec 2026). Fields keep what was picked as it
+     is; a practice that ends before it starts is put right when the field is
+     left, and the list is re-sorted the next time Settings is drawn. */
+}
+/* a practice must end after it starts: fix the other time, in place */
+function settle(e, moved){
+  if(!e || mins(e.end) > mins(e.start)) return false;
+  if(moved === "eend") e.start = hhmm(mins(e.end) - 60); else e.end = hhmm(mins(e.start) + 60);
+  for(const k of ["estart", "eend"]){
+    const f = app.querySelector(`input[data-set="${k}"][data-id="${e.id}"]`);
+    if(f) f.value = k === "estart" ? e.start : e.end;
+  }
+  return true;
+}
+function settleField(el){
+  const k = el.dataset && el.dataset.set;
+  if(k !== "estart" && k !== "eend") return;
+  if(settle((state.week[el.dataset.day] || []).find(x => x.id === el.dataset.id), k)) save();
+}
+function settleAll(){
+  let fixed = false;
+  for(const d of DAYS) for(const e of state.week[d] || []) fixed = settle(e, "estart") || fixed;
+  if(fixed) save();
 }
 
 /* ============ events ============ */
@@ -801,6 +826,7 @@ app.addEventListener("click", ev => {
   else if(a === "delentry"){ const d = b.dataset.day; state.week[d] = (state.week[d] || []).filter(e => e.id !== b.dataset.id); save(); render(); }
 });
 app.addEventListener("change", ev => { if(ev.target.dataset && ev.target.dataset.set) setting(ev.target); });
+app.addEventListener("focusout", ev => settleField(ev.target));
 app.addEventListener("input", ev => {
   if(ev.target.id === "effort"){ const p = $("#pct"); if(p) p.textContent = ev.target.value + "%"; if(draft) draft.effort = Number(ev.target.value); }
 });

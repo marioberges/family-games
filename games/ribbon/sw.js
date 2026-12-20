@@ -4,7 +4,7 @@
    fetch at runtime. Precache it and Ribbon works offline from the first launch.
    The week and the notes live in localStorage, never here. */
 
-const VERSION = "v1";
+const VERSION = "v2";
 const SHELL = `ribbon-shell-${VERSION}`;
 
 const SPLASH = [
