@@ -429,7 +429,8 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
       <button class="tool" id="cAdd">+ From my book</button><button class="tool" id="cDraw">+ Draw someone</button>
       <span class="spacer"></span>
       <span class="crow" id="cSel" hidden><button class="tool go" id="cWalk">Walk</button><button class="tool go" id="cSay">Say</button>
-        <button class="tool" id="cFlip">Flip</button><button class="tool" id="cSmaller">Smaller</button>
+        <button class="tool" id="cFlip">Flip</button>
+        <button class="tool" id="cTiltL" aria-label="Tilt left">↺</button><button class="tool" id="cTiltR" aria-label="Tilt right">↻</button><button class="tool" id="cSmaller">Smaller</button>
         <button class="tool" id="cBigger">Bigger</button><button class="tool" id="cOut">Take out</button></span>
     </div>
   </div>
@@ -1580,7 +1581,7 @@ function think(c, dt){
 
   // keep upright, more firmly on the ground; tall ones wobble
   if(mv.upright > 0){
-    const k = mv.upright * (c.grounded ? 1 : .45);
+    const k = mv.upright * (c.grounded ? 1 : .45) * (c.hold || 1);
     b.applyAngularImpulse((-ang * 28 * k - b.getAngularVelocity() * 5 * k) * I * dt, true);
   }
 
@@ -2269,7 +2270,7 @@ canvas.addEventListener("pointercancel", letGo);
 const pad = $("pad");
 const pctx = pad.getContext && pad.getContext("2d");
 let cardOpen = false;
-let tracePic = null, traceAt = {x: 0, y: 0, s: 1}, photoMode = false;   // a photo to trace over (below)
+let tracePic = null, traceAt = {x: 0, y: 0, s: 1, r: 0}, photoMode = false;   // a photo to trace over (below)
 const photoPts = new Map();
 let strokes = [];
 let cur = null, curId = null, penSeen = false, colorIdx = 0, padPx = 600;
@@ -2455,7 +2456,7 @@ function setPhoto(src, w, h){
   tracePic = cv;
   const [x0, y0, x1, y1] = box || [0, 0, W, H];
   const s = PHOTO_FILL * PAD / Math.max(x1 - x0, y1 - y0, 1);
-  traceAt = {x: PAD / 2 - (x0 + x1) / 2 * s, y: PAD / 2 - (y0 + y1) / 2 * s, s};
+  traceAt = {x: PAD / 2 - (x0 + x1) / 2 * s, y: PAD / 2 - (y0 + y1) / 2 * s, s, r: 0};
   setEraser(false); setFill(false); showMore(false);
   setPhotoMode(true);
   $("photoSay").textContent = box ? "Drag and pinch to fit." : "No drawing found. Drag and pinch to fit.";
@@ -2496,7 +2497,8 @@ $("photoNew").addEventListener("click", pickPhoto);
 $("photoOff").addEventListener("click", () => { tracePic = null; setPhotoMode(false); syncCard(); });
 $("photoDone").addEventListener("click", () => setPhotoMode(false));
 
-/* moving the photo: one finger drags it, two pinch it, about their middle */
+/* moving the photo: one finger drags it; two pinch and twist it, about their
+   middle, so a drawing done at a slant can be stood up straight to trace */
 function padXY(e){
   const r = pad.getBoundingClientRect();
   const w = r.width || padPx, h = r.height || padPx;
@@ -2520,7 +2522,10 @@ function photoMove(e){
     const big = Math.max(tracePic.width, tracePic.height);
     const s = clamp(t.s * Math.hypot(b1[0] - a1[0], b1[1] - a1[1]) / Math.max(Math.hypot(b0[0] - a0[0], b0[1] - a0[1]), 1),
                     PAD * .15 / big, PAD * 12 / big);
-    t.x = m1[0] - (m0[0] - t.x) * s / t.s; t.y = m1[1] - (m0[1] - t.y) * s / t.s; t.s = s;
+    const k = s / t.s, da = normAngle(Math.atan2(b1[1] - a1[1], b1[0] - a1[0]) - Math.atan2(b0[1] - a0[1], b0[0] - a0[0]));
+    const dx = t.x - m0[0], dy = t.y - m0[1], c = Math.cos(da), sn = Math.sin(da);
+    t.x = m1[0] + k * (c * dx - sn * dy); t.y = m1[1] + k * (sn * dx + c * dy);
+    t.s = s; t.r = normAngle((t.r || 0) + da);
   }
   redrawPad();
 }
@@ -2833,7 +2838,15 @@ function padMove(e){
   }
 }
 function padUp(e){
-  if(photoPts.has(e.pointerId)){ photoPts.delete(e.pointerId); return; }
+  if(photoPts.has(e.pointerId)){
+    photoPts.delete(e.pointerId);
+    // nearly straight is straight: turn it back about the pad's middle
+    if(!photoPts.size && traceAt.r && Math.abs(traceAt.r) < .05){
+      const t = traceAt, c = Math.cos(-t.r), sn = Math.sin(-t.r), dx = t.x - PAD / 2, dy = t.y - PAD / 2;
+      t.x = PAD / 2 + c * dx - sn * dy; t.y = PAD / 2 + sn * dx + c * dy; t.r = 0; redrawPad();
+    }
+    return;
+  }
   if(e.pointerId !== curId) return;
   if(erasing){
     if(!erasedAny) history.pop();      // a swipe that rubbed out nothing isn't a step
@@ -2926,9 +2939,11 @@ function redrawPad(){
   pctx.clearRect(0, 0, pad.width, pad.height);
   pctx.setTransform(f, 0, 0, f, 0, 0);
   if(tracePic && !tinkering && !sqMode && !sqMake){
+    pctx.save();
     pctx.globalAlpha = photoMode ? PHOTO_MOVING : PHOTO_FAINT;
-    pctx.drawImage(tracePic, traceAt.x, traceAt.y, tracePic.width * traceAt.s, tracePic.height * traceAt.s);
-    pctx.globalAlpha = 1;
+    pctx.translate(traceAt.x, traceAt.y); pctx.rotate(traceAt.r || 0);
+    pctx.drawImage(tracePic, 0, 0, tracePic.width * traceAt.s, tracePic.height * traceAt.s);
+    pctx.restore();
   }
   if(!sqMode && !sqMake) drawGuide(pctx);
   drawFills(pctx, strokes);
@@ -4285,7 +4300,8 @@ function cleanCast(m){
   const x = num01(m.x), y = num01(m.y);
   if(x === null || y === null) return null;
   const size = Number.isFinite(m.size) ? clamp(m.size, SIZES[0], SIZES[SIZES.length - 1]) : 1;
-  return {...m, x, y, size, facing: m.facing === -1 ? -1 : 1};
+  const tilt = Number.isFinite(m.tilt) ? clamp(Math.round(m.tilt), -180, 180) : 0;    // degrees, clockwise
+  return {...m, x, y, size, facing: m.facing === -1 ? -1 : 1, tilt};
 }
 function cleanPanel(p){
   if(!p) return null;
@@ -4372,11 +4388,14 @@ function castLook(m){
   }
   return v;
 }
-/* Where a cast member's middle is when it stands on the floor, as a share of the panel's height. */
+/* Where a cast member's middle is when it stands on the floor, as a share of
+   the panel's height; tilted, its lowest corner is what stands on it. */
+const tiltOf = m => (m.tilt || 0) * Math.PI / 180;
 function restY(m){
   const v = castLook(m);
   if(!v) return .7;
-  const s = v.sprite, bottom = s ? s.y + s.h : (Math.max(...v.shape.hull.map(h => h[1])) + STICKER) * v.shape.k;
+  const a = tiltOf(m), sn = Math.sin(a), c = Math.cos(a), s = v.sprite;
+  const bottom = s && !a ? s.y + s.h : (Math.max(...v.shape.hull.map(h => h[0] * sn + h[1] * c)) + STICKER) * v.shape.k;
   return clamp((PANEL_H - bottom) / PANEL_H, .05, .98);
 }
 
@@ -4418,10 +4437,12 @@ function enterScene(pg, panel){
       const x = clamp(m.x * Ws, c.traits.w / 2, Ws - c.traits.w / 2);
       const y = Math.min(m.y * PANEL_H, PANEL_H - c.traits.h / 2 - 4);
       c.nameT = 0; c.born = -1; c.cast = m;
+      c.rest = (c.rest || 0) + tiltOf(m);       // stood at its tilt, and kept there by its own self-righting,
+      c.hold = 1 + 14 * Math.abs(Math.sin(tiltOf(m)));   // held harder the more it leans: gravity pulls a lean over
       c.home = [x, y]; c.dir = m.facing;
       scene.cast[panel.cast.indexOf(m)] = c;
       c.mood = {kind: "home", t: rand(.4, 1.4)};
-      addBody(c, x, y, 0);
+      addBody(c, x, y, tiltOf(m));
       chars.push(c);
     }catch(e){ console.warn("Couldn't bring a character into the panel:", e); }
   }
@@ -4600,7 +4621,9 @@ function drawPanelStill(g, pg, p, x, y, w, h, sel){
     const v = castLook(m), cx = x + m.x * Ws * k, cy = y + m.y * PANEL_H * k;
     if(v && v.sprite){
       const s = v.sprite;
-      g.drawImage(s.img, cx + s.x * k, cy + s.y * k, s.w * k, s.h * k);
+      g.save(); g.translate(cx, cy); g.rotate(tiltOf(m));
+      g.drawImage(s.img, s.x * k, s.y * k, s.w * k, s.h * k);
+      g.restore();
     } else {
       // its doodle is gone from the book: a dashed place for someone
       g.setLineDash([6, 6]); g.lineWidth = 2; g.strokeStyle = "rgba(11,30,45,.4)";
@@ -4608,8 +4631,10 @@ function drawPanelStill(g, pg, p, x, y, w, h, sel){
     }
     if(sel === i && v && v.sprite){
       const s = v.sprite;
+      g.save(); g.translate(cx, cy); g.rotate(tiltOf(m));
       g.setLineDash([10, 7]); g.lineWidth = 3; g.strokeStyle = "#FFB612";
-      g.strokeRect(cx + s.x * k - 4, cy + s.y * k - 4, s.w * k + 8, s.h * k + 8); g.setLineDash([]);
+      g.strokeRect(s.x * k - 4, s.y * k - 4, s.w * k + 8, s.h * k + 8); g.setLineDash([]);
+      g.restore();
     }
   });
   g.restore();
@@ -5019,7 +5044,7 @@ function addCast(page){
   if(!page || p.cast.length >= MAX_CAST) return;
   // the next one stands a little to the right of the last
   const x = p.cast.length ? clamp(p.cast[p.cast.length - 1].x + .25, .12, .88) : .3;
-  const m = {doodle: page.id, x, y: .7, size: 1, facing: 1};
+  const m = {doodle: page.id, x, y: .7, size: 1, facing: 1, tilt: 0};
   m.y = restY(m);
   p.cast.push(m);
   cSel = p.cast.length - 1;
@@ -5033,7 +5058,8 @@ function castAt(e){
   for(let i = p.cast.length - 1; i >= 0; i--){
     const m = p.cast[i], v = castLook(m), cx = R.x + m.x * Ws * k, cy = R.y + m.y * PANEL_H * k;
     const s = v && v.sprite ? v.sprite : {x: -60 * m.size, y: -80 * m.size, w: 120 * m.size, h: 160 * m.size};
-    if(px >= cx + s.x * k && px <= cx + (s.x + s.w) * k && py >= cy + s.y * k && py <= cy + (s.y + s.h) * k) return i;
+    const a = -tiltOf(m), qx = (px - cx) * Math.cos(a) - (py - cy) * Math.sin(a), qy = (px - cx) * Math.sin(a) + (py - cy) * Math.cos(a);
+    if(qx >= s.x * k && qx <= (s.x + s.w) * k && qy >= s.y * k && qy <= (s.y + s.h) * k) return i;
   }
   return -1;
 }
@@ -5336,7 +5362,7 @@ function makeImportPage(){
   for(const s of imp.spots){
     const p = pg.panels[s.panel];
     if(s.kind !== "cast" || !p || p.cast.length >= MAX_CAST || !bookEntry(s.doodle)) continue;
-    const m = {doodle: s.doodle, x: clamp((s.x + s.w / 2 - p.x) / p.w, 0, 1), y: .7, size: 1, facing: 1};
+    const m = {doodle: s.doodle, x: clamp((s.x + s.w / 2 - p.x) / p.w, 0, 1), y: .7, size: 1, facing: 1, tilt: 0};
     const v = castLook(m), base = v ? v.shape.traits.h : 0;
     if(base > 0){
       const want = s.h / p.h * PANEL_H;
@@ -5468,7 +5494,11 @@ $("cSceneCv").addEventListener("pointerdown", sceneDown);
 $("cSceneCv").addEventListener("pointermove", sceneMove);
 $("cSceneCv").addEventListener("pointerup", sceneUp);
 $("cSceneCv").addEventListener("pointercancel", sceneUp);
-$("cFlip").addEventListener("click", () => changeSel(m => { m.facing = -m.facing; }));
+$("cFlip").addEventListener("click", () => changeSel(m => { m.facing = -m.facing; m.tilt = -(m.tilt || 0); }));   // the mirror leans the other way too
+// tilt in steps of 15 degrees; all the way round comes back to straight
+const tiltStep = d => changeSel(m => { m.tilt = normAngle(((m.tilt || 0) + d) * Math.PI / 180) * 180 / Math.PI; m.tilt = Math.round(m.tilt); if(m.tilt === -180) m.tilt = 180; });
+$("cTiltL").addEventListener("click", () => tiltStep(-15));
+$("cTiltR").addEventListener("click", () => tiltStep(15));
 $("cSmaller").addEventListener("click", () => changeSel(m => sizeStep(m, -1)));
 $("cBigger").addEventListener("click", () => changeSel(m => sizeStep(m, 1)));
 $("cOut").addEventListener("click", () => {
