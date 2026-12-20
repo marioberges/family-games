@@ -46,11 +46,13 @@ The player never sees a number. They find out by watching.
 | Gap | Two cliffs with a pit between; a spring in the pit throws you back out | Long doodles bridge it; jumpers leap it |
 | Burrow | A hill with a low tunnel under it, 85 units high | Small doodles go through; tall jumpers go over |
 
-While drawing, the bottom of the pad shows the place's tricky bit faintly, at
-exactly the size it has in the world, with a measuring arrow and a plain label:
+While drawing a new doodle for a place, the bottom of the pad shows the
+place's tricky bit faintly, at exactly the size it has in the world, with a measuring arrow and a plain label:
 "A step is this tall", "The gap is this wide", "The tunnel is this low". A
 doodle drawn next to it lands in the world at that same size, so a child can
-see whether it will jump the step, bridge the gap, or fit the tunnel. Switching places brings everyone along: they drop in from the sky.
+see whether it will jump the step, bridge the gap, or fit the tunnel. It
+isn't shown when the drawing is for a comic (someone, a set, a spot from a
+photo), over a photo being traced, or in Squiggle. Switching places brings everyone along: they drop in from the sky.
 
 ## Drawing
 
@@ -355,7 +357,8 @@ screen. Design: the "Romp Comics" design doc.
   lines are solid (edges on the panel's ground, so everything treats them as
   ground): characters stand on drawn hills, bump into drawn walls, jump onto
   a drawn table. Fills are only colour. *Just for show*, on a set's drawing
-  card only, makes a line only colour too: a swipe switches each line it
+  card only (which has no Tinker, since a set never moves, and no place
+  guide), makes a line only colour too: a swipe switches each line it
   touches once, solid to just for show or back (one step for Undo), and the
   pad draws those lines dashed. For speed lines, splashes and a bubble's
   leftover tail, which would otherwise be walls. The line keeps `deco: 1`;

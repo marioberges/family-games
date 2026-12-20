@@ -88,6 +88,8 @@ ok(kinds.worm.t.w > 220, "a long doodle is longer than the Gap: " + kinds.worm.t
 /* ---- the drawing card: Apple Pencil, and no marks from a resting palm ---- */
 await g.ev("openCard()");
 ok(await g.ev("cardOpen && !document.getElementById('card').hidden"), "the pencil button opens the drawing card");
+ok(await g.ev("guideShows()"), "drawing for a place, the pad shows its size guide");
+ok(await g.ev("(() => { tracePic = {width: 10, height: 10}; const on = guideShows(); tracePic = null; return !on; })()"), "but not over a photo being traced");
 ok(await g.ev("document.getElementById('done').disabled"), "nothing drawn yet: 'Let it go!' waits");
 await g.ev(`(() => { const r = pad.getBoundingClientRect();
   padDown({pointerId: 1, pointerType: "touch", clientX: r.left + 10, clientY: r.top + 10});
@@ -1087,6 +1089,7 @@ eq(await g.ev("[curPanel().cast[1].facing, curPanel().cast[1].size]"), [-1, 1.25
 // Draw someone: the drawing card, kept in the book and put in the panel
 await g.click("#cDraw");
 eq(await g.ev("[cardOpen, document.getElementById('done').textContent]"), [true, "Put it in"], "+ Draw someone opens the drawing card");
+eq(await g.ev("[guideShows(), document.getElementById('card').classList.contains('set')]"), [false, false], "drawing someone for a comic: no place guide, Tinker still there");
 await g.ev(`(() => { strokes = ${J(D.mouse)}; syncCard(); letItGo(); })()`);
 eq(await g.ev("[cardOpen, book.length, chars.length, curPanel().cast.length, curPanel().cast[2].doodle === book[2].id]"), [false, 3, 0, 3, true],
    "a doodle drawn for a comic goes in the book and the panel, and not into the world");
@@ -1456,6 +1459,9 @@ ok(onHill < 720 * .75, "the set's lines are solid: someone dropped over the hill
 await g.click("#cSetBtn");
 await g.ev(`document.querySelector('#cNewSet .thumb').click()`);
 eq(await g.ev("[cardOpen, document.getElementById('done').textContent]"), [true, "Use this set"], "+ Draw a set opens the drawing card");
+eq(await g.ev("[guideShows(), document.getElementById('card').classList.contains('set'), getComputedStyle(document.getElementById('tinkerBtn')).display]"), [false, true, "none"],
+   "a set's card: no place guide and no Tinker");
+ok(await g.ev(`document.getElementById("padHint").textContent.startsWith("Draw the set!")`), "and its empty pad asks for a set, not someone");
 await g.ev(`(() => { strokes = ${J(D.worm)}; document.getElementById("nameIn").value = "Castle"; syncCard(); letItGo(); return true; })()`);
 const setSaved = await g.ev(`(() => { const d = JSON.parse(localStorage.getItem("romp:sets:v1")); return [d.v, d.sets.map(t => t.name), curPanel().set === d.sets[0].id, book.length]; })()`);
 eq(setSaved, [1, ["Castle"], true, 2], "a drawn set is kept on the set shelf (not in the book) and used in the panel");
@@ -1480,7 +1486,9 @@ await g.ev(`document.getElementById("cSetClose").click(); startPlay([[0, 2]], 0,
 ok(true, "and they still play");
 // Just for show: a line that's only part of the picture
 await g.ev("openCard()");
-ok(await g.ev(`document.getElementById("showBtn").hidden`), "Just for show isn't on a doodle's card");
+ok(await g.ev(`document.getElementById("showBtn").hidden && !document.getElementById("card").classList.contains("set") && guideShows()`),
+   "Just for show isn't on a doodle's card; Tinker and the guide are back");
+ok(await g.ev(`document.getElementById("padHint").textContent.startsWith("Draw someone!")`), "and the pad asks for someone again");
 await g.ev("closeCard()");
 await g.click("#cSetBtn");
 await g.ev(`document.querySelector('#cNewSet .thumb').click()`);

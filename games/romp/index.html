@@ -282,7 +282,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
 #card.sq .btn.ghost{flex:0 0 30%}
 #card:not(.sq) #sqNew{display:none}
 /* Tinker: the same card, with hinge tools in place of the pens */
-#card.sq #tinkerBtn{display:none}
+#card.sq #tinkerBtn, #card.set #tinkerBtn{display:none}
 .tool.lock#tinkerBtn svg{width:18px;height:18px}
 #tinkerTools{display:none;align-items:center;gap:8px;flex:1 1 auto;min-width:0}
 #tinkerSay{display:none;flex:1 1 100%;order:9;font-size:15px;color:var(--soft);line-height:1.3;margin:0 2px}
@@ -3018,7 +3018,8 @@ function setPenLock(on){
 }
 function syncLock(){
   $("penLock").setAttribute("aria-pressed", String(penLock));
-  $("padHint").innerHTML = penLock ? "Draw someone!<br>Pencil only for now." : "Draw someone!<br>Pencil or finger.";
+  const what = $("card").classList.contains("set") ? "Draw the set!" : "Draw someone!";
+  $("padHint").innerHTML = what + (penLock ? "<br>Pencil only for now." : "<br>Pencil or finger.");
 }
 // a finger on a locked pad: the lock button gives a little shake, so it's clear why
 function nudgeLock(){
@@ -3224,7 +3225,7 @@ function redrawPad(){
     pctx.drawImage(tracePic, 0, 0, tracePic.width * traceAt.s, tracePic.height * traceAt.s);
     pctx.restore();
   }
-  if(!sqMode && !sqMake) drawGuide(pctx);
+  if(guideShows()) drawGuide(pctx);
   drawFills(pctx, strokes);
   if(sqMode) drawSqBase(pctx, sqBase, sqReveal ? Math.min(1, (performance.now() - sqReveal) / SQ_REVEAL_MS) : 1, COLORS[SQ_INK]);
   drawLines(pctx, strokes);
@@ -3241,6 +3242,10 @@ function redrawPad(){
    the size it has in the world, with a measuring arrow and a plain label:
    "A step is this tall". The doodle drawn next to it ends up in the world
    at the same size, so a child can see whether it will jump, fit, or bridge. */
+// Only when drawing a new doodle for this place: not for a comic (someone, a
+// set or a spot from a photo has no place to be measured against), not over
+// a photo being traced, not in Squiggle.
+const guideShows = () => !sqMode && !sqMake && !cardFor && !tracePic && !!LAYOUTS[layoutId].guide;
 function drawGuide(g){
   const gd = LAYOUTS[layoutId].guide;
   if(!gd) return;
@@ -3317,12 +3322,13 @@ function syncCard(){
    or one that's in the world, starting from its drawing. */
 let editing = null;
 let cardFor = null;      // a doodle drawn for a comic: kept in the book and handed to it, never dropped in the world
+function drawFor(cb){ cardFor = cb; redrawPad(); }     // set after openCard(): the pad drops the place's guide
 function openCard(edit){
   if(grab) letGo(null);
   cardFor = null;
   editing = edit && edit.strokes ? edit : null;
   sqMode = false; sqBase = []; endMake();
-  $("card").classList.remove("sq");
+  $("card").classList.remove("sq", "set"); syncLock();
   $("cancel").textContent = "Not now"; $("done").textContent = "Let it go!";
   $("nameIn").placeholder = "Give it a name to keep it in your book";
   cardOpen = true;
@@ -4832,7 +4838,8 @@ function openSets(){
       sets.push(n); saveSets(); use(n.id);
     };
     cb.isSet = true;
-    cardFor = cb;
+    $("card").classList.add("set");      // no Tinker for a set: it never moves
+    syncLock(); drawFor(cb);
     $("showBtn").hidden = false;
     $("cardTitle").textContent = t ? "Changing " + t.name + ": every panel with this set changes too."
       : "Draw a set: hills, walls, a room. Its lines are solid, unless you make them Just for show.";
@@ -5691,7 +5698,7 @@ function renderImport(){
     const sp = imp.spots[imp.sel];
     btn("✏️ Trace it", () => traceSpot(sp), "tool go");
     btn("📖 From my book", () => openBook(page => setSpot(sp, page)));
-    btn("+ Draw new", () => { openCard(); cardFor = page => setSpot(sp, page); $("cardTitle").textContent = "Drawing someone for your comic"; $("done").textContent = "Put it in"; });
+    btn("+ Draw new", () => { openCard(); drawFor(page => setSpot(sp, page)); $("cardTitle").textContent = "Drawing someone for your comic"; $("done").textContent = "Put it in"; });
     // anyone already chosen in this photo: the same character again
     const seen = new Set();
     for(const o of imp.spots) if(o.kind === "cast" && o !== sp && !seen.has(o.doodle) && bookEntry(o.doodle)){
@@ -5738,7 +5745,7 @@ function traceSpot(sp){
     g.drawImage(imp.img, x, y, w, h, 0, 0, cv.width, cv.height);
   }catch(e){ cv = null; }
   openCard();
-  cardFor = page => setSpot(sp, page);
+  drawFor(page => setSpot(sp, page));
   $("cardTitle").textContent = "Trace them, then give them a name";
   $("done").textContent = "Put it in";
   if(cv) setPhoto(cv, cv.width, cv.height);
@@ -5975,7 +5982,7 @@ $("cTry").addEventListener("click", () => startPlay([[cPageI, cPanelI]], 0, "sce
 $("cAdd").addEventListener("click", () => openBook(addCast));
 $("cDraw").addEventListener("click", () => {
   openCard();
-  cardFor = addCast;
+  drawFor(addCast);
   $("cardTitle").textContent = "Drawing someone for your comic";
   $("done").textContent = "Put it in";
 });
