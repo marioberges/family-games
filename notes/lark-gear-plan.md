@@ -27,6 +27,12 @@ last present, point at the next one: the computer, with GarageBand. Shown, not u
 adventures (GarageBand, the MiniLab into the Mac, recording the PO-12 and FM-1 track by track) are
 a later update, and become the fourth present. Branch `lark-gear-fm1-computer`.
 
+**19 Dec 2026, Mario:** a pair of PreSonus Eris 3.5 speakers are gifts too. Second present, after the
+PO-12 (which has its own small speaker); if it is too quiet on the day, Mic check's "Unwrap the next
+present now" brings the speakers out at once. Order: PO-12, speakers, FM-1, MiniLab 3, then the
+computer. Saved progress is renumbered (`v:2`). Branch `lark-gear-speakers`, on top of
+`lark-gear-fm1-computer`.
+
 It grows out of "The Little Groove Lab", a static guide Mario made with another agent
 (handoff of 29 Nov 2026). That guide has the curriculum and the safety rules, but nothing in it plays
 or checks: its 16-step grid is a picture.

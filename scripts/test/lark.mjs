@@ -941,7 +941,7 @@ g.close();
 g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true})}});
 await g.click('.tabs button[data-tab="gear"]');
 const mapText = () => g.ev(`document.querySelector("#viewGear").textContent`);
-const spoilers = t => ["FM-1", "MiniLab", "Space Melody", "Big Keys", "synth", "Two-Person", "computer", "GarageBand"].filter(w => t.includes(w));
+const spoilers = t => ["FM-1", "MiniLab", "Space Melody", "Big Keys", "synth", "Two-Person", "computer", "GarageBand", "Eris", "Big Sound", "AUX IN"].filter(w => t.includes(w));
 eq(await g.ev(`[gear.stage, [...document.querySelectorAll(".advcard")].map(c => c.dataset.adv), document.querySelectorAll(".wall .stk").length]`),
    [1, ["po", "robot", "beatin", "recbeat"], 5], "Christmas Day: only the drum machine's four adventures, four sticker spaces and a surprise");
 eq(spoilers(await mapText()), [], "nothing on the map names an instrument still wrapped");
@@ -969,7 +969,7 @@ const spLabel = await g.ev(`[...document.querySelectorAll("#viewGear .gpic svg")
 await g.ev(`openMission("big", MISSIONS.big.findIndex(m => m.kind === "tune"))`);
 const bigLabel = await g.ev(`[...document.querySelectorAll("#viewGear .gpic svg")].map(e => e.getAttribute("aria-label")).find(l => /keys for/.test(l))`);
 ok(/^The FM-1's buttons for /.test(spLabel || "") && /^The MiniLab's keys for /.test(bigLabel || ""), "tunes on the FM-1 show its buttons; on the MiniLab, piano keys");
-eq(await g.ev(`STAGES[1].hint.includes("keys like a piano")`), false, "the FM-1's present no longer promises piano keys");
+eq(await g.ev(`STAGES.find(s => s.gear === "FM-1").hint.includes("keys like a piano")`), false, "the FM-1's present no longer promises piano keys");
 eq(quiet(g.errors), [], "no errors drawing the FM-1");
 g.close();
 
@@ -990,7 +990,7 @@ g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true})}});
 await g.click('.tabs button[data-tab="gear"]');
 const total = await g.ev(`allMissions().length`);
 const unwrapped = [];
-for(let st = 1; st <= 3; st++){
+for(let st = 1; st <= 4; st++){
   for(const a of await g.ev(`stageAdvs(${st}).map(a => a.id)`)){
     await g.click(`.advcard[data-adv="${a}"]`);
     const n = await g.ev(`MISSIONS["${a}"].length`);
@@ -999,14 +999,14 @@ for(let st = 1; st <= 3; st++){
       await g.click('#viewGear [data-g="done"]');
     }
   }
-  if(st < 3){
+  if(st < 4){
     await g.click('[data-g="unwrap"]');
     const armed = await g.ev(`[gear.stage, document.querySelector('[data-g="unwrap"]').textContent]`);
     await g.click('[data-g="unwrap"]');
     unwrapped.push([armed, await g.ev(`[gear.stage, !!gear.unwrapped[${st + 1}], document.querySelectorAll(".advcard").length]`)]);
   }
 }
-eq(unwrapped, [[[1, "Tap again: it's unwrapped!"], [2, true, 9]], [[2, "Tap again: it's unwrapped!"], [3, true, 10]]],
+eq(unwrapped, [[[1, "Tap again: it's unwrapped!"], [2, true, 5]], [[2, "Tap again: it's unwrapped!"], [3, true, 10]], [[3, "Tap again: it's unwrapped!"], [4, true, 11]]],
    "each stage's stickers make the present ready; a grown-up's two taps unwrap it, and its adventures appear");
 eq(await g.ev(`[allMissions().filter(m => mDone(m.id)).length, ADV.every(a => advProgress(a).sticker), ADV.some(a => advProgress(a).gold), gscreen, !!document.querySelector(".present:not(.later)"), !!document.querySelector('[data-g="unwrap"]')]`),
    [total, true, false, "map", false, false], "every mission can be finished with Done: every sticker, none gold (Lark heard nothing), no more presents to unwrap");
@@ -1021,23 +1021,23 @@ await g.ev(`(studio.tab = "mic", renderTabs())`);
 ok(/All of them\. After that, the computer and GarageBand \(shown to the child/.test(await g.ev(`document.querySelector("#gStageMic").textContent`)), "Mic check says the computer isn't built yet");
 eq(await g.ev(`gear.ship`), "Star Hopper", "the spaceship's name is kept");
 const gsaved = JSON.parse(await g.ev(`localStorage.getItem("${GKEY}")`));
-eq([gsaved.v, Object.keys(gsaved.m).length, gsaved.ship, gsaved.stage], [1, total, "Star Hopper", 3], "progress and the instruments unwrapped are saved under lark:gear:v1");
+eq([gsaved.v, Object.keys(gsaved.m).length, gsaved.ship, gsaved.stage], [2, total, "Star Hopper", 4], "progress and the presents unwrapped are saved under lark:gear:v1 (the blob is v2)");
 eq(quiet(g.errors), [], "no errors on the way");
 g.close();
 g = await boot(FILE, {storage: {[GKEY]: JSON.stringify(gsaved)}});
-eq(await g.ev(`[ADV.every(a => advProgress(a).sticker), document.querySelectorAll(".wall .stk").length]`), [true, 11], "stickers survive a reload (ten, and the computer's space)");
+eq(await g.ev(`[ADV.every(a => advProgress(a).sticker), document.querySelectorAll(".wall .stk").length, gear.stage]`), [true, 12, 4], "stickers survive a reload (eleven, and the computer's space), and v2 is not renumbered again");
 g.close();
 /* the grown-up's controls in Mic check */
 g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true})}});
-eq(await g.ev(`document.querySelector("#gStageMic").textContent`), "Instruments unwrapped: PO-12. Next present: the FM-1.", "Mic check says what's unwrapped and what's next");
+eq(await g.ev(`document.querySelector("#gStageMic").textContent`), "Unwrapped so far: PO-12. Next present: the speakers.", "Mic check says what's unwrapped and what's next");
 await g.click("#gUnwrapMic");
 eq(await g.ev(`[gear.stage, document.querySelector("#gStageMic").textContent, document.querySelector("#gWrapMic").disabled]`),
-   [2, "Instruments unwrapped: PO-12, FM-1. Next present: the MiniLab 3.", false], "Unwrap the next instrument now skips the stickers");
+   [2, "Unwrapped so far: PO-12, speakers. Next present: the FM-1.", false], "Unwrap the next present now skips the stickers");
 await g.click("#gWrapMic");
 eq(await g.ev(`[gear.stage, document.querySelector("#gWrapMic").disabled, JSON.parse(localStorage.getItem("${GKEY}")).stage]`), [1, true, 1], "Wrap the last one up again, saved");
 g.close();
 /* the last present unwrapped but its adventures not done: a hint, and no name yet */
-g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true, stage:3})}});
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:2, show:true, stage:4})}});
 await g.click('.tabs button[data-tab="gear"]');
 eq(await g.ev(`[!!document.querySelector(".present.later"), !!document.querySelector(".present.later.shown"), document.querySelector(".wall .stk:last-child span").textContent,
   /computer|GarageBand/.test(document.querySelector("#viewGear").textContent), /One more surprise, one day/.test(document.querySelector(".present.later").textContent)]`),
@@ -1045,12 +1045,58 @@ eq(await g.ev(`[!!document.querySelector(".present.later"), !!document.querySele
 await g.click('[data-g="grown"]');
 eq(await g.ev(`/computer|GarageBand/.test(document.querySelector("#viewGear").textContent)`), false, "nor named on the Grown-ups page");
 g.close();
-g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true, stage:2})}});
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:2, show:true, stage:3})}});
 await g.click('.tabs button[data-tab="gear"]');
 eq(await g.ev(`[document.querySelectorAll(".present").length, laterHtml()]`), [1, ""], "before the last present, only the next instrument's present shows");
 g.close();
 g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true, stage:9, unwrapped:{"2":5, "7":1, "3":"x"}, last:{adv:"bring", mi:1}})}});
-eq(await g.ev(`[gear.stage, gear.unwrapped, gear.last]`), [3, {"2":5}, {adv:"beatin", mi:0}], "a stage out of range is clamped; an old adventure name in Carry on is mapped");
+eq(await g.ev(`[gear.stage, gear.unwrapped, gear.last]`), [4, {"2":5, "3":5}, {adv:"beatin", mi:0}], "a stage out of range is clamped; an old adventure name in Carry on is mapped");
+g.close();
+
+/* ---- the speakers are the second present (Mario, 19 Dec 2026) ---- */
+/* saved before the speakers: v1's FM-1 (2) and MiniLab (3) move up one, and the speakers come with them */
+for(const [old, want] of [[{stage:1}, [1, {}]], [{stage:2, unwrapped:{"2":111}}, [3, {"2":111, "3":111}]], [{stage:3, unwrapped:{"2":111, "3":222}}, [4, {"2":111, "3":111, "4":222}]]]){
+  g = await boot(FILE, {storage: {[GKEY]: JSON.stringify(Object.assign({v:1, show:true}, old))}});
+  eq(await g.ev(`[gear.stage, gear.unwrapped]`), want, `v1 stage ${old.stage} becomes stage ${want[0]}`);
+  g.close();
+}
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:1, show:true, stage:2, unwrapped:{"2":111}, m:{"fm-c":{done:true}}})}});
+await g.click('.tabs button[data-tab="gear"]');
+eq(await g.ev(`[advOpen(advById("fm")), advOpen(advById("eris")), mDone("fm-c"), [...document.querySelectorAll(".advcard")].length]`), [true, true, true, 10],
+   "a child who had the FM-1 keeps it and its progress, and finds the speakers' adventure open too");
+await g.ev(`gSave(true)`);
+eq(JSON.parse(await g.ev(`localStorage.getItem("${GKEY}")`)).v, 2, "and it saves as v2");
+g.close();
+/* the speakers' present, adventure and pictures */
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:2, show:true, stage:1})}});
+await g.ev(`(ADV.filter(a => a.stage === 1).forEach(a => MISSIONS[a.id].forEach(m => mrec(m.id).done = true)), studio.tab = "gear", renderTabs(), renderGear())`);
+const ready = await g.ev(`document.querySelector(".present.ready").textContent`);
+ok(/Something new for you\. It makes your drums big and loud/.test(ready) && !/speaker|Eris|instrument/i.test(ready), "the speakers' present: something new, big and loud, not named");
+await g.click('[data-g="unwrap"]'); await g.click('[data-g="unwrap"]');
+eq(await g.ev(`[gear.stage, [...document.querySelectorAll(".advcard")].map(c => c.dataset.adv).at(-1), MISSIONS.eris.map(m => m.id), gear.last]`),
+   [2, "eris", ["sp-meet", "sp-plug", "sp-robot", "sp-right"], {adv:"eris", mi:0}], "unwrapped: Big Sound, four missions, and Carry on goes there");
+await g.ev(`openMission("eris", 0)`);
+const erisText = await g.ev(`document.querySelector("#viewGear .gpic").textContent`);
+ok(["AUX IN", "on/off", "volume", "phones"].every(w => erisText.includes(w)), "Meet the speakers draws the switch, the knob, AUX IN and the headphone socket");
+await g.ev(`openMission("eris", 1)`);
+ok(/AUX IN/.test(await g.ev(`document.querySelector("#viewGear .gpic svg").getAttribute("aria-label")`)) && /right-hand hole/.test(await mapText()), "Plug in the PO-12: from its right-hand jack into AUX IN");
+await g.ev(`openMission("eris", 2)`);
+eq(await g.ev(`[MISSIONS.eris[2].kind, MISSIONS.eris[2].beat, /is still there/.test(document.querySelector("#viewGear").textContent), /Teach Lark your drums again/.test(document.querySelector("#viewGear").textContent), !!document.querySelector('#viewGear [data-g="listen"]')]`),
+   ["beat", "strut", true, true, true], "Robot struts, BIG: the beat already in pattern 3, Lark listens, and a note to re-teach the drums through the speakers");
+await g.ev(`(gscreen = "grown", renderGear())`);
+const heads2 = await g.ev(`[...document.querySelectorAll("#viewGear .plate-head span:first-child")].map(e => e.textContent)`);
+ok(heads2.includes("Setup B · the speakers") && !heads2.some(h => /Setup C|Setup D|firmware/.test(h)) && !/RCA/.test(await mapText()), "the Grown-ups page shows the speakers' setup, without the FM-1 yet");
+g.close();
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:2, show:true, stage:1})}});
+await g.click('.tabs button[data-tab="gear"]'); await g.click('[data-g="grown"]');
+ok(!(await g.ev(`[...document.querySelectorAll("#viewGear .plate-head span:first-child")].map(e => e.textContent)`)).some(h => /Setup B/.test(h)), "on Christmas Day, before the speakers, no Setup B");
+g.close();
+g = await boot(FILE, {storage: {[GKEY]: JSON.stringify({v:2, show:true, stage:3})}});
+await g.click('.tabs button[data-tab="gear"]'); await g.click('[data-g="grown"]');
+ok(/FM-1 into the RCA inputs on the back/.test(await g.ev(`document.querySelector("#viewGear").textContent`)) && /RCA inputs/.test(await g.ev(`PIC.setupB(3)`)), "with the FM-1 out too, both play through the speakers: front and back");
+await g.ev(`openMission("band", 0)`);
+ok(/Both into the speakers \(Setup B\)/.test(await g.ev(`document.querySelector("#viewGear").textContent`)), "and the band plays through them");
+eq(quiet(g.errors), [], "no errors with the speakers");
 g.close();
 
 /* ---- saved data ---- */
