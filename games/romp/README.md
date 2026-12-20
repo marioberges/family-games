@@ -136,6 +136,18 @@ usual pens and fills. It is the first step towards Comics (see the design doc
   *New photo* and *No photo* do what they say. Tinker hides the photo.
 - **Never kept.** Only the lines drawn over it are saved, as an ordinary
   doodle. The photo is dropped when the card closes.
+- **Use the drawing.** In place of tracing, the photo's own lines become
+  strokes, so the doodle is the child's drawing, wobbles and all, and still
+  an ordinary doodle (erase, fill, Tinker, keep in the book). The photo as it
+  sits on the pad is read at 500 cells across: the ink is closed up a little,
+  specks are dropped, and it is thinned to a one-cell skeleton (Zhang-Suen),
+  walked into lines between ends and forks. Each point's width is twice its
+  distance to the paper (×0.75), so a line keeps its weight; a blob too small
+  to thin is a dot. Lines drawn in a colour take the nearest palette colour,
+  pencil takes the pen's. A line that runs off the pad is left out (the
+  floor, a neighbour, a panel's border): zoom in on one figure and its
+  surroundings mostly drop away. One Undo takes it all back, photo included.
+  On the pool comic's figures: 50–200 strokes, 7–15 KB, 30–100 ms.
 
 ## Tinker: doodles you design to move
 
