@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ribbon — stretch, recover, keep track</title>
+<title>Sunday Ribbons — plan your week</title>
 <meta name="description" content="A week of swim and basketball practices, with stretching and recovery fitted around it, and a note after every session.">
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Ribbon">
+<meta name="apple-mobile-web-app-title" content="Sunday Ribbons">
 
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
 <link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167.png">
@@ -229,6 +229,12 @@ select, input[type=time]{background:#fff;border:1.5px solid var(--line);border-r
 .blk.rest b{color:var(--cherry)}
 .blk.study{background:#F2E6F6;border-color:#DDC6E5}
 .blk.study b{color:#6B4677}
+.blk.school{background:#F6F1F3;border-color:#E6D8DD}
+.blk.school b{color:var(--mute)}
+.blk.run{background:#fff;border:2px solid #9FD3C7;border-left:5px solid #4FA594}
+.blk.run b{color:#2F7A6B}
+.blk.run.done{background:linear-gradient(135deg,#E8F6F2,#fff)}
+button.blk{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
 .blk .note{display:block;margin-top:3px;font-size:.8rem;color:var(--cherry);font-weight:600}
 .tips{display:grid;gap:8px;margin:12px 0}
 .tipline{background:var(--gold-bg);border:1.5px solid #E7CB93;border-radius:14px;padding:10px 12px;font-size:.9rem;line-height:1.4}
@@ -246,6 +252,7 @@ select, input[type=time]{background:#fff;border:1.5px solid var(--line);border-r
 .lg.practice{border-left:4px solid var(--cherry);background:#fff}.lg.mine{background:var(--blush);border-color:var(--bow-hi)}
 .lg.wo{background:#fff;border-color:var(--bow);border-left:4px solid var(--bow)}.lg.study{background:#F2E6F6;border-color:#DDC6E5}
 .lg.event{background:var(--gold-bg);border-color:#E7CB93}
+.lg.run{background:#fff;border-color:#9FD3C7;border-left:4px solid #4FA594}.lg.school{background:#F6F1F3;border-color:#E6D8DD}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
 .wday{background:rgba(255,255,255,.78);border:1.5px solid var(--line);border-radius:18px;padding:9px;display:flex;flex-direction:column;gap:6px;min-height:380px}
 .wday.wknd{background:rgba(255,255,255,.55);border-style:dashed}
@@ -262,6 +269,16 @@ select, input[type=time]{background:#fff;border:1.5px solid var(--line);border-r
 .wb.rest{background:linear-gradient(135deg,#FCE2E9,#FFF5F8);border:2px dashed var(--bow)}.wb.rest b{color:var(--cherry)}
 .wb.workout{border-left:4px solid var(--bow)}.wb.workout b{color:var(--cherry)}
 .wb.study{background:#F2E6F6;border-color:#DDC6E5}.wb.study b{color:#6B4677}
+.wb.school{background:#F6F1F3;border-color:#E6D8DD}.wb.school b{color:var(--mute)}
+.wb.school.off{background:transparent;border-style:dashed}
+.wb.run{border:2px solid #9FD3C7;border-left:4px solid #4FA594}.wb.run b{color:#2F7A6B}
+.wb.sugg.runs{border-color:#4FA594}
+.runline{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:0 0 12px}
+.runline b{color:#2F7A6B}
+.weekset{margin-top:10px;gap:8px 20px}
+.glance{background:rgba(255,255,255,.75);border:1px solid var(--line);border-radius:16px;padding:10px 16px;margin:0 0 12px}
+.glance p{margin:4px 0;line-height:1.45}
+.gl{display:inline-block;min-width:6.5em;font-weight:700;color:var(--cherry)}
 .wb.sugg{border:2px dashed var(--bow);background:rgba(255,255,255,.9)}
 .wb.sugg .row{margin-top:6px;gap:4px}
 .wb.sugg .btn.small{min-height:34px;padding:5px 10px;font-size:.8rem}
@@ -388,14 +405,18 @@ const SOURCES = {
   aapover: "https://www.healthychildren.org/English/health-issues/injuries-emergencies/sports-injuries/Pages/Preventing-Overuse-Injuries.aspx",
   dupuy: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5932411",
   bosquet: "https://pubmed.ncbi.nlm.nih.gov/17762369/",
-  aasm: "https://aasm.org/advocacy/position-statements/teen-sleep-duration-health-advisory/"
+  aasm: "https://aasm.org/advocacy/position-statements/teen-sleep-duration-health-advisory/",
+  aaprun: "https://www.aap.org/globalassets/publications/coya/running_final_secured.1.0.pdf",
+  nch: "https://www.nationwidechildrens.org/specialties/sports-medicine/sports-medicine-articles/tips-for-new-runners-how-much-is-too-much",
+  cdc: "https://www.cdc.gov/physical-activity-basics/measuring/index.html"
 };
 const SOURCE_NAMES = {
   nemours:"Nemours TeensHealth", edelman:"a physical therapist's review for swimmers", ta:"Therapeutic Associates PT",
   cmh:"Children's Mercy sports medicine", mayo:"Mayo Clinic", harvard:"Harvard Health", nhs:"NHS",
   fitnessgram:"the FitnessGram push-up test", csep:"Canadian Society for Exercise Physiology",
   aap20:"American Academy of Pediatrics", aapover:"American Academy of Pediatrics",
-  dupuy:"a review of 99 recovery studies", bosquet:"a review of tapering studies", aasm:"American Academy of Sleep Medicine"
+  dupuy:"a review of 99 recovery studies", bosquet:"a review of tapering studies", aasm:"American Academy of Sleep Medicine",
+  aaprun:"American Academy of Pediatrics, on running", nch:"Nationwide Children's sports medicine", cdc:"CDC, on the talk test"
 };
 
 /* ============ the stretches ============
@@ -490,7 +511,11 @@ const TIPS = {
   beforeHard:{src:"bosquet", text:"A hard workout the day before competing. It might fit better another day, or swap it for a light one."},
   sleep:     {src:"aasm",    text:"Sleep is recovery too: 8 to 10 hours a night for teens."},
   warm:      {src:"aap20",   text:"Start with a few minutes of easy movement, and finish with gentle stretching."},
-  full:      {src:"csep",    text:"Your practices already give you 2 or more strength days this week, so Ribbon only suggested easy workouts."}
+  full:      {src:"csep",    text:"Your practices already give you 2 or more strength days this week, so only easy workouts are suggested."},
+  runGrow:   {src:"aaprun",  text:"Running grows by no more than 10% a week, and fast running stays to 1 or 2 days a week."},
+  busyRun:   {src:"aapover", text:"A busy week: more training than your last few weeks, so one run fewer. All your training together should grow no more than 10 to 20% a week."},
+  runCap:    {src:"nch",     text:"Running stays under 6 miles a week, since you swim and play too. Sports doctors suggest young runners stay under twice their longest race."},
+  easyRun:   {src:"cdc",     text:"Easy run: you can talk, but not sing. If you can't talk in sentences, slow down, even past the aim."}
 };
 
 /* ============ the week ============ */
@@ -509,21 +534,24 @@ const defaultActivities = () => [
 ];
 const defaultWeek = () => ({mon:[], tue:[], wed:[], thu:[], fri:[], sat:[], sun:[]});
 const defaultPrefs = () => ({morningWeekday:"07:00", morningWeekend:"09:00", sound:true,
-  hwMin:0, hwWhen:"pick", hwAt:"16:00", schoolEnd:"15:00", schoolDays:["mon", "tue", "wed", "thu", "fri"],
+  hwMin:0, hwWhen:"pick", hwAt:"16:00", schoolOn:false, schoolStart:"08:00", schoolEnd:"15:00", schoolDays:["mon", "tue", "wed", "thu", "fri"],
   extraPerWeek:2, lastBackup:""});
+/* runs are off until turned on in Settings; start is the Monday they began */
+const defaultRun = () => ({on:false, perWeek:2, mile:"", startMiles:1.5, start:""});
 
 /* ============ storage ============ */
 const KEY = "ribbon:state:v1";         /* namespaced, and never changes: the v inside does */
-const STATE_V = 2;
+const STATE_V = 3;
 /* v -> fn(blob) returning the v+1 shape, applied oldest first. A build meeting
    data newer than it understands runs read-only, so it can't save over it. */
 const MIGRATIONS = {
   1: b => ({...b, v:2,
     acts:(Array.isArray(b.acts) ? b.acts : defaultActivities()).map(a => a && typeof a === "object" ? {...a, strength:a.id === "dry", exercises:[]} : a),
-    dates:{}, workouts:[], exercises:[], stretches:[], goals:{swim:[], tests:[]}})
+    dates:{}, workouts:[], exercises:[], stretches:[], goals:{swim:[], tests:[]}}),
+  2: b => ({...b, v:3, run:defaultRun()})      /* school, homework by night and runs: new fields, defaults off */
 };
 const defaults = () => ({v:STATE_V, acts:defaultActivities(), week:defaultWeek(), prefs:defaultPrefs(), days:{},
-  dates:{}, workouts:[], exercises:[], stretches:[], goals:{swim:[], tests:[]}, seq:10});
+  dates:{}, workouts:[], exercises:[], stretches:[], goals:{swim:[], tests:[]}, run:defaultRun(), seq:10});
 let state = defaults();
 let readOnly = false, updateReady = false, persisted = false;
 const store = (() => {
@@ -555,8 +583,13 @@ function normalize(blob){
     const o = obj(r);
     dates[d] = {skip:arr(o.skip).filter(x => typeof x === "string"), moved:obj(o.moved),
       extras:arr(o.extras).filter(x => x && typeof x.id === "string" && isTime(x.start) && isTime(x.end)),
-      planned:arr(o.planned).filter(x => x && typeof x.id === "string" && typeof x.wid === "string" && isTime(x.at)),
-      dropped:arr(o.dropped).filter(x => typeof x === "string"), recovery:!!o.recovery};
+      planned:arr(o.planned).filter(x => x && typeof x.id === "string" && typeof x.wid === "string" && isTime(x.at))
+        .map(x => x.kind === "run" ? {id:x.id, wid:"run", kind:"run", at:x.at, miles:clamp(Number(x.miles) || 1, 0.1, 30),
+              lo:clamp(Number(x.lo) || 0, 0, 36000), hi:clamp(Number(x.hi) || 0, 0, 36000), style:RUN_LABEL[x.style] ? x.style : "easy"}
+            : {id:x.id, wid:x.wid, at:x.at}),
+      dropped:arr(o.dropped).filter(x => typeof x === "string"), recovery:!!o.recovery, light:!!o.light,
+      school:o.school && typeof o.school === "object" ? (o.school.off ? {off:true} : isTime(o.school.start) && isTime(o.school.end) && mins(o.school.end) > mins(o.school.start) ? {start:o.school.start, end:o.school.end} : null) : null,
+      hw:o.hw && typeof o.hw === "object" ? (o.hw.off ? {off:true} : isTime(o.hw.at) ? {at:o.hw.at, min:clamp(Number(o.hw.min) || 60, 10, 240)} : null) : null};
   }
   const workouts = arr(blob.workouts).filter(w => w && typeof w.id === "string" && typeof w.name === "string")
     .map(w => ({id:w.id, name:w.name, light:!!w.light, goals:arr(w.goals).filter(x => typeof x === "string"),
@@ -576,7 +609,10 @@ function normalize(blob){
       .map(x => ({id:x.id, name:x.name, unit:x.unit === "reps" ? "reps" : "s", every:clamp(Number(x.every) || 3, 1, 8), from:str(x.from, 20),
         results:arr(x.results).filter(r => r && typeof r.d === "string" && Number.isFinite(r.v))}))
   };
-  return {ro, state:{...defaults(), ...blob,
+  const rn = obj(blob.run);
+  const run = {on:!!rn.on, perWeek:clamp(Number(rn.perWeek) || 2, 1, 3), mile:Number.isFinite(parseMMSS(rn.mile)) ? rn.mile : "",
+    startMiles:clamp(Number(rn.startMiles) || 1.5, 0.5, 4), start:/^\d{4}-\d\d-\d\d$/.test(rn.start || "") ? rn.start : ""};
+  return {ro, state:{...defaults(), ...blob, run,
     acts: acts || defaultActivities(),
     week: blob.week ? week : defaultWeek(),
     prefs: {...defaultPrefs(), ...obj(blob.prefs)},
@@ -596,8 +632,9 @@ const newId = p => { state.seq = (state.seq || 10) + 1; return p + state.seq; };
 const dayRec = d => (state.days[d] = state.days[d] || {done:{}, logs:{}},
                      state.days[d].done = state.days[d].done || {}, state.days[d].logs = state.days[d].logs || {}, state.days[d]);
 const peekDay = d => state.days[d] || {done:{}, logs:{}};
-const dateRec = d => (state.dates[d] = state.dates[d] || {skip:[], moved:{}, extras:[], planned:[], dropped:[], recovery:false});
-const peekDate = d => state.dates[d] || {skip:[], moved:{}, extras:[], planned:[], dropped:[], recovery:false};
+const blankDate = () => ({skip:[], moved:{}, extras:[], planned:[], dropped:[], recovery:false, light:false, school:null, hw:null});
+const dateRec = d => (state.dates[d] = state.dates[d] || blankDate());
+const peekDate = d => state.dates[d] || blankDate();
 
 /* ============ time ============ */
 const isTime = s => typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
@@ -617,6 +654,9 @@ const weekDays = ws => [0, 1, 2, 3, 4, 5, 6].map(n => shift(ws, n));
 const longDate = k => parseD(k).toLocaleDateString("en-US", {month:"long", day:"numeric"});
 const shortDate = k => parseD(k).toLocaleDateString("en-US", {weekday:"short", month:"short", day:"numeric"});
 const tinyDate = k => parseD(k).toLocaleDateString("en-US", {month:"short", day:"numeric"});
+const parseMMSS = s => { const m = String(s == null ? "" : s).trim().match(/^(\d{1,3}):([0-5]\d)$/); return m ? Number(m[1]) * 60 + Number(m[2]) : NaN; };
+const mmss = sec => { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); };
+const r1 = n => Math.round(n * 10) / 10;
 
 /* ============ lookups ============ */
 const actOf = id => state.acts.find(a => a.id === id);
@@ -665,6 +705,25 @@ function booked(d){
   return out.sort((a, b) => mins(a.at) - mins(b.at));
 }
 const competing = d => booked(d).some(isEvent);
+/* school on a date: its times, or null on a day off. A day's own change wins over
+   the usual week, so a break never touches the usual school days. */
+function schoolOf(d){
+  const p = state.prefs, o = peekDate(d).school;
+  if(o && o.off) return null;
+  if(o && isTime(o.start) && isTime(o.end)) return {start:o.start, end:o.end, moved:true};
+  if(!p.schoolDays.includes(dayOf(d))) return null;
+  return {start:isTime(p.schoolStart) ? p.schoolStart : "08:00", end:isTime(p.schoolEnd) ? p.schoolEnd : "15:00"};
+}
+const schoolWeekDays = ws => weekDays(ws).filter(d => state.prefs.schoolDays.includes(dayOf(d)));
+const schoolOffWeek = ws => { const ds = schoolWeekDays(ws); return ds.length > 0 && ds.every(d => { const o = peekDate(d).school; return o && o.off; }); };
+const lightWeek = ws => !!peekDate(ws).light;      /* kept on the week's Monday */
+/* when Ribbon may put something extra on a day: after school, or from mid-morning */
+function freeWindow(d){
+  const sc = schoolOf(d), wknd = ["sat", "sun"].includes(dayOf(d));
+  let from = sc ? Math.max(mins(sc.end), 15 * 60 + 30) : 9 * 60 + 30;
+  if(d === todayKey()){ const now = new Date(clock()); from = Math.max(from, now.getHours() * 60 + now.getMinutes() + 30); }
+  return [from, wknd ? 18 * 60 : 20 * 60 + 30];
+}
 function planDay(d){
   const entries = booked(d), dr = peekDate(d), items = entries.slice();
   let group = null;
@@ -691,10 +750,13 @@ function planDay(d){
                 label:"Morning stretch", why:"a free morning: warm up, then stretch"});
   }
   for(const p of dr.planned){
+    if(p.kind === "run"){ items.push(runItem(p)); continue; }
     const w = workoutOf(p.wid);
     if(w) items.push({type:"workout", key:"w:" + p.id, pid:p.id, at:p.at, wid:w.id, label:w.name, light:!!w.light,
                       why:w.light ? "an easy one" : "a strength workout"});
   }
+  const sc = state.prefs.schoolOn ? schoolOf(d) : null;
+  if(sc) items.push({type:"school", key:"school", at:sc.start, end:sc.end, label:"School", moved:!!sc.moved});
   const hw = homework(d, items);
   if(hw) items.push(hw);
   items.sort((a, b) => mins(a.at) - mins(b.at) || (a.type === "practice" ? -1 : 1));
@@ -705,6 +767,7 @@ function lengthOf(it){
   if(it.end) return mins(it.end) - mins(it.at);
   if(it.type === "stretch") return minutesOf(it.ids);
   if(it.type === "workout" || it.type === "recovery"){ const w = workoutOf(it.wid); return w ? workoutMinutes(w) : 30; }
+  if(it.type === "run") return runMinutes(it);
   return 30;
 }
 /* the first free stretch of at least dur minutes between from and to */
@@ -719,13 +782,17 @@ function findGap(items, dur, from, to){
   }
   return t + dur <= to ? t : -1;
 }
+/* homework on a date: that night's own time if it was moved, else the usual */
 function homework(d, items){
-  const p = state.prefs, n = Number(p.hwMin) || 0;
-  if(!n || !p.schoolDays.includes(dayOf(d))) return null;
+  const p = state.prefs, o = peekDate(d).hw;
+  if(o && o.off) return null;
+  if(o && isTime(o.at)) return {type:"hw", key:"hw", at:o.at, end:hhmm(mins(o.at) + o.min), label:"Homework", moved:true};
+  const n = Number(p.hwMin) || 0, sc = schoolOf(d);
+  if(!n || !sc) return null;
   let at = -1;
   if(p.hwWhen === "set" && isTime(p.hwAt)) at = mins(p.hwAt);
   else{
-    let from = isTime(p.schoolEnd) ? mins(p.schoolEnd) : 15 * 60;
+    let from = mins(sc.end);
     if(p.hwWhen === "practice"){
       const last = items.filter(i => i.type === "practice" || i.type === "stretch" || isEvent(i)).filter(i => mins(i.at) >= 12 * 60)
         .reduce((m, i) => Math.max(m, mins(i.at) + lengthOf(i)), from);
@@ -759,18 +826,18 @@ const workoutMinutes = w => Math.max(1, Math.round(workoutSteps(w).reduce((n, s)
 
 /* ============ suggestions and tips for a week ============ */
 const strengthDay = (d, items) => items.some(i => (i.type === "practice" && i.strength) || (i.type === "workout" && !i.light));
-const hardOn = items => items.some(i => i.type === "workout" && !i.light);
-function trainingDay(items){ return items.some(i => i.type === "practice" || isEvent(i) || (i.type === "workout" && !i.light)); }
+const hardOn = items => items.some(i => (i.type === "workout" && !i.light) || (i.type === "run" && i.hard));
+function trainingDay(items){ return items.some(i => i.type === "practice" || isEvent(i) || i.type === "run" || (i.type === "workout" && !i.light)); }
 /* Ribbon suggests up to extraPerWeek workouts in free time, from the player's
    own workouts (or the starters until there are some). Hard ones not on a recovery
    day, on or the day before competing, or next to another strength day; easy ones
    anywhere, recovery days included. The player keeps, moves or drops each one. */
 function suggestWeek(ws){
   const days = weekDays(ws).filter(d => d >= todayKey());
-  const want = clamp(Number(state.prefs.extraPerWeek) || 0, 0, 5) - weekDays(ws).reduce((n, d) => n + peekDate(d).planned.length, 0);
+  const want = clamp(Number(state.prefs.extraPerWeek) || 0, 0, 5) - weekDays(ws).reduce((n, d) => n + peekDate(d).planned.filter(p => p.kind !== "run").length, 0);
   if(want <= 0) return [];
   const pool = state.workouts.length ? state.workouts : STARTERS;
-  const hard = pool.filter(w => !w.light), light = pool.filter(w => w.light);
+  const hard = lightWeek(ws) ? [] : pool.filter(w => !w.light), light = pool.filter(w => w.light);
   const plans = {}; for(const d of weekDays(ws).concat([shift(ws, -1), shift(ws, 7)])) plans[d] = planDay(d);
   const strong = new Set(Object.keys(plans).filter(d => strengthDay(d, plans[d])));
   const order = days.slice().sort((a, b) => {
@@ -788,10 +855,8 @@ function suggestWeek(ws){
     if(!w || (restDay && w.id === RECOVERY.id)) continue;
     const key = d + ":" + w.id;
     if(dr.dropped.includes(key)) continue;
-    const wknd = ["sat", "sun"].includes(dayOf(d));
-    let from = wknd ? 9 * 60 + 30 : Math.max(isTime(state.prefs.schoolEnd) ? mins(state.prefs.schoolEnd) : 15 * 60, 15 * 60 + 30);
-    if(d === todayKey()){ const now = new Date(clock()); from = Math.max(from, now.getHours() * 60 + now.getMinutes() + 30); }
-    const at = findGap(items, workoutMinutes(w) + 10, from, wknd ? 18 * 60 : 20 * 60 + 30);
+    const [from, to] = freeWindow(d);
+    const at = findGap(items, workoutMinutes(w) + 10, from, to);
     if(at < 0) continue;
     out.push({key, d, at:hhmm(at), wid:w.id, light:!!w.light, name:w.name});
     if(!w.light) strong.add(d);
@@ -815,6 +880,105 @@ function weekTips(ws){
      && !suggestWeek(ws).some(x => !x.light) && !days.some(x => hardOn(x.items)) && weekDays(ws).some(d => d >= todayKey())) t.push("full");
   return t;
 }
+/* ============ runs: Ribbon sets the distance and the aim ============
+   Starts at startMiles a run, perWeek runs a week, then adds no more than 10% a
+   week to the most run in either of the last two weeks (so one short week doesn't
+   undo the build), and never past RUN_CAP. A busy week (more training than the
+   last four, by over 20%) or a light week the player picked has one run fewer.
+   Runs stay off recovery days, competition days and the day before, and never on
+   two days in a row. After 2 weeks of running, a timed mile about every 4 weeks;
+   after 4, one faster run a week. Every aim is a guess from the mile time, and the
+   player can change any of it. */
+const RUN_CAP = 6;
+const RUN_LABEL = {easy:"Easy run", steady:"Faster run", mile:"Timed mile"};
+const RUN_WHY = {easy:"slow enough to talk the whole way", steady:"comfortably hard: a few words at a time", mile:"warm up 10 min, run your best mile, then 5 min easy"};
+const RUN_PACE = {easy:[1.3, 1.45], steady:[1.12, 1.22]};       /* times the mile pace: Ribbon's starting guess */
+const round5 = n => Math.round(n / 5) * 5;
+const runItem = p => ({type:"run", key:"w:" + p.id, pid:p.id, at:p.at, miles:p.miles, lo:p.lo, hi:p.hi, style:p.style,
+  hard:p.style !== "easy", label:RUN_LABEL[p.style], why:RUN_WHY[p.style]});
+const runMinutes = r => (r.hi > 0 ? Math.ceil(r.hi / 60) : Math.round(r.miles * 11)) + (r.style === "mile" ? 15 : 0);
+/* every logged run, oldest first */
+function runLogs(){
+  const out = [];
+  for(const [d, rec] of Object.entries(state.days)) for(const [key, lg] of Object.entries((rec && rec.logs) || {}))
+    if(lg && Number.isFinite(lg.miles) && lg.miles > 0) out.push({d, key, miles:lg.miles, secs:Number.isFinite(lg.secs) ? lg.secs : 0, style:lg.run || "easy"});
+  return out.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+}
+const milesIn = (ws, logs = runLogs()) => r1(logs.filter(l => l.d >= ws && l.d < shift(ws, 7)).reduce((n, l) => n + l.miles, 0));
+function bestMile(logs = runLogs()){
+  const t = logs.filter(l => l.style === "mile" && l.secs > 0).map(l => l.secs), m = parseMMSS(state.run.mile);
+  if(Number.isFinite(m)) t.push(m);
+  return t.length ? Math.min(...t) : NaN;
+}
+function runTarget(style, miles, m = bestMile()){
+  if(style === "mile") return {style, miles:1, lo:0, hi:Number.isFinite(m) ? m : 0};
+  const [a, b] = RUN_PACE[style], ok = Number.isFinite(m);
+  return {style, miles, lo:ok ? round5(miles * m * a) : 0, hi:ok ? round5(miles * m * b) : 0};
+}
+const aimText = r => r.style === "mile" ? (r.hi ? "beat " + mmss(r.hi) : "your first timed mile")
+  : r.miles + " mi" + (r.lo && r.hi ? " in " + mmss(r.lo) + " to " + mmss(r.hi) : "");
+const paceText = r => r.style !== "mile" && r.lo && r.hi ? mmss(r.lo / r.miles) + " to " + mmss(r.hi / r.miles) + " a mile" : "";
+/* training minutes in a week: practices, meets, games and strength workouts */
+function loadOf(ws){
+  let n = 0;
+  for(const d of weekDays(ws)){
+    for(const it of booked(d)) n += mins(it.end) - mins(it.at);
+    for(const p of peekDate(d).planned){ if(p.kind === "run") continue; const w = workoutOf(p.wid); if(w && !w.light) n += workoutMinutes(w); }
+  }
+  return n;
+}
+function busyWeek(ws){
+  const now = loadOf(ws), recent = [1, 2, 3, 4].reduce((n, k) => n + loadOf(shift(ws, -7 * k)), 0) / 4;
+  return recent > 0 && now > recent * 1.2 && now - recent >= 60;
+}
+function runWeek(ws){
+  const R = state.run, days = weekDays(ws);
+  const kept = days.flatMap(d => peekDate(d).planned.filter(p => p.kind === "run").map(p => ({...p, d})));
+  if(!R.on) return {on:false, runs:[], kept, target:0, count:0, why:[]};
+  const logs = runLogs(), per = clamp(R.perWeek, 1, 3);
+  const ref = Math.max(milesIn(shift(ws, -7), logs), milesIn(shift(ws, -14), logs));
+  const grown = Math.max(R.startMiles * per, ref * 1.1), normal = Math.min(RUN_CAP, grown);
+  const busy = busyWeek(ws), light = lightWeek(ws), why = [];
+  let count = per, perRun = Math.floor(normal / per * 10 + 1e-9) / 10;     /* rounded down: never past 10% */
+  if(busy || light){ if(per > 1) count = per - 1; else perRun = r1(perRun * 0.7); }
+  if(busy) why.push("busyRun"); else if(grown > RUN_CAP) why.push("runCap"); else if(ref > 0) why.push("runGrow");
+  const target = r1(perRun * count), base = {on:true, kept, target, count, perRun, busy, light, why, last:milesIn(shift(ws, -7), logs)};
+  const want = count - kept.length;
+  if(want <= 0) return {...base, runs:[]};
+  /* one faster run at most (speed work 1 or 2 days a week): a timed mile when due, else a faster run */
+  const weeks = new Set(logs.filter(l => l.d < ws).map(l => weekStart(l.d))).size;
+  const lastMile = logs.filter(l => l.style === "mile").map(l => l.d).pop();
+  let fast = null;
+  if(!busy && !light && kept.every(k => k.style === "easy")){
+    if(weeks >= 2 && (!lastMile || shift(lastMile, 28) <= shift(ws, 6))) fast = "mile";
+    else if(weeks >= 4) fast = "steady";
+  }
+  /* each day as it will look, with the suggested workouts in it */
+  const sw = suggestWeek(ws), plans = {};
+  for(const d of days.concat([shift(ws, -1), shift(ws, 7)])) plans[d] = planDay(d);
+  for(const x of sw) plans[x.d] = [...plans[x.d], {type:"workout", key:"s:" + x.key, at:x.at, wid:x.wid, light:x.light}];
+  const strong = new Set(Object.keys(plans).filter(d => strengthDay(d, plans[d])));
+  const runDays = new Set(kept.map(k => k.d));
+  const busyness = d => plans[d].filter(i => i.type === "practice" || isEvent(i)).reduce((n, i) => n + lengthOf(i), 0);
+  const order = days.filter(d => d >= todayKey()).sort((a, b) => busyness(a) - busyness(b) || (a < b ? -1 : 1));
+  const m = bestMile(logs), runs = [];
+  for(const d of order){
+    if(runs.length >= want) break;
+    const dr = peekDate(d);
+    if(dr.recovery || competing(d) || competing(shift(d, 1)) || dr.dropped.includes(d + ":run")) continue;
+    if(runDays.has(d) || runDays.has(shift(d, -1)) || runDays.has(shift(d, 1))) continue;
+    if(plans[d].some(i => i.type === "workout" && !i.light)) continue;
+    let style = "easy";
+    if(fast && !strong.has(d) && !strong.has(shift(d, -1)) && !strong.has(shift(d, 1))){ style = fast; fast = null; }
+    const r = runTarget(style, perRun, m), [from, to] = freeWindow(d);
+    const at = findGap(plans[d], runMinutes(r) + 10, from, to);
+    if(at < 0) continue;
+    runs.push({key:d + ":run", d, at:hhmm(at), ...r, label:RUN_LABEL[style]});
+    runDays.add(d);
+  }
+  return {...base, runs:runs.sort((a, b) => a.d < b.d ? -1 : 1)};
+}
+
 const tipHtml = k => `<div class="tipline"><b>Tip</b> ${esc(TIPS[k].text)} <span class="src">${esc(SOURCE_NAMES[TIPS[k].src])}</span></div>`;
 
 /* ============ views ============ */
@@ -831,9 +995,9 @@ function go(v){
 const TABS = [["today", "Today"], ["week", "Week"], ["workouts", "Workouts"], ["progress", "Progress"], ["settings", "Settings"]];
 function topBar(){
   const cur = view.s === "stretch" || view.s === "log" ? "today" : view.s === "wedit" ? "workouts" : view.s;
-  return `<div class="top"><div class="brand">${bow("")}<b>Ribbon</b></div>
+  return `<div class="top"><div class="brand">${bow("")}<b>Sunday Ribbons</b></div>
     <nav class="tabs">${TABS.map(([k, n]) => `<button data-act="tab" data-to="${k}"${cur === k ? ' aria-current="page"' : ""}>${n}</button>`).join("")}</nav></div>
-    ${readOnly ? `<div class="ro">This iPad has notes from a newer Ribbon. You can look, but nothing new is saved until Ribbon updates.</div>` : ""}`;
+    ${readOnly ? `<div class="ro">This iPad has notes from a newer Sunday Ribbons. You can look, but nothing new is saved until the app updates.</div>` : ""}`;
 }
 function render(){
   const body = view.s === "settings" ? settingsView() : view.s === "stretch" ? sessionView() : view.s === "log" ? logView()
@@ -846,10 +1010,11 @@ function render(){
 /* ---- today ---- */
 function summary(items){
   const names = [...new Set(items.filter(i => i.type === "practice" || isEvent(i)).map(i => i.type === "practice" ? i.name.toLowerCase() : i.name))];
+  if(items.some(i => i.type === "run")) names.push("a run");
   if(items.some(i => i.type === "recovery")) return "A recovery day. Easy does it, and it counts.";
   if(!names.length) return "A free day. Stretch when it suits you.";
   const list = names.length === 1 ? names[0] : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
-  return list.charAt(0).toUpperCase() + list.slice(1) + " today. Ribbon adds a stretch after.";
+  return list.charAt(0).toUpperCase() + list.slice(1) + " today. A stretch comes after.";
 }
 const weekEmpty = () => DAYS.every(d => !(state.week[d] || []).length);
 function slotHtml(it, rec){
@@ -861,7 +1026,15 @@ function slotHtml(it, rec){
     return `<div class="slot">${t}<div class="blk ${isEvent(it) ? "event" : "practice"}"><b>${esc(it.name)}</b><span class="t">until ${fmt(it.end)}${it.moved ? " · changed this week" : ""}</span>
       ${it.one ? `<span class="note">One thing: ${esc(it.one)}</span>` : ""}</div><div class="act">${act}</div></div>`;
   }
-  if(it.type === "hw") return `<div class="slot">${t}<div class="blk study"><b>Homework</b><span class="t">until ${fmt(it.end)}</span></div><div class="act"></div></div>`;
+  if(it.type === "school") return `<div class="slot">${t}<button class="blk school" data-act="schoolsheet" data-d="${esc(view.d)}"><b>School</b><span class="t">until ${fmt(it.end)}${it.moved ? " · changed today" : ""}</span></button><div class="act"></div></div>`;
+  if(it.type === "hw") return `<div class="slot">${t}<button class="blk study" data-act="hwsheet" data-d="${esc(view.d)}"><b>Homework</b><span class="t">until ${fmt(it.end)}${it.moved ? " · changed tonight" : ""}</span></button><div class="act"><button class="btn ghost small" data-act="hwsheet" data-d="${esc(view.d)}">Move</button></div></div>`;
+  if(it.type === "run"){
+    const lg = rec.logs[it.key];
+    const act = lg ? `<button class="logged" data-act="logrun" data-key="${esc(it.key)}">${bow()}${lg.miles} mi${lg.secs ? " in " + mmss(lg.secs) : ""}</button>`
+      : `<button class="btn" data-act="logrun" data-key="${esc(it.key)}">Log it</button><button class="btn ghost small" data-act="editrun" data-d="${esc(view.d)}" data-id="${esc(it.pid)}">Change</button>`;
+    const pace = paceText(it);
+    return `<div class="slot">${t}<div class="blk run${lg ? " done" : ""}"><b>${bow()}${esc(it.label)}</b><span class="t">Aim: ${esc(aimText(it))}${pace ? " · " + pace : ""}</span><span class="t">${esc(it.why)}</span></div><div class="act">${act}</div></div>`;
+  }
   const done = !!rec.done[it.key];
   const start = it.type === "stretch" ? "start" : "startw";
   const cls = it.type === "recovery" ? "rest" : it.type === "workout" ? "workout" : "stretch";
@@ -895,8 +1068,9 @@ function todayView(){
       <p class="tip">A gentle pull, never pain, and no bouncing. Stop if anything pinches.</p></div>`);
   const tips = dayTips(d, items);
   if(items.some(i => i.type === "recovery")) tips.push("sleep");
+  if(items.some(i => i.type === "run" && i.style === "easy")) tips.push("easyRun");
   if(dayOf(d) === "sun" && isToday) cards.unshift(`<div class="card plan"><h3>It's Sunday: plan next week</h3>
-      <p class="small mute">Check your practices, add meets and games, and pick the workouts Ribbon suggests.</p>
+      <p class="small mute">See how last week went, check practices and school, add meets and games, and keep the suggested runs and workouts. Then let the week run.</p>
       <button class="btn" data-act="tab" data-to="week" data-ws="${weekStart(shift(d, 1))}">Plan next week</button></div>`);
   return `<div class="cols two">
     <section class="card">
@@ -908,7 +1082,7 @@ function todayView(){
       </div>
       <p class="mute" style="margin:0">${esc(summary(items))}</p>
       ${weekEmpty() ? `<div class="setup"><b>Start with your usual week</b>
-        <p class="small mute">Put in your practices once, with their times, and Ribbon fits a stretch after each one, every week. You can change them any time.</p>
+        <p class="small mute">Put in your practices once, with their times, and a stretch goes after each one, every week. You can change them any time.</p>
         <button class="btn" data-act="tab" data-to="settings">Set up my week</button></div>` : ""}
       ${tips.length ? `<div class="tips">${tips.map(tipHtml).join("")}</div>` : ""}
       <div class="tl">${slots || `<div class="empty">Nothing planned.</div>`}</div>
@@ -918,27 +1092,62 @@ function todayView(){
 }
 
 /* ---- the week: plan it on Sunday, change it any day ---- */
+const hm = n => n >= 60 ? Math.floor(n / 60) + " h" + (n % 60 ? " " + n % 60 + " min" : "") : n + " min";
+/* the week at a glance, and how last week went: what a Sunday sit-down needs to
+   decide how much to take on */
+function glance(ws, rw){
+  const load = loadOf(ws), usual = Math.round([1, 2, 3, 4].reduce((n, k) => n + loadOf(shift(ws, -7 * k)), 0) / 4 / 5) * 5;
+  const hw = weekDays(ws).reduce((n, d) => { const h = planDay(d).find(i => i.type === "hw"); return n + (h ? mins(h.end) - mins(h.at) : 0); }, 0);
+  const rest = weekDays(ws).filter(d => peekDate(d).recovery).map(d => DAY_NAMES[dayOf(d)]);
+  const now = [`<b>${hm(load)} of training</b>${usual && Math.abs(load - usual) >= 30 ? ` <span class="mute">(usually about ${hm(usual)})</span>` : ""}`];
+  if(hw) now.push(`${hm(hw)} of homework`);
+  if(rw.on) now.push(`${rw.count} run${rw.count === 1 ? "" : "s"}, about ${rw.target} mi${rw.busy ? " (one fewer: a busy week)" : rw.light ? " (one fewer: a light week)" : ""}`);
+  now.push(rest.length ? `recovery: ${rest.join(", ")}` : "no recovery day yet");
+  const lw = shift(ws, -7), today = todayKey(), back = [];
+  if(lw <= today){
+    let kept = 0, all = 0, eff = [], tired = 0;
+    for(const d of weekDays(lw)){
+      if(d > today) break;
+      const rec = peekDay(d);
+      for(const it of planDay(d)) if(["stretch", "recovery", "workout", "run"].includes(it.type)){ all++; if(rec.done[it.key]) kept++; }
+      for(const lg of Object.values(rec.logs || {})){ if(Number.isFinite(lg.effort)) eff.push(lg.effort); if(lg.feel === "Tired" || lg.feel === "Sore") tired++; }
+    }
+    if(all) back.push(`${kept} of ${all} sessions kept`);
+    const ran = milesIn(lw); if(ran) back.push(`ran ${ran} mi`);
+    if(eff.length) back.push(`effort ${Math.round(eff.reduce((a, b) => a + b, 0) / eff.length)}% on average`);
+    if(tired) back.push(`tired or sore after ${tired === 1 ? "1 session" : tired + " sessions"}`);
+  }
+  return `<div class="glance small"><p><span class="gl">This week</span>${now.join(" · ")}</p>
+    ${back.length ? `<p><span class="gl">Last week</span>${back.join(" · ")}${lightWeek(ws) ? "" : tiredHint(back)}</p>` : ""}</div>`;
+}
+const tiredHint = back => back.some(x => /^tired or sore after (\d+)/.test(x) && Number(x.match(/(\d+)/)[1]) >= 2) ? ` <span class="mute">Feeling worn out? The light week switch is up top.</span>` : "";
 function weekView(){
   const ws = view.ws || weekStart(todayKey()), days = weekDays(ws), thisWs = weekStart(todayKey());
-  const sugg = suggestWeek(ws);
+  const sugg = suggestWeek(ws), rw = runWeek(ws), nSugg = sugg.length + rw.runs.length, weekOff = schoolOffWeek(ws);
   const label = ws === thisWs ? "This week" : ws === shift(thisWs, 7) ? "Next week" : ws < thisWs ? "A past week" : "A later week";
-  const wt = weekTips(ws);
+  const wt = weekTips(ws).concat(rw.on && (rw.runs.length || rw.kept.length) ? rw.why : []);
   const cols = days.map(d => {
     const items = planDay(d), dr = peekDate(d), rec = peekDay(d), tips = dayTips(d, items);
     const blocks = items.map(it => {
       const done = it.key && rec.done[it.key];
       if(it.type === "practice") return `<button class="wb practice" data-act="wpractice" data-d="${d}" data-id="${esc(it.id)}"><span class="t">${fmt(it.at)}–${fmt(it.end)}</span><b>${esc(it.name)}</b>${it.moved ? `<span class="note">changed</span>` : ""}</button>`;
       if(isEvent(it)) return `<button class="wb event" data-act="editextra" data-d="${d}" data-id="${esc(it.id)}"><span class="t">${fmt(it.at)}</span><b>${esc(it.name)}</b>${it.type === "game" ? `<span class="note">${it.one ? "1 thing: " + esc(it.one) : "Pick 1 thing to work on"}</span>` : `<span class="note">Goal times ready</span>`}</button>`;
-      if(it.type === "hw") return `<div class="wb study"><span class="t">${fmt(it.at)}–${fmt(it.end)}</span><b>Homework</b></div>`;
+      if(it.type === "school") return `<button class="wb school" data-act="schoolsheet" data-d="${d}"><span class="t">${fmt(it.at)}–${fmt(it.end)}</span><b>School</b>${it.moved ? `<span class="note">changed</span>` : ""}</button>`;
+      if(it.type === "hw") return `<button class="wb study" data-act="hwsheet" data-d="${d}"><span class="t">${fmt(it.at)}–${fmt(it.end)}</span><b>Homework</b>${it.moved ? `<span class="note">changed</span>` : ""}</button>`;
+      if(it.type === "run") return `<button class="wb run" data-act="editrun" data-d="${d}" data-id="${esc(it.pid)}"><span class="t">${fmt(it.at)} · ${lengthOf(it)} min</span><b>${bow()}${esc(it.label)}</b><span class="note">${esc(aimText(it))}${rec.logs[it.key] ? " · done" : ""}</span></button>`;
       if(it.type === "workout") return `<button class="wb workout" data-act="wplanned" data-d="${d}" data-id="${esc(it.pid)}"><span class="t">${fmt(it.at)} · ${lengthOf(it)} min</span><b>${bow()}${esc(it.label)}</b>${done ? `<span class="note">Done</span>` : ""}</button>`;
       if(it.type === "recovery") return `<div class="wb rest"><span class="t">${fmt(it.at)} · ${lengthOf(it)} min</span><b>${bow()}Recovery day</b><span class="t">It counts.</span></div>`;
       return `<div class="wb stretch"><span class="t">${fmt(it.at)} · ${minutesOf(it.ids)} min</span><b>${bow()}${esc(it.label.replace(/^Stretch: /, "Stretch: "))}</b></div>`;
     }).join("");
     const sg = sugg.filter(s => s.d === d).map(s => `<div class="wb sugg"><span class="t">Suggested · ${fmt(s.at)}</span><b>${esc(s.name)}</b>
-        <span class="row"><button class="btn small" data-act="keep" data-key="${esc(s.key)}">Keep</button><button class="btn soft small" data-act="movesugg" data-key="${esc(s.key)}">Move</button><button class="btn ghost small" data-act="drop" data-key="${esc(s.key)}">Not now</button></span></div>`).join("");
+        <span class="row"><button class="btn small" data-act="keep" data-key="${esc(s.key)}">Keep</button><button class="btn soft small" data-act="movesugg" data-key="${esc(s.key)}">Move</button><button class="btn ghost small" data-act="drop" data-key="${esc(s.key)}">Not now</button></span></div>`).join("")
+      + rw.runs.filter(r => r.d === d).map(r => `<div class="wb sugg runs"><span class="t">Suggested · ${fmt(r.at)}</span><b>${esc(r.label)}</b><span class="t">${esc(aimText(r))}</span>
+        <span class="row"><button class="btn small" data-act="keep" data-key="${esc(r.key)}">Keep</button><button class="btn soft small" data-act="runsugg" data-key="${esc(r.key)}">Change</button><button class="btn ghost small" data-act="drop" data-key="${esc(r.key)}">Not now</button></span></div>`).join("");
+    const off = state.prefs.schoolOn && !weekOff && state.prefs.schoolDays.includes(dayOf(d)) && !schoolOf(d)
+      ? `<button class="wb school off" data-act="schoolsheet" data-d="${d}"><b>No school</b><span class="t">Tap to change</span></button>` : "";
     return `<div class="wday${["sat", "sun"].includes(dayOf(d)) ? " wknd" : ""}${d === todayKey() ? " today" : ""}">
       <h3>${DAY_NAMES[dayOf(d)].slice(0, 3)} <span>${tinyDate(d)}</span></h3>
-      ${blocks}${sg}
+      ${off}${blocks}${sg}
       ${tips.map(k => `<div class="wtip" title="${esc(SOURCE_NAMES[TIPS[k].src])}">${esc(TIPS[k].text)}</div>`).join("")}
       <label class="rtog"><input type="checkbox" data-act="recovery" data-d="${d}"${dr.recovery ? " checked" : ""}> Recovery day</label>
       <button class="add" data-act="additem" data-d="${d}">+ Add</button>
@@ -953,14 +1162,19 @@ function weekView(){
         <button class="arrow" data-act="week" data-n="7" aria-label="Week after">›</button>
       </div>
       <div class="row">
-        ${sugg.length ? `<button class="btn" data-act="keepall">Keep all ${sugg.length} suggested</button>` : ""}
+        ${nSugg ? `<button class="btn" data-act="keepall">Keep all ${nSugg} suggested</button>` : ""}
         <button class="btn soft" data-act="ics">Add this week to Calendar</button>
       </div>
+      <div class="row weekset">
+        ${schoolWeekDays(ws).length && (state.prefs.schoolOn || state.prefs.hwMin) ? `<label class="toggle small"><input type="checkbox" data-act="schoolweek" data-ws="${ws}"${schoolOffWeek(ws) ? " checked" : ""}> <span>No school this week</span></label>` : ""}
+        <label class="toggle small"><input type="checkbox" data-act="lightweek" data-ws="${ws}"${lightWeek(ws) ? " checked" : ""}> <span>Light week: fewer runs, easy workouts only</span></label>
+      </div>
     </section>
+    ${glance(ws, rw)}
     ${noRest && freeDay ? `<div class="setup row" style="justify-content:space-between"><span><b>No recovery day yet.</b> <span class="small mute">${DAY_NAMES[dayOf(freeDay)]} has no practice.</span></span>
       <button class="btn small" data-act="recoveryon" data-d="${freeDay}">Make ${DAY_NAMES[dayOf(freeDay)]} a recovery day</button></div>` : ""}
     ${wt.length ? `<div class="tips">${wt.map(tipHtml).join("")}</div>` : ""}
-    <p class="small mute legend"><i class="lg practice"></i>Practice <i class="lg mine"></i>Stretch and recovery <i class="lg wo"></i>Workout <i class="lg study"></i>Homework <i class="lg event"></i>Meet or game. Tap a practice to change it for this week only.</p>
+    <p class="small mute legend"><i class="lg practice"></i>Practice <i class="lg mine"></i>Stretch and recovery <i class="lg wo"></i>Workout <i class="lg run"></i>Run <i class="lg study"></i>Homework <i class="lg school"></i>School <i class="lg event"></i>Meet or game. Tap one to change that day only.</p>
     <div class="week">${cols}</div>`;
 }
 
@@ -979,7 +1193,7 @@ function workoutCard(w){
 }
 function workoutsView(){
   return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>Workouts</h2><button class="btn" data-act="neww">+ Build a workout</button></div>
-    <p class="mute">Ribbon suggests these in free time on the Week tab, and you keep the ones you want. ${state.workouts.length ? "" : "Until you have your own, it suggests the starters."}</p>
+    <p class="mute">These are suggested in free time on the Week tab, and you keep the ones you want. ${state.workouts.length ? "" : "Until you have your own, it suggests the starters."}</p>
     ${state.workouts.length ? `<h3 class="sect">Yours</h3><div class="wgrid">${state.workouts.map(workoutCard).join("")}</div>` : ""}
     <h3 class="sect">Starters</h3><div class="wgrid">${STARTERS.map(workoutCard).join("")}</div>
     <div class="tips">${tipHtml("warm")}</div>`;
@@ -1042,7 +1256,7 @@ function sessionsThisMonth(){
   const today = todayKey(), first = today.slice(0, 8) + "01", out = [];
   for(let d = first; d <= today; d = shift(d, 1)){
     const rec = peekDay(d);
-    for(const it of planDay(d)) if(it.type === "stretch" || it.type === "recovery" || it.type === "workout") out.push(!!rec.done[it.key]);
+    for(const it of planDay(d)) if(["stretch", "recovery", "workout", "run"].includes(it.type)) out.push(!!rec.done[it.key]);
   }
   return out;
 }
@@ -1061,6 +1275,23 @@ function spark(vals){
   const pts = vals.map((v, i) => [(i + 0.5) * W / vals.length, H - 12 - (v - lo) / span * (H - 24)]);   /* centred over the labels below */
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${pts.map(p => p.join(",")).join(" ")}" fill="none" stroke="#EC7F9C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
     ${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === pts.length - 1 ? 7 : 5}" fill="#A12A50"/>`).join("")}</svg>`;
+}
+/* runs: the mile getting faster, and the weekly miles building slowly */
+function runCard(){
+  const logs = runLogs();
+  if(!state.run.on && !logs.length) return "";
+  const miles = logs.filter(l => l.style === "mile" && l.secs > 0), start = parseMMSS(state.run.mile), best = bestMile(logs);
+  const pts = (Number.isFinite(start) ? [{d:state.run.start || "", secs:start, first:true}] : []).concat(miles).slice(-6);
+  const thisWs = weekStart(todayKey()), weeks = [7, 6, 5, 4, 3, 2, 1, 0].map(k => shift(thisWs, -7 * k));
+  const wm = weeks.map(ws => milesIn(ws, logs)), top = Math.max(1, ...wm);
+  const rw = runWeek(thisWs);
+  return `<section class="card"><h2>Running</h2>
+    <div class="row" style="justify-content:space-between"><b>Your mile</b><span class="small">${Number.isFinite(best) ? "Best: <b>" + mmss(best) + "</b>" : "No mile time yet"}</span></div>
+    ${pts.length > 1 ? spark(pts.map(x => -x.secs)) + `<div class="sl">${pts.map(x => `<span><b>${mmss(x.secs)}</b>${x.first ? "start" : esc(tinyDate(x.d))}</span>`).join("")}</div>`
+      : `<p class="small mute">${state.run.on ? "A timed mile comes after your first couple of weeks of running, then about once a month." : "Turn on runs in Settings."}</p>`}
+    <h3 style="margin-top:14px">Miles each week</h3>
+    <div class="bars">${weeks.map((ws, i) => `<div><i style="height:${Math.max(4, wm[i] / top * 100)}%"></i><span>${wm[i] ? wm[i] : ""}</span></div>`).join("")}</div>
+    <p class="small mute">The last 8 weeks.${rw.on ? ` This week: ${milesIn(thisWs, logs)} of about ${rw.target} mi.` : ""} It grows by no more than 10% a week.</p></section>`;
 }
 function progressView(){
   const s = sessionsThisMonth(), kept = s.filter(Boolean).length;
@@ -1082,7 +1313,7 @@ function progressView(){
       </section>
       <section class="card">
         <h3>Sessions kept this month</h3>
-        <p class="small mute">One bow for each stretch, recovery day and workout. Recovery days count.</p>
+        <p class="small mute">One bow for each stretch, recovery day, workout and run. Recovery days count.</p>
         <div class="bowrow">${s.map(k => `<svg class="${k ? "" : "off"}" aria-hidden="true"><use href="#bow"/></svg>`).join("") || `<span class="small mute">Nothing planned yet this month.</span>`}</div>
         ${s.length ? `<p class="small"><b>${kept} of ${s.length}</b></p>` : ""}
       </section>
@@ -1104,6 +1335,7 @@ function progressView(){
             ${doneFor(t.id) ? `<p class="small mute">${doneFor(t.id)} workout${doneFor(t.id) === 1 ? "" : "s"} done toward it</p>` : ""}</div>`; }).join("")
           : `<p class="small mute">Pick a few tests to repeat every few weeks, like how long you hold a plank. Watching them go up is the progress.</p>`}
       </section>
+      ${runCard()}
       ${state.goals.swim.some(g => doneFor(g.id)) ? `<section class="card"><h3>Workouts toward swim goals</h3>
         ${state.goals.swim.filter(g => doneFor(g.id)).map(g => `<div class="str"><b>${esc(g.event)}</b><span class="h">${doneFor(g.id)} done</span></div>`).join("")}</section>` : ""}
     </div>
@@ -1286,6 +1518,18 @@ function openWorkoutLog(d, key){
   draft.end = hhmm(mins(draft.start) + workoutMinutes(w)); draft.one = ""; draft.exercises = [];
   view = {s:"log", d, id:key}; sess = null; sheet = null; render(); try{ window.scrollTo(0, 0); }catch(e){}
 }
+function openRunLog(d, key){
+  const it = planDay(d).find(i => i.type === "run" && i.key === key);
+  if(!it) return;
+  const old = peekDay(d).logs[key];
+  draft = old ? {...old} : {feel:"", feelNote:"", hardest:"", how:"", effort:60, did:[], oneHow:""};
+  draft.did = []; draft.isRun = true; draft.run = it.style; draft.name = it.label; draft.aim = aimText(it);
+  draft.start = it.at; draft.end = hhmm(mins(it.at) + lengthOf(it)); draft.one = ""; draft.exercises = [];
+  draft.milesIn = old && Number.isFinite(old.miles) ? String(old.miles) : ""; draft.timeIn = old && old.secs ? mmss(old.secs) : "";
+  view = {s:"log", d, id:key}; sheet = null; render(); try{ window.scrollTo(0, 0); }catch(e){}
+}
+/* "16:30", "16.30" or "16" -> seconds */
+const parseRunTime = s => { s = String(s || "").trim(); if(/^\d{1,3}$/.test(s)) return Number(s) * 60; return parseMMSS(s.replace(".", ":")); };
 function history(){
   const out = [];
   for(const [d, rec] of Object.entries(state.days)) for(const lg of Object.values((rec && rec.logs) || {})) if(lg && Number.isFinite(lg.effort)) out.push({d, ...lg});
@@ -1296,8 +1540,11 @@ function logView(){
   const past = history().filter(h => !(h.d === view.d && h.start === draft.start)).slice(0, 6);
   return `<div class="cols two">
     <section class="card">
-      <h2>How was ${esc(draft.name.toLowerCase())}?</h2>
-      <p class="mute">${shortDate(view.d)}, ${fmt(draft.start)} to ${fmt(draft.end)}</p>
+      <h2>${draft.isRun ? "How was your run?" : `How was ${esc(draft.name.toLowerCase())}?`}</h2>
+      <p class="mute">${draft.isRun ? esc(draft.name) + ", " + shortDate(view.d) + ". The aim was " + esc(draft.aim) + "." : `${shortDate(view.d)}, ${fmt(draft.start)} to ${fmt(draft.end)}`}</p>
+      ${draft.isRun ? `<div class="times2" style="margin-top:14px"><label>How far, in miles <input type="number" id="lg-miles" min="0" max="30" step="0.01" inputmode="decimal" value="${esc(draft.milesIn)}" placeholder="1.5"></label>
+        <label>${draft.run === "mile" ? "Your mile time" : "How long it took"} <input type="text" id="lg-time" inputmode="decimal" value="${esc(draft.timeIn)}" placeholder="${draft.run === "mile" ? "8:30" : "16:30"}"></label></div>
+        <p class="small mute" style="margin-top:4px">From your watch. The next runs are set from what you really ran.</p>` : ""}
       <div class="field" style="margin-top:16px"><span class="lbl">How did it feel?</span>
         <div class="row">${FEELS.map(f => `<button class="chip" data-act="feel" data-v="${f}" aria-pressed="${draft.feel === f}">${f}</button>`).join("")}</div>
         <input type="text" id="feelNote" style="margin-top:8px" placeholder="Anything to add? (optional)" value="${esc(draft.feelNote)}">
@@ -1325,15 +1572,24 @@ function readDraft(){
   if(!draft) return;
   const v = id => { const el = document.getElementById(id); return el ? el.value : ""; };
   draft.feelNote = v("feelNote"); draft.hardest = v("hardest"); draft.how = v("how");
+  if(draft.isRun){ draft.milesIn = v("lg-miles"); draft.timeIn = v("lg-time"); }
   if(document.getElementById("oneHow")) draft.oneHow = v("oneHow");
   const e = Number(v("effort")); if(Number.isFinite(e)) draft.effort = Math.max(0, Math.min(100, Math.round(e)));
 }
 function saveLog(){
   readDraft();
+  let run = {};
+  if(draft.isRun){
+    const m = Number(draft.milesIn), t = draft.timeIn.trim() ? parseRunTime(draft.timeIn) : 0;
+    if(!(m > 0 && m <= 30)){ toast("Put in how far you ran"); return; }
+    if(!Number.isFinite(t) || t < 0){ toast("Write the time like 16:30"); return; }
+    run = {miles:Math.round(m * 100) / 100, secs:t, run:draft.run};
+  }
   const rec = dayRec(view.d);
+  if(draft.isRun) rec.done[view.id] = rec.done[view.id] || new Date(clock()).toISOString();
   rec.logs[view.id] = {name:draft.name, start:draft.start, end:draft.end, feel:draft.feel, feelNote:draft.feelNote.trim(),
                        hardest:draft.hardest.trim(), how:draft.how.trim(), effort:draft.effort, at:new Date(clock()).toISOString(),
-                       ...(draft.did.length ? {did:draft.did.slice()} : {}), ...(draft.one ? {one:draft.one, oneHow:draft.oneHow.trim()} : {})};
+                       ...(draft.did.length ? {did:draft.did.slice()} : {}), ...(draft.one ? {one:draft.one, oneHow:draft.oneHow.trim()} : {}), ...run};
   save(); const d = view.d; draft = null;
   toast("Saved"); go({s:"today", d});
 }
@@ -1358,9 +1614,12 @@ function sheetView(){
     const x = s.type === "extra" ? (peekDate(s.d).extras.find(y => y.id === s.id) || {}) : {};
     const kind = s.kind || x.type || "meet";
     body = `<h3>${s.type === "add" ? "Add to" : "Change"} ${DAY_NAMES[dayOf(s.d)]} ${tinyDate(s.d)}</h3>
-      ${s.type === "add" ? `<div class="row" style="margin-bottom:12px">${[["meet", "Meet"], ["game", "Game"], ["practice", "Extra practice"], ["workout", "Workout"]].map(([k, n]) =>
+      ${s.type === "add" ? `<div class="row" style="margin-bottom:12px">${[["meet", "Meet"], ["game", "Game"], ["practice", "Extra practice"], ["workout", "Workout"], ["hw", "Homework"]].map(([k, n]) =>
         `<button class="chip" data-act="addkind" data-v="${k}" aria-pressed="${kind === k}">${n}</button>`).join("")}</div>` : ""}
-      ${kind === "workout" ? `<div class="field"><label for="sh-w">Workout</label><select id="sh-w">${allWorkouts().map(w => `<option value="${esc(w.id)}">${esc(w.name)}${w.light ? " (easy)" : ""}</option>`).join("")}</select></div>
+      ${kind === "hw" ? `<div class="times2"><label>Starts <input type="time" id="sh-start" value="${state.prefs.hwAt}"></label>
+          <label>How long <select id="sh-min">${[30, 45, 60, 90, 120].map(n => `<option value="${n}"${n === 60 ? " selected" : ""}>${n < 60 ? n + " min" : n === 60 ? "1 hour" : n === 90 ? "1½ hours" : "2 hours"}</option>`).join("")}</select></label></div>
+          <p class="small mute" style="margin-top:6px">For this day only.</p>`
+      : kind === "workout" ? `<div class="field"><label for="sh-w">Workout</label><select id="sh-w">${allWorkouts().map(w => `<option value="${esc(w.id)}">${esc(w.name)}${w.light ? " (easy)" : ""}</option>`).join("")}</select></div>
           <div class="times2"><label>Starts <input type="time" id="sh-start" value="${s.at || "10:00"}"></label></div>`
         : `${kind !== "practice" ? `<div class="field"><label for="sh-name">Name</label><input type="text" id="sh-name" value="${esc(x.name || (kind === "meet" ? "Swim meet" : "Game"))}"></div>` : ""}
            <div class="field"><label for="sh-act">${kind === "practice" ? "Activity" : "Stretch after it like"}</label><select id="sh-act">${actOptions(x.act || (state.acts.find(a => a.kind === (kind === "meet" ? "upper" : "legs")) || state.acts[0] || {}).id)}</select></div>
@@ -1376,6 +1635,40 @@ function sheetView(){
       <div class="row" style="margin-top:14px;justify-content:space-between">
         <span>${s.pid ? `<button class="btn ghost small" data-act="unplan">Take it off the plan</button>` : ""}</span>
         <span class="row"><button class="btn ghost" data-act="closesheet">Cancel</button><button class="btn" data-act="savemove">Save</button></span></div>`;
+  }else if(s.type === "school"){
+    const sc = schoolOf(s.d), usual = state.prefs.schoolDays.includes(dayOf(s.d)), o = peekDate(s.d).school;
+    body = `<h3>School, ${DAY_NAMES[dayOf(s.d)]} ${tinyDate(s.d)}</h3>
+      <p class="small mute">For this day only. Your usual school days stay as they are. For a whole week off, use the switch at the top of the Week tab.</p>
+      <div class="times2"><label>Starts <input type="time" id="sh-start" value="${sc ? sc.start : state.prefs.schoolStart}"></label><label>Ends <input type="time" id="sh-end" value="${sc ? sc.end : state.prefs.schoolEnd}"></label></div>
+      <div class="row" style="margin-top:14px;justify-content:space-between">
+        <span class="row">${sc ? `<button class="btn ghost small" data-act="schooloff">No school this day</button>` : ""}${o ? `<button class="btn ghost small" data-act="schoolreset">Back to usual${usual ? "" : " (no school)"}</button>` : ""}</span>
+        <span class="row"><button class="btn ghost" data-act="closesheet">Cancel</button><button class="btn" data-act="saveschool">Save</button></span></div>`;
+  }else if(s.type === "hw"){
+    const it = planDay(s.d).find(i => i.type === "hw"), o = peekDate(s.d).hw;
+    const len = it ? mins(it.end) - mins(it.at) : (Number(state.prefs.hwMin) || 60);
+    body = `<h3>Homework, ${DAY_NAMES[dayOf(s.d)]} ${tinyDate(s.d)}</h3>
+      <p class="small mute">For this night only. Your usual homework time stays as it is.</p>
+      <div class="times2"><label>Starts <input type="time" id="sh-start" value="${it ? it.at : state.prefs.hwAt}"></label>
+        <label>How long <select id="sh-min">${[15, 30, 45, 60, 75, 90, 120, 150, 180].map(n => `<option value="${n}"${n === len ? " selected" : ""}>${n < 60 ? n + " min" : n % 60 ? Math.floor(n / 60) + " h " + n % 60 + " min" : n / 60 + (n === 60 ? " hour" : " hours")}</option>`).join("")}</select></label></div>
+      <div class="row" style="margin-top:14px;justify-content:space-between">
+        <span class="row">${it ? `<button class="btn ghost small" data-act="hwoff">No homework tonight</button>` : ""}${o ? `<button class="btn ghost small" data-act="hwreset">Back to usual</button>` : ""}</span>
+        <span class="row"><button class="btn ghost" data-act="closesheet">Cancel</button><button class="btn" data-act="savehw">Save</button></span></div>`;
+  }else if(s.type === "run"){
+    const r = s.pid ? peekDate(s.d).planned.find(x => x.id === s.pid) : s.sug;
+    if(!r){ sheet = null; return ""; }
+    const mile = r.style === "mile";
+    body = `<h3>${esc(RUN_LABEL[r.style])}</h3>
+      <p class="small mute">Set from your mile time and the last two weeks of runs. Change anything that doesn't suit you.</p>
+      <div class="times2"><label>Day <select id="sh-day">${dayOptions(weekStart(s.d), s.d)}</select></label><label>Starts <input type="time" id="sh-start" value="${r.at}"></label></div>
+      <div class="times2" style="margin-top:10px">${mile ? `<label>Time to beat <input type="text" id="sh-hi" inputmode="decimal" value="${r.hi ? mmss(r.hi) : ""}" placeholder="8:30"></label>`
+        : `<label>Miles <input type="number" id="sh-miles" min="0.1" max="30" step="0.1" inputmode="decimal" value="${r.miles}"></label>
+           <span class="small mute" style="align-self:end;padding-bottom:12px">${paceText(r) ? "That's " + paceText(r) + "." : ""}</span></div>
+         <div class="times2" style="margin-top:10px"><label>Aim, from <input type="text" id="sh-lo" inputmode="decimal" value="${r.lo ? mmss(r.lo) : ""}" placeholder="15:00"></label>
+           <label>to <input type="text" id="sh-hi" inputmode="decimal" value="${r.hi ? mmss(r.hi) : ""}" placeholder="17:00"></label>`}</div>
+      <p class="small mute" style="margin-top:6px">${mile ? "Warm up with 10 minutes of easy running first, and finish with 5 easy." : "Aim times are for the whole run. Leave them empty to go by feel."}</p>
+      <div class="row" style="margin-top:14px;justify-content:space-between">
+        <span>${s.pid ? `<button class="btn ghost small" data-act="unplanrun">Take it off the plan</button>` : ""}</span>
+        <span class="row"><button class="btn ghost" data-act="closesheet">Cancel</button><button class="btn" data-act="saverun">${s.pid ? "Save" : "Keep it"}</button></span></div>`;
   }else if(s.type === "swim"){
     const g = state.goals.swim.find(x => x.id === s.id) || {event:"", goal:"", times:[]};
     body = `<h3>${s.id ? esc(g.event) : "Add an event"}</h3>
@@ -1460,29 +1753,40 @@ function settingsView(){
     <div class="cols">
       <section class="card">
         <div class="set"><h3>Your usual week</h3>
-          <p class="small mute">Change it when the season or the times change. Ribbon puts a stretch after each practice, and one on free mornings. For one week only, use the Week tab.</p>
+          <p class="small mute">Change it when the season or the times change. A stretch goes after each practice, and one on free mornings. For one week only, use the Week tab.</p>
           <div class="days">${days}</div></div>
       </section>
       <section class="card">
+        <div class="set"><h3>School</h3>
+          <label class="toggle"><input type="checkbox" data-set="schoolOn"${p.schoolOn ? " checked" : ""}><span>Show school in my day</span></label>
+          <div class="times" style="margin-top:10px"><label for="schoolstart">Starts</label><input type="time" id="schoolstart" data-set="schoolStart" value="${p.schoolStart}">
+            <label for="schoolend">Ends</label><input type="time" id="schoolend" data-set="schoolEnd" value="${p.schoolEnd}"></div>
+          <p class="small mute" style="margin:12px 0 8px">School days</p>
+          <div class="row">${SETTINGS_ORDER.map(d => `<button class="chip" data-act="schoolday" data-v="${d}" aria-pressed="${p.schoolDays.includes(d)}">${DAY_NAMES[d].slice(0, 3)}</button>`).join("")}</div>
+          <p class="small mute" style="margin-top:8px">A break or a day off? Switch school off for that week on the Week tab, or tap school on that day. Your usual week stays as it is.</p></div>
         <div class="set"><h3>Homework</h3>
           <p class="small mute" style="margin-bottom:8px">How much on a school day</p>
           <div class="row">${[[0, "None"], [30, "30 min"], [45, "45 min"], [60, "1 hour"], [90, "1½ hours"], [120, "2 hours"]].map(([v, n]) => chip("hwMin", v, p.hwMin, n)).join("")}</div>
           <p class="small mute" style="margin:12px 0 8px">When</p>
-          <div class="row">${chip("hwWhen", "pick", p.hwWhen, "Ribbon picks")}${chip("hwWhen", "practice", p.hwWhen, "After practice")}${chip("hwWhen", "set", p.hwWhen, "At a set time")}</div>
-          <div class="times" style="margin-top:10px">${p.hwWhen === "set" ? `<label for="hwat">Starts at</label><input type="time" id="hwat" data-set="hwAt" value="${p.hwAt}">` : ""}
-            <label for="schoolend">School ends</label><input type="time" id="schoolend" data-set="schoolEnd" value="${p.schoolEnd}"></div>
-          <p class="small mute" style="margin:12px 0 8px">School days</p>
-          <div class="row">${SETTINGS_ORDER.map(d => `<button class="chip" data-act="schoolday" data-v="${d}" aria-pressed="${p.schoolDays.includes(d)}">${DAY_NAMES[d].slice(0, 3)}</button>`).join("")}</div></div>
+          <div class="row">${chip("hwWhen", "pick", p.hwWhen, "Pick for me")}${chip("hwWhen", "practice", p.hwWhen, "After practice")}${chip("hwWhen", "set", p.hwWhen, "At a set time")}</div>
+          ${p.hwWhen === "set" ? `<div class="times" style="margin-top:10px"><label for="hwat">Starts at</label><input type="time" id="hwat" data-set="hwAt" value="${p.hwAt}"></div>` : ""}
+          <p class="small mute" style="margin-top:8px">A different night? Tap homework on that day to move it, shorten it or skip it.</p></div>
       </section>
     </div>
     <div class="cols">
       <section class="card">
         <div class="set"><h3>What you do</h3>
-          <p class="small mute">Add a new sport or rename one. The menu picks the stretches that come after it. Tick Strength for ones like dry land, so Ribbon can spread strength days out.</p>
+          <p class="small mute">Add a new sport or rename one. The menu picks the stretches that come after it. Tick Strength for ones like dry land, so strength days get spread out.</p>
           <div class="acts">${acts}</div>
           <button class="btn soft small" style="margin-top:10px" data-act="addact">+ Add an activity</button></div>
+        <div class="set"><h3>Running</h3>
+          <label class="toggle"><input type="checkbox" data-set="runOn"${state.run.on ? " checked" : ""}><span>Plan runs for me</span></label>
+          <div class="times" style="margin-top:10px"><label for="runmile">Your mile time</label><input type="text" id="runmile" data-set="runMile" inputmode="decimal" value="${esc(state.run.mile)}" placeholder="9:00"></div>
+          <p class="small mute" style="margin:12px 0 8px">Runs a week</p>
+          <div class="row">${[1, 2, 3].map(n => `<button class="chip" data-act="runper" data-v="${n}" aria-pressed="${state.run.perWeek === n}">${n}</button>`).join("")}</div>
+          <p class="small mute" style="margin-top:8px">Each run's distance and aim are picked for you, from your mile time and what you really ran. It starts at ${state.run.startMiles} miles a run, adds no more than 10% a week, and plans fewer in a busy week.</p></div>
         <div class="set"><h3>Extra workouts</h3>
-          <p class="small mute" style="margin-bottom:8px">How many Ribbon suggests each week, in free time</p>
+          <p class="small mute" style="margin-bottom:8px">How many are suggested each week, in free time</p>
           <div class="row">${[0, 1, 2, 3, 4].map(n => chip("extraPerWeek", n, p.extraPerWeek, n === 0 ? "None" : String(n))).join("")}</div></div>
         <div class="set"><h3>Morning stretch</h3>
           <div class="times"><label for="mw">School days</label><input type="time" id="mw" data-set="morningWeekday" value="${p.morningWeekday}">
@@ -1499,18 +1803,18 @@ function settingsView(){
       </section>
       <section class="card">
         <h3>Keep it safe</h3>
-        <p class="small mute">Everything lives on this iPad only. ${persisted ? "iPadOS has agreed to keep Ribbon's data." : "iPadOS hasn't promised to keep Ribbon's data yet, so a backup is a good idea."}
-          Removing Ribbon from the Home Screen deletes it.</p>
+        <p class="small mute">Everything lives on this iPad only. ${persisted ? "iPadOS has agreed to keep this app's data." : "iPadOS hasn't promised to keep this app's data yet, so a backup is a good idea."}
+          Removing Sunday Ribbons from the Home Screen deletes it.</p>
         <p class="small">${p.lastBackup ? "Last backup: " + esc(tinyDate(p.lastBackup)) : "No backup yet."}</p>
         <div class="row"><button class="btn" data-act="backup">Save a backup</button>
           <label class="btn soft">Restore a backup<input type="file" id="restore" accept="application/json,.json" hidden></label></div>
       </section>
       <section class="card">
-        <h3>How Ribbon stretches</h3>
+        <h3>How the stretches work</h3>
         <ul class="rules small">
           <li>After practice, while your muscles are warm. Stretching cold muscles can hurt them, so the morning stretch starts with a warm-up.</li>
           <li>30 seconds a hold. A gentle pull, never pain, and no bouncing.</li>
-          <li>No stretches that pull on the shoulder joint, like the arm pulled across your chest or the elbow pulled overhead. A swimmer's shoulder is loose already, so Ribbon stretches the chest, back and neck instead.</li>
+          <li>No stretches that pull on the shoulder joint, like the arm pulled across your chest or the elbow pulled overhead. A swimmer's shoulder is loose already, so the stretches work the chest, back and neck instead.</li>
         </ul>
       </section>
     </div>
@@ -1533,8 +1837,15 @@ function setting(el){
     if(k === "estart" && isTime(el.value)) e.start = el.value;
     if(k === "eend" && isTime(el.value)) e.end = el.value;
   }
-  else if(["morningWeekday", "morningWeekend", "hwAt", "schoolEnd"].includes(k)){ if(isTime(el.value)) state.prefs[k] = el.value; }
-  else if(k === "sound"){ state.prefs.sound = !!el.checked; }
+  else if(["morningWeekday", "morningWeekend", "hwAt", "schoolStart", "schoolEnd"].includes(k)){ if(isTime(el.value)) state.prefs[k] = el.value; }
+  else if(k === "sound" || k === "schoolOn"){ state.prefs[k] = !!el.checked; }
+  else if(k === "runOn"){ state.run.on = !!el.checked; if(state.run.on && !state.run.start) state.run.start = weekStart(todayKey()); }
+  else if(k === "runMile"){
+    const t = parseRunTime(el.value);
+    if(!el.value.trim()) state.run.mile = "";
+    else if(Number.isFinite(t) && t >= 180 && t <= 1800){ state.run.mile = mmss(t); el.value = state.run.mile; }
+    else{ el.value = state.run.mile; toast("Write it like 8:30"); }
+  }
   save();
   /* Never repaint here. iPadOS sends change while a time wheel is still turning,
      and a repaint swaps the field out from under its picker, which closes it
@@ -1581,15 +1892,16 @@ const icsStamp = (d, t) => d.replace(/-/g, "") + "T" + t.replace(":", "") + "00"
    Ribbon's sessions get an alert 10 minutes before. */
 function weekIcs(ws){
   const now = new Date(clock()).toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Ribbon//Week//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Sunday Ribbons//Week//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
   for(const d of weekDays(ws)){
     for(const it of planDay(d)){
+      if(it.type === "school") continue;          /* already in a school calendar */
       const start = it.at, end = it.end || hhmm(mins(it.at) + lengthOf(it));
-      const title = it.type === "practice" || isEvent(it) ? it.name : it.type === "hw" ? "Homework" : it.label;
+      const title = it.type === "practice" || isEvent(it) ? it.name : it.type === "hw" ? "Homework" : it.type === "run" ? it.label + ": " + aimText(it) : it.label;
       lines.push("BEGIN:VEVENT", `UID:ribbon-${d}-${String(it.key || it.id).replace(/[^\w-]/g, "")}@ribbon.app`, `DTSTAMP:${now}`,
         `DTSTART:${icsStamp(d, start)}`, `DTEND:${icsStamp(d, mins(end) > mins(start) ? end : hhmm(mins(start) + 15))}`, `SUMMARY:${icsText(title)}`);
       if(it.one) lines.push(`DESCRIPTION:${icsText("One thing to work on: " + it.one)}`);
-      if(["stretch", "workout", "recovery"].includes(it.type)) lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsText(title)}`, "TRIGGER:-PT10M", "END:VALARM");
+      if(["stretch", "workout", "recovery", "run"].includes(it.type)) lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsText(title)}`, "TRIGGER:-PT10M", "END:VALARM");
       lines.push("END:VEVENT");
     }
   }
@@ -1600,9 +1912,9 @@ function backupText(){ return JSON.stringify({app:"ribbon", saved:new Date(clock
 function restoreFrom(text){
   let b = null;
   try{ b = JSON.parse(text); }catch(e){}
-  if(!b || b.app !== "ribbon" || !b.data || typeof b.data !== "object") return "That file isn't a Ribbon backup.";
-  if((b.data.v || 1) > STATE_V) return "That backup is from a newer Ribbon. Update Ribbon first.";
-  if(readOnly) return "This Ribbon can't save right now.";
+  if(!b || b.app !== "ribbon" || !b.data || typeof b.data !== "object") return "That file isn't a Sunday Ribbons backup.";
+  if((b.data.v || 1) > STATE_V) return "That backup is from a newer Sunday Ribbons. Update the app first.";
+  if(readOnly) return "This app can't save right now.";
   if(!confirm(`Replace everything on this iPad with the backup from ${b.saved ? shortDate(dkey(new Date(b.saved))) : "that file"}?`)) return "";
   state = normalize(b.data).state; save(); render();
   return "Restored";
@@ -1617,7 +1929,8 @@ app.addEventListener("click", ev => {
   if(view.s === "wedit") readWDraft();
   if(a === "tab"){
     const to = b.dataset.to;
-    if(to === "week") go({s:"week", ws:b.dataset.ws || weekStart(view.d && view.s === "today" ? view.d : todayKey())});
+    if(to === "week") go({s:"week", ws:b.dataset.ws || (view.s === "today" && view.d !== todayKey() ? weekStart(view.d)
+      : weekStart(dayOf(todayKey()) === "sun" ? shift(todayKey(), 1) : todayKey()))});     /* on a Sunday: the week being planned */
     else if(["settings", "workouts", "progress"].includes(to)) go({s:to});
     else go({s:"today", d:view.s === "today" || view.s === "log" || view.s === "stretch" ? (view.d || todayKey()) : todayKey()});
   }
@@ -1633,6 +1946,7 @@ app.addEventListener("click", ev => {
   else if(a === "skip") skip();
   else if(a === "repsdone") repsDone();
   else if(a === "log") openLog(view.d, b.dataset.id);
+  else if(a === "logrun") openRunLog(view.d, b.dataset.key);
   else if(a === "logw") openWorkoutLog(b.dataset.d || view.d, b.dataset.key);
   else if(a === "feel"){ readDraft(); draft.feel = draft.feel === b.dataset.v ? "" : b.dataset.v; render(); }
   else if(a === "savelog") saveLog();
@@ -1641,6 +1955,51 @@ app.addEventListener("click", ev => {
   else if(a === "wpractice"){ sheet = {type:"practice", d:b.dataset.d, id:b.dataset.id}; render(); }
   else if(a === "additem"){ sheet = {type:"add", d:b.dataset.d, kind:"meet"}; render(); }
   else if(a === "addkind"){ sheet.kind = b.dataset.v; render(); }
+  /* school and homework: one day or night at a time */
+  else if(a === "schoolsheet"){ sheet = {type:"school", d:b.dataset.d}; render(); }
+  else if(a === "saveschool"){
+    const st = val("sh-start"), en = val("sh-end");
+    if(!(isTime(st) && isTime(en) && mins(en) > mins(st))){ toast("The end needs to be after the start"); return; }
+    const usual = state.prefs.schoolDays.includes(dayOf(sheet.d)) && st === state.prefs.schoolStart && en === state.prefs.schoolEnd;
+    dateRec(sheet.d).school = usual ? null : {start:st, end:en}; save(); sheet = null; render(); toast("Changed for this day");
+  }
+  else if(a === "schooloff"){ dateRec(sheet.d).school = {off:true}; save(); sheet = null; render(); toast("No school this day"); }
+  else if(a === "schoolreset"){ dateRec(sheet.d).school = null; save(); sheet = null; render(); }
+  else if(a === "hwsheet"){ sheet = {type:"hw", d:b.dataset.d}; render(); }
+  else if(a === "savehw"){
+    const st = val("sh-start"), n = Number(val("sh-min"));
+    if(!isTime(st) || !n){ toast("Pick a time"); return; }
+    dateRec(sheet.d).hw = {at:st, min:clamp(n, 10, 240)}; save(); sheet = null; render(); toast("Changed for tonight");
+  }
+  else if(a === "hwoff"){ dateRec(sheet.d).hw = {off:true}; save(); sheet = null; render(); toast("No homework tonight"); }
+  else if(a === "hwreset"){ dateRec(sheet.d).hw = null; save(); sheet = null; render(); }
+  /* runs */
+  else if(a === "editrun"){ sheet = {type:"run", d:b.dataset.d, pid:b.dataset.id}; render(); }
+  else if(a === "runsugg"){
+    const r = runWeek(view.ws || weekStart(todayKey())).runs.find(x => x.key === b.dataset.key);
+    if(r){ sheet = {type:"run", d:r.d, key:r.key, sug:{style:r.style, at:r.at, miles:r.miles, lo:r.lo, hi:r.hi}}; render(); }
+  }
+  else if(a === "saverun"){
+    const s = sheet, nd = val("sh-day"), at = val("sh-start");
+    const old = s.pid ? peekDate(s.d).planned.find(x => x.id === s.pid) : s.sug;
+    if(!old || !isTime(at) || !/^\d{4}-\d\d-\d\d$/.test(nd)){ toast("Pick a day and a time"); return; }
+    const r = {id:s.pid || newId("p"), wid:"run", kind:"run", at, style:old.style, miles:old.miles, lo:0, hi:0};
+    const hi = val("sh-hi").trim() ? parseRunTime(val("sh-hi")) : 0, lo = val("sh-lo").trim() ? parseRunTime(val("sh-lo")) : 0;
+    if(!Number.isFinite(hi) || !Number.isFinite(lo)){ toast("Write times like 16:30"); return; }
+    if(old.style !== "mile"){
+      const m = Number(val("sh-miles"));
+      if(!(m >= 0.1 && m <= 30)){ toast("Put in the miles"); return; }
+      r.miles = Math.round(m * 10) / 10;
+      r.lo = lo && hi ? Math.min(lo, hi) : lo || hi; r.hi = lo && hi ? Math.max(lo, hi) : lo || hi;
+    }else r.hi = hi;
+    if(s.pid){ const rr = dateRec(s.d); rr.planned = rr.planned.filter(x => x.id !== s.pid); }
+    dateRec(nd).planned.push(r); save(); sheet = null; render(); toast(s.pid ? "Changed" : "Kept");
+  }
+  else if(a === "unplanrun"){
+    const r = dateRec(sheet.d); r.planned = r.planned.filter(x => x.id !== sheet.pid);
+    if(!r.dropped.includes(sheet.d + ":run")) r.dropped.push(sheet.d + ":run");
+    save(); sheet = null; render();
+  }
   else if(a === "editextra"){ sheet = {type:"extra", d:b.dataset.d, id:b.dataset.id}; render(); }
   else if(a === "closesheet"){ sheet = null; render(); }
   else if(a === "savepractice"){
@@ -1655,6 +2014,11 @@ app.addEventListener("click", ev => {
   else if(a === "resetentry"){ const r = dateRec(sheet.d); delete r.moved[sheet.id]; r.skip = r.skip.filter(x => x !== sheet.id); save(); sheet = null; render(); }
   else if(a === "saveadd"){
     const s = sheet, kind = b.dataset.kind, st = val("sh-start"), r = dateRec(s.d);
+    if(kind === "hw"){
+      const n = Number(val("sh-min"));
+      if(isTime(st) && n){ r.hw = {at:st, min:clamp(n, 10, 240)}; save(); sheet = null; render(); toast("Homework added"); }
+      return;
+    }
     if(kind === "workout"){
       if(isTime(st) && workoutOf(val("sh-w"))){ r.planned.push({id:newId("p"), wid:val("sh-w"), at:st}); save(); sheet = null; render(); }
       return;
@@ -1668,8 +2032,10 @@ app.addEventListener("click", ev => {
   }
   else if(a === "delextra"){ const r = dateRec(sheet.d); r.extras = r.extras.filter(y => y.id !== sheet.id); save(); sheet = null; render(); }
   else if(a === "keep" || a === "keepall"){
-    const ws = view.ws || weekStart(todayKey());
-    for(const s of suggestWeek(ws)) if(a === "keepall" || s.key === b.dataset.key) dateRec(s.d).planned.push({id:newId("p"), wid:s.wid, at:s.at});
+    const ws = view.ws || weekStart(todayKey()), sw = suggestWeek(ws), rw = runWeek(ws).runs;     /* both lists before anything changes */
+    for(const s of sw) if(a === "keepall" || s.key === b.dataset.key) dateRec(s.d).planned.push({id:newId("p"), wid:s.wid, at:s.at});
+    for(const r of rw) if(a === "keepall" || r.key === b.dataset.key)
+      dateRec(r.d).planned.push({id:newId("p"), wid:"run", kind:"run", at:r.at, style:r.style, miles:r.miles, lo:r.lo, hi:r.hi});
     save(); render(); toast("Kept");
   }
   else if(a === "drop"){
@@ -1694,7 +2060,7 @@ app.addEventListener("click", ev => {
   else if(a === "unplan"){ const r = dateRec(sheet.d); r.planned = r.planned.filter(x => x.id !== sheet.pid); save(); sheet = null; render(); }
   else if(a === "ics"){
     const ws = view.ws || weekStart(todayKey());
-    const how = shareFile(`ribbon-week-${ws}.ics`, "text/calendar", weekIcs(ws));
+    const how = shareFile(`sunday-ribbons-week-${ws}.ics`, "text/calendar", weekIcs(ws));
     toast(how === "share" ? "Pick Calendar to add the week" : how ? "Open the file to add it to Calendar" : "Couldn't make the file");
   }
   /* workouts */
@@ -1771,6 +2137,7 @@ app.addEventListener("click", ev => {
     const k = b.dataset.set, v = b.dataset.v;
     state.prefs[k] = ["hwMin", "extraPerWeek"].includes(k) ? Number(v) : v; save(); render();
   }
+  else if(a === "runper"){ state.run.perWeek = clamp(Number(b.dataset.v) || 2, 1, 3); save(); render(); }
   else if(a === "schoolday"){ const v = b.dataset.v, s = state.prefs.schoolDays; state.prefs.schoolDays = s.includes(v) ? s.filter(x => x !== v) : [...s, v]; save(); render(); }
   else if(a === "actex"){ sheet = {type:"actex", id:b.dataset.id}; render(); }
   else if(a === "saveactex"){ const x = actOf(sheet.id); if(x){ x.exercises = val("sh-lines").split("\n").map(l => l.trim()).filter(Boolean).slice(0, 40); save(); } sheet = null; render(); }
@@ -1791,7 +2158,7 @@ app.addEventListener("click", ev => {
     state.exercises = state.exercises.filter(x => x.id !== b.dataset.id); save(); render();
   }
   else if(a === "backup"){
-    const how = shareFile(`ribbon-backup-${todayKey()}.json`, "application/json", backupText());
+    const how = shareFile(`sunday-ribbons-backup-${todayKey()}.json`, "application/json", backupText());
     if(how){ state.prefs.lastBackup = todayKey(); save(); render(); toast(how === "share" ? "Pick where to keep it, like Files" : "Backup saved"); }
     else toast("Couldn't make the file");
   }
@@ -1824,6 +2191,11 @@ app.addEventListener("change", ev => {
     return;
   }
   if(t.dataset && t.dataset.act === "recovery"){ const r = dateRec(t.dataset.d); r.recovery = !!t.checked; save(); render(); return; }
+  if(t.dataset && t.dataset.act === "lightweek"){ dateRec(t.dataset.ws).light = !!t.checked; save(); render(); return; }
+  if(t.dataset && t.dataset.act === "schoolweek"){
+    for(const d of schoolWeekDays(t.dataset.ws)) dateRec(d).school = t.checked ? {off:true} : null;
+    save(); render(); toast(t.checked ? "No school this week" : "School is back this week"); return;
+  }
   if(t.dataset && t.dataset.set) setting(t);
 });
 app.addEventListener("focusout", ev => settleField(ev.target));

@@ -1,4 +1,4 @@
-# Ribbon — stretch, recover, keep track (PWA)
+# Sunday Ribbons — plan your week (PWA)
 
 A static, installable web app. No build step, no dependencies, no server code.
 
@@ -11,10 +11,15 @@ icons/                   192, 512, maskable, apple-touch, 28 launch screens
 
 ## What it is for
 
-Ribbon is for a teen athlete who swims and plays basketball: stretching and
-recovery that actually happen, fitted around practices, and over time a way to
-see strength growing. It is not a learning game. Design doc: "Ribbon — design
-doc" (Claude doc).
+Sunday Ribbons is for a teen athlete who swims and plays basketball. The goal:
+sit down once a week, on Sunday, review and plan the week ahead, then let it run,
+changing things during the week only when something changes. Stretching and
+recovery fit around practices, school and homework; runs and workouts go in free
+time; and over time it shows strength and speed growing. It is not a learning
+game. Design doc: "Ribbon — design doc" (Claude doc).
+
+It was called Ribbon until 19 Dec 2026. The folder, the URL and the saved-data
+key keep that name, so installed copies and their data carry on.
 
 It is built in rounds. Each round is a small working app, tried on the iPad
 before the next one starts.
@@ -94,22 +99,51 @@ alert 10 minutes before each of Ribbon's sessions) to share into Calendar. Each
 activity keeps an editable list of exercises (the coach's dry land, say), and the
 log can tick which ones were done. Your own stretches join the sets you pick.
 
-**Keeping it safe.** Ribbon asks iPadOS to keep its data (`navigator.storage.persist`),
+**Keeping it safe.** The app asks iPadOS to keep its data (`navigator.storage.persist`),
 and Settings can save a backup file and restore one.
 
 Every new tip, starter exercise and test is sourced in `notes/ribbon-sources.md`.
 
+## School by the week, homework by the night, runs (after trying Rounds 2–4)
+
+**School.** A school block in the day (a setting: show it, start, end, school
+days). For a break, "No school this week" on the Week tab switches it off for
+that week only; tapping school on a day changes that day's times or takes the day
+off. Homework follows school: no school, no homework, unless it's put in.
+
+**Homework, night by night.** Tapping homework on any day moves it, shortens it or
+skips it for that night only. + Add can put homework on any day, weekends too.
+
+**Light week.** A switch on the Week tab: one run fewer and only easy workouts.
+
+**Runs.** Turned on in Settings, with a mile time and 1 to 3 runs a week. The
+app sets each run: it starts at 1.5 miles a run, grows by no more than 10% a
+week over the most run in either of the last two weeks, and stops at 6 miles a
+week. A busy week (over 20% more training than the last four weeks' average)
+has one run fewer. Runs stay off recovery days, competition days and the day
+before, and never land on two days in a row. Easy runs aim at a talking pace
+worked out from the mile time; after 2 weeks of running a timed mile comes about
+every 4 weeks, and after 4 weeks one faster run a week. Runs are suggested on the
+Week tab like workouts; any run's day, time, distance and aim can be changed, and
+the log takes the real distance and time (from a watch, say). Progress shows the
+mile over time and the miles each week. Sources and the rules not from a source
+are in `notes/ribbon-sources.md`.
+
 ## Saved data
 
-`localStorage["ribbon:state:v1"]`, data version 2 (v1 data migrates on first read):
+`localStorage["ribbon:state:v1"]`, data version 3 (older data migrates on first read):
 
 ```
 acts       [{id, name, kind, strength, exercises:[name]}]    kind: upper | legs | whole
 week       {mon: [{id, act, start, end}], ...}               the usual week, "HH:MM"
-prefs      {morningWeekday, morningWeekend, sound, hwMin, hwWhen, hwAt, schoolEnd, schoolDays, extraPerWeek, lastBackup}
-days       {"YYYY-MM-DD": {done: {key: iso}, logs: {id: {name, start, end, feel, feelNote, hardest, how, effort, at, did?, one?, oneHow?}}}}
+prefs      {morningWeekday, morningWeekend, sound, hwMin, hwWhen, hwAt, schoolOn, schoolStart, schoolEnd, schoolDays, extraPerWeek, lastBackup}
+days       {"YYYY-MM-DD": {done: {key: iso}, logs: {id: {name, start, end, feel, feelNote, hardest, how, effort, at, did?, one?, oneHow?,
+                                                          miles?, secs?, run?}}}}        a run's log: miles, seconds, easy|steady|mile
 dates      {"YYYY-MM-DD": {skip:[entryId], moved:{entryId:{start,end}}, extras:[{id, type: practice|meet|game, act, name, start, end, one}],
-                           planned:[{id, wid, at}], dropped:[suggestionKey], recovery}}
+                           planned:[{id, wid, at} | {id, wid:"run", kind:"run", at, miles, lo, hi, style}], dropped:[suggestionKey],
+                           recovery, light, school: null | {off} | {start, end}, hw: null | {off} | {at, min}}}
+                           light is kept on the week's Monday
+run        {on, perWeek, mile: "M:SS", startMiles, start}
 workouts   [{id, name, light, goals:[goalId], items:[{ex, sets, reps, secs}], stretch:[stretchId]}]
 exercises  [{id, name, how, mode: reps|secs, sides}]          the player's own
 stretches  [{id, name, how, hold, sides, after:[kind|"morning"]}]   the player's own

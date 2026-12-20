@@ -1,7 +1,7 @@
 {
-  "name": "Ribbon — stretch, recover, keep track",
-  "short_name": "Ribbon",
-  "description": "A week of swim and basketball practices, with stretching and recovery fitted around it, and a note after every session.",
+  "name": "Sunday Ribbons — plan your week",
+  "short_name": "Sunday Ribbons",
+  "description": "Plan the week on Sunday: practices, school, homework, stretches, runs and recovery days, fitted around each other, with a note after every session.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

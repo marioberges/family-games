@@ -104,3 +104,27 @@ Starter sets and reps sit inside the CSEP range above (1–2 sets of 8–15).
 Starters: plank hold and side-plank hold (seconds, Mayo Clinic above) and the
 90° push-up (FitnessGram above). The player picks which to repeat and how often
 (every 2, 3 or 4 weeks) and can add others.
+
+## Runs
+
+Running is planned by the app, not by the player: the player gives a mile time
+(from a watch, say) and how many runs a week (1 to 3), and the app sets each
+run's distance and aim. The player can change any target, and logs the real
+distance and time after.
+
+| Rule | What the source says | Source |
+|---|---|---|
+| Grow by no more than 10% a week | Athletes should increase weekly mileage by no more than 10%. The app adds no more than 10% to the most run in either of the last two weeks, and rounds each run down. | American Academy of Pediatrics, Care of the Young Athlete patient handout, "Running": https://www.aap.org/globalassets/publications/coya/running_final_secured.1.0.pdf |
+| At most one faster run a week | The same handout: limit speed work to 1 to 2 days a week. The app plans one at most: a timed mile about every 4 weeks (after 2 weeks of running), otherwise one faster run (after 4). | AAP running handout (above) |
+| Never two run days in a row; up to 3 runs a week; under 6 miles a week | Follow hard running days with easy days; up to age 14, no more than three runs a week; weekly running should stay under twice the longest race distance. The app's 6-mile cap is its own choice for someone who swims and plays a sport too, and sits well under those limits. | Nationwide Children's Hospital, "Tips for New Runners: How Much is Too Much?": https://www.nationwidechildrens.org/specialties/sports-medicine/sports-medicine-articles/tips-for-new-runners-how-much-is-too-much |
+| A busy week has one run fewer | One recommendation is that student athletes add no more than 10% to 20% to their weekly training load at a time. The app counts practices, meets, games and strength workouts; when a week holds over 20% more than the average of the last four, it plans one run fewer. | AAP, "Preventing Overuse Injuries" (HealthyChildren.org): https://www.healthychildren.org/English/health-issues/injuries-emergencies/sports-injuries/Pages/Preventing-Overuse-Injuries.aspx |
+| Easy runs at a talking pace | The talk test: at moderate effort you can talk but not sing; at vigorous effort you can't say more than a few words without a breath. Easy runs aim to talk; the faster run is "a few words at a time". | CDC, "How to Measure Physical Activity Intensity": https://www.cdc.gov/physical-activity-basics/measuring/index.html |
+
+**Not from a source: the aim times.** Easy runs aim at 1.3 to 1.45 times the
+mile pace, faster runs at 1.12 to 1.22 times, rounded to 5 seconds. They are the
+app's starting guess, and the talk test wins over them: the run says to slow
+down if talking gets hard, even past the aim. The starting distance, 1.5 miles a
+run, is also the app's choice: small, for someone who doesn't usually run.
+
+Runs stay off recovery days, competition days and the day before, like hard
+workouts, and a light week the player picks also has one run fewer.
