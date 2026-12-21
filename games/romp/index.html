@@ -428,15 +428,20 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
     <div class="cscene">
       <div class="cbody" id="cSceneBody"><canvas id="cSceneCv" aria-label="The panel: drag someone to move them"></canvas>
         <p id="cAim" hidden></p></div>
-      <div class="cscript"><b>What happens</b><ol id="cBeats"></ol><p class="csay" id="cNoBeats">Pick someone in the panel, then <b>Walk</b> or <b>Say</b>.</p></div>
+      <div class="cscript"><b>What happens</b><ol id="cBeats"></ol><p class="csay" id="cNoBeats">Pick someone in the panel, then <b>Walk</b>, <b>Say</b> or <b>More steps</b>.</p></div>
     </div>
     <div class="crow" id="cSayRow" hidden><input id="cSayIn" class="name" maxlength="80" autocomplete="off" placeholder="What do they say?">
       <button class="tool go" id="cSayOk">Add</button><button class="tool" id="cSayNo">Not now</button></div>
+    <div class="crow" id="cMoreRow" hidden><span class="csay">Come and go:</span>
+      <button class="tool go" data-step="drawin">✏️ Draw in</button><button class="tool go" data-step="popin">✨ Pop in</button>
+      <button class="tool go" data-step="rubout">🧽 Rub out</button><button class="tool go" data-step="vanish">💨 Vanish</button>
+      <button class="tool" id="cMoreNo">Not now</button></div>
     <div class="crow" id="cTools">
       <button class="tool" id="cAdd">+ From my book</button><button class="tool" id="cDraw">+ Draw someone</button>
       <button class="tool" id="cSetBtn">🏞 Set</button>
       <span class="spacer"></span>
       <span class="crow" id="cSel" hidden><button class="tool go" id="cWalk">Walk</button><button class="tool go" id="cSay">Say</button>
+        <button class="tool go" id="cMore" aria-expanded="false">More steps</button>
         <button class="tool" id="cFlip">Flip</button>
         <button class="tool" id="cTiltL" aria-label="Tilt left">↺</button><button class="tool" id="cTiltR" aria-label="Tilt right">↻</button><button class="tool" id="cSmaller">Smaller</button>
         <button class="tool" id="cBigger">Bigger</button><button class="tool" id="cOut">Take out</button></span>
@@ -4569,7 +4574,7 @@ function restore(d){
    character drawn once can be in every panel.
    ================================================================= */
 const COMICS_KEY = "romp:comics:v1";   // never changes; `v` inside does
-const COMICS_V = 1;
+const COMICS_V = 2;                    // 2: steps that bring someone in or take them away
 const MAX_COMICS = 40, MAX_PAGES = 24, MAX_CAST = 6, MAX_BEATS = 12;
 const PANEL_H = 720;                   // every panel is this many world units tall (a doodle that fills the pad: 45%); its width follows its shape
 const PAGE_ASPECT = .75;               // a new page: upright, like paper
@@ -4603,12 +4608,16 @@ function cleanPanel(p){
   return q;
 }
 /* A beat: one step of a panel's script. `who` is a cast member by its place
-   in the cast; it walks to `to` (a share of the panel's width) or says `text`.
+   in the cast; it walks to `to` (a share of the panel's width) or says `text`,
+   or comes in or goes away (no more to it than that).
    `when`: open (as the panel opens), tap, with (the beat before), after (it). */
 const WHENS = ["open", "tap", "with", "after"];
+const COMES = ["drawin", "popin"], GOES = ["rubout", "vanish"];
+const STEP_SAYS = {drawin: "is drawn in", popin: "pops in", rubout: "is rubbed out", vanish: "vanishes"};
 function cleanBeat(b){
   if(!b || !Number.isInteger(b.who) || b.who < 0) return null;
   const when = WHENS.includes(b.when) ? b.when : "after";
+  if(COMES.includes(b.do) || GOES.includes(b.do)) return {...b, when};
   if(b.do === "walk" && Number.isFinite(b.to)) return {...b, to: clamp(b.to, 0, 1), when};
   if(b.do === "say" && typeof b.text === "string" && b.text.trim()) return {...b, text: b.text.trim().slice(0, 80), when};
   return null;
@@ -4883,7 +4892,7 @@ function enterScene(pg, panel){
     solids: [[[-50, PANEL_H], [Ws + 50, PANEL_H], [Ws + 50, PANEL_H + 200], [-50, PANEL_H + 200]],
              [[-50, -200], [Ws + 50, -200], [Ws + 50, 0], [-50, 0]]]};
   chars = []; particles = []; launches = []; clock = 0;
-  scene.cast = []; scene.t = 0;
+  scene.cast = []; scene.t = 0; scene.ghosts = [];
   scene.beats = panel.beats.map(b => ({b, state: 0, t: 0}));
   buildWorld("panel");
   const set = setById(panel.set);
@@ -4901,8 +4910,11 @@ function enterScene(pg, panel){
       c.rest = (c.rest || 0) + tiltOf(m);       // stood at its tilt, and kept there by its own self-righting,
       c.hold = 1 + 14 * Math.abs(Math.sin(tiltOf(m)));   // held harder the more it leans: gravity pulls a lean over
       c.home = [x, y]; c.dir = m.facing;
-      scene.cast[panel.cast.indexOf(m)] = c;
+      c.place = [x, y]; c.tilt0 = tiltOf(m);     // where it comes back in, after going away
+      const i = panel.cast.indexOf(m);
+      scene.cast[i] = c;
       c.mood = {kind: "home", t: rand(.4, 1.4)};
+      if(startsOff(panel, i)) continue;          // it comes in later: no body until then
       addBody(c, x, y, tiltOf(m));
       chars.push(c);
     }catch(e){ console.warn("Couldn't bring a character into the panel:", e); }
@@ -4939,6 +4951,7 @@ function sceneTick(dt){
     if(s.state !== 1) continue;
     s.t += dt;
     const c = scene.cast[s.b.who];
+    if(s.dur){ if(s.t >= s.dur) endBeat(s); continue; }        // coming and going: done when drawn, popped, rubbed or gone
     if(!c || !c.body){ s.state = 2; continue; }
     if(s.b.do === "walk"){
       // arrived; or someone's in the way and it has stopped getting closer
@@ -4957,6 +4970,19 @@ function sceneTick(dt){
 function startBeat(s){
   s.state = 1; s.t = 0;
   const c = scene.cast[s.b.who];
+  const kind = s.b.do;
+  if(c && (COMES.includes(kind) || GOES.includes(kind))){
+    // in only if out, out only if in: otherwise there's nothing to do
+    if(COMES.includes(kind) === !!c.body){ s.state = 2; return; }
+    if(kind === "popin"){ bringOn(c, true); s.dur = .4; return; }
+    const p = c.body ? c.body.getPosition() : null;
+    const gh = kind === "drawin" ? {c, x: c.place[0], y: c.place[1], a: c.tilt0, kind: "in", t0: scene.t, dur: drawDur(c)}
+      : {c, x: toU(p.x), y: toU(p.y), a: c.body.getAngle(), kind: kind === "rubout" ? "out" : "shrink", t0: scene.t, dur: 0};
+    gh.dur = kind === "drawin" ? gh.dur : kind === "rubout" ? drawDur(c) * .6 : .35;
+    if(c.body){ c.say = null; removeChar(c); }
+    scene.ghosts.push(gh); s.ghost = gh; s.dur = gh.dur;
+    return;
+  }
   if(!c || !c.body){ s.state = 2; return; }
   if(s.b.do === "walk"){
     c.home = [clamp(s.b.to * scene.Ws, c.traits.w / 2, scene.Ws - c.traits.w / 2), c.home[1]];
@@ -4969,17 +4995,86 @@ function endBeat(s){
   s.state = 2;
   const c = scene.cast[s.b.who];
   if(!c) return;
+  if(s.ghost){ scene.ghosts = scene.ghosts.filter(gh => gh !== s.ghost); s.ghost = null; }
+  if(s.b.do === "drawin"){ bringOn(c, false); return; }       // the last stroke is down: now it joins in
+  if(COMES.includes(s.b.do) || GOES.includes(s.b.do)) return;
   if(s.b.do === "walk"){ if(c.mood.kind === "go") c.mood = {kind: "home", t: rand(1, 2)}; }
   else if(c.say && c.say.s === s) c.say.end = scene.t;
 }
 const scriptDone = () => !scene || scene.beats.every(s => s.state === 2);
+/* Coming and going (Manim's Create and Uncreate, and its grow and shrink).
+   Someone whose first such step brings them in starts offstage. Draw in
+   draws their strokes in the order they were drawn, then they join the
+   physics; Pop in grows them in with a bounce; Rub out takes the strokes
+   away, last first; Vanish shrinks them to nothing. Gone, they're out of the
+   physics; they come back where they were first put. */
+function startsOff(p, i){
+  const b = p.beats.find(b => b.who === i && (COMES.includes(b.do) || GOES.includes(b.do)));
+  return !!b && COMES.includes(b.do);
+}
+function bringOn(c, pop){
+  if(c.body) return;
+  const [x, y] = c.place;
+  addBody(c, x, y, c.tilt0);
+  c.home = [x, y]; c.mood = {kind: "home", t: rand(.4, 1.4)};
+  c.born = pop ? clock : clock - 1;      // drawChar grows a newborn in with a bounce
+  c.sq = 0; c.sqv = 0;
+  chars.push(c);
+}
+const strokeLen = st => { let l = 0; const p = st.p; for(let i = 3; i < p.length; i += 3) l += Math.hypot(p[i] - p[i - 3], p[i + 1] - p[i - 2]); return l; };
+const inkWeight = st => isFill(st) ? 120 : Math.max(20, strokeLen(st));   // a fill counts as a short line
+// as long as it takes to draw them, roughly: longer drawings take longer, within reason
+const drawDur = c => clamp(.6 + c.strokes.reduce((a, st) => a + inkWeight(st), 0) / 4000, .8, 2.2);
+// the first `share` of a line, by length, ending part way along a segment
+function cutStroke(st, share){
+  const p = st.p, want = strokeLen(st) * share, out = [p[0], p[1], p[2]];
+  let got = 0;
+  for(let i = 3; i < p.length; i += 3){
+    const d = Math.hypot(p[i] - p[i - 3], p[i + 1] - p[i - 2]);
+    if(got + d >= want){
+      const f = d ? (want - got) / d : 0;
+      out.push(p[i - 3] + (p[i] - p[i - 3]) * f, p[i - 2] + (p[i + 1] - p[i - 2]) * f, p[i - 1] + (p[i + 2] - p[i - 1]) * f);
+      return {...st, p: out};
+    }
+    got += d; out.push(p[i], p[i + 1], p[i + 2]);
+  }
+  return st;
+}
+// the first `share` of a drawing, in the order it was drawn (fills under lines, as always)
+function drawPartial(g, items, share){
+  let left = share * items.reduce((a, st) => a + inkWeight(st), 0);
+  const lines = [];
+  for(const st of items){
+    if(left <= 0) break;
+    const w = inkWeight(st), f = Math.min(1, left / w);
+    left -= w;
+    if(isFill(st)){ g.save(); g.globalAlpha *= f; fillPath(g, st, colorOf(st.c)); g.restore(); }
+    else lines.push(f >= 1 ? st : cutStroke(st, f));
+  }
+  drawLines(g, lines);
+}
+function drawGhost(g, gh){
+  const c = gh.c, sh = c.shape, f = clamp((scene.t - gh.t0) / gh.dur, 0, 1);
+  g.save();
+  g.translate(gh.x, gh.y); g.rotate(gh.a);
+  if(gh.kind === "shrink"){
+    const z = f < .2 ? 1 + .12 * f / .2 : 1.12 * Math.pow(1 - (f - .2) / .8, 2);   // a little puff, then gone
+    g.scale(z, z);
+    if(c.sprite) g.drawImage(c.sprite.img, c.sprite.x, c.sprite.y, c.sprite.w, c.sprite.h);
+  } else {
+    g.scale(sh.k, sh.k); g.translate(-sh.cx, -sh.cy);
+    drawPartial(g, c.strokes, gh.kind === "in" ? f : 1 - f);      // rubbed out: the last stroke goes first
+  }
+  g.restore();
+}
 /* A tap while the script is still going: start the next beat now (one held
    for a tap, or the next in line); with all of them started, finish them. */
 function scriptTap(){
   if(scriptDone()) return false;
   const next = scene.beats.find(s => !s.state);
   if(next){
-    for(const s of scene.beats) if(s.state === 1 && s.b.do === "say") endBeat(s);
+    // bubbles and coming-and-going finish first, so the next step finds everyone where the script says
+    for(const s of scene.beats) if(s.state === 1 && (s.b.do === "say" || s.dur)) endBeat(s);
     startBeat(next);
     return true;
   }
@@ -5026,6 +5121,7 @@ function drawStage(){
   g.beginPath(); g.rect(0, 0, scene.Ws, PANEL_H); g.clip();
   if(scene.set) drawSet(g, scene.set, scene.Ws);
   for(const c of chars) drawChar(g, c);
+  for(const gh of scene.ghosts) drawGhost(g, gh);
   drawParticles(g);
   const placed = [];
   for(const c of chars) drawBubble(g, c, placed);
@@ -5085,6 +5181,7 @@ function drawPanelStill(g, pg, p, x, y, w, h, sel){
     if(v && v.sprite){
       const s = v.sprite;
       g.save(); g.translate(cx, cy); g.rotate(tiltOf(m));
+      if(startsOff(p, i)) g.globalAlpha = .35;       // comes in later
       g.drawImage(s.img, s.x * k, s.y * k, s.w * k, s.h * k);
       g.restore();
     } else {
@@ -5427,7 +5524,7 @@ function panelAt(e, rect, pg){
   const fx = (e.clientX - r.left - rect.x) / rect.w, fy = (e.clientY - r.top - rect.y) / rect.h;
   return pg.panels.findIndex(p => fx >= p.x && fx <= p.x + p.w && fy >= p.y && fy <= p.y + p.h);
 }
-function openScene(i){ cPanelI = i; cSel = -1; cAim = false; endRedo(); $("cSayRow").hidden = true; showCView("cScene"); }
+function openScene(i){ cPanelI = i; cSel = -1; cAim = false; endRedo(); $("cSayRow").hidden = true; $("cMoreRow").hidden = true; showCView("cScene"); }
 
 /* one panel: place, flip, size; drag someone to move them */
 let cSceneRect = null, cDrag = null;
@@ -5444,9 +5541,10 @@ function renderSceneView(){
     const m = p.cast[cSel];
     $("cSmaller").disabled = m.size <= SIZES[0];
     $("cBigger").disabled = m.size >= SIZES[SIZES.length - 1];
-    $("cWalk").disabled = $("cSay").disabled = p.beats.length >= MAX_BEATS || comicsReadOnly;
+    $("cWalk").disabled = $("cSay").disabled = $("cMore").disabled = p.beats.length >= MAX_BEATS || comicsReadOnly;
   }
-  if(cSel < 0){ cAim = false; endRedo(); $("cSayRow").hidden = true; }
+  if(cSel < 0){ cAim = false; endRedo(); $("cSayRow").hidden = true; $("cMoreRow").hidden = true; }
+  $("cMore").setAttribute("aria-expanded", String(!$("cMoreRow").hidden));
   const aimName = cSel >= 0 ? castName(p.cast[cSel]) : "";
   $("cAim").hidden = !cAim;
   $("cAim").textContent = (cRedo >= 0 ? "Tap where " + aimName + " walks to now" : "Tap where " + aimName + " walks to");
@@ -5464,14 +5562,16 @@ function renderBeats(){
     li.className = "beat";
     const what = document.createElement("span");
     what.className = "what";
-    what.textContent = (i + 1) + ". " + castName(p.cast[b.who]) + (b.do === "walk" ? " walks " + (b.to < p.cast[b.who].x ? "←" : "→") : " says “" + b.text + "”");
+    what.textContent = (i + 1) + ". " + castName(p.cast[b.who]) + (b.do === "walk" ? " walks " + (b.to < p.cast[b.who].x ? "←" : "→")
+      : b.do === "say" ? " says “" + b.text + "”" : " " + (STEP_SAYS[b.do] || b.do));
     const up = document.createElement("button");
     up.className = "tool"; up.textContent = "↑"; up.disabled = i === 0; up.setAttribute("aria-label", "Earlier");
     const rm = document.createElement("button");
     rm.className = "tool"; rm.textContent = "✕"; rm.setAttribute("aria-label", "Take this out");
     const ed = document.createElement("button");
-    ed.className = "tool"; ed.textContent = "✎"; ed.disabled = comicsReadOnly;
-    ed.setAttribute("aria-label", b.do === "walk" ? "Change where they walk" : "Change what they say");
+    const canChange = b.do === "walk" || b.do === "say";      // coming and going: nothing to change but when
+    ed.className = "tool"; ed.textContent = "✎"; ed.disabled = comicsReadOnly || !canChange;
+    ed.setAttribute("aria-label", b.do === "walk" ? "Change where they walk" : b.do === "say" ? "Change what they say" : "Nothing to change");
     if(i === cRedo) li.classList.add("on");
     const sel = document.createElement("select");
     for(const w of i === 0 ? ["open", "tap"] : ["after", "with", "tap"]){
@@ -5986,10 +6086,23 @@ $("cDraw").addEventListener("click", () => {
   $("cardTitle").textContent = "Drawing someone for your comic";
   $("done").textContent = "Put it in";
 });
-$("cWalk").addEventListener("click", () => { if(cSel < 0) return; if(cRedo >= 0){ endRedo(); cAim = false; } $("cSayRow").hidden = true; cAim = !cAim; renderSceneView(); });
+$("cWalk").addEventListener("click", () => { if(cSel < 0) return; if(cRedo >= 0){ endRedo(); cAim = false; } $("cSayRow").hidden = $("cMoreRow").hidden = true; cAim = !cAim; renderSceneView(); });
+// More steps: a row of the other kinds of step for whoever is picked
+$("cMore").addEventListener("click", () => {
+  if(cSel < 0) return;
+  endRedo(); cAim = false; $("cSayRow").hidden = true;
+  $("cMoreRow").hidden = !$("cMoreRow").hidden;
+  renderSceneView();
+});
+$("cMoreNo").addEventListener("click", () => { $("cMoreRow").hidden = true; renderSceneView(); });
+for(const b of document.querySelectorAll("#cMoreRow [data-step]")) b.addEventListener("click", () => {
+  if(cSel < 0 || comicsReadOnly) return;
+  $("cMoreRow").hidden = true;
+  addBeat({who: cSel, do: b.dataset.step});
+});
 $("cSay").addEventListener("click", () => {
   if(cSel < 0) return;
-  endRedo(); cAim = false; $("cSayRow").hidden = false; $("cSayIn").value = ""; renderSceneView();
+  endRedo(); cAim = false; $("cMoreRow").hidden = true; $("cSayRow").hidden = false; $("cSayIn").value = ""; renderSceneView();
   try{ $("cSayIn").focus(); }catch(e){}
 });
 const sayIt = () => {
