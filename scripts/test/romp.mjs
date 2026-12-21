@@ -185,7 +185,7 @@ eq(await g.ev("[book.length, book[0].name, chars.length, chars[0].bookId === boo
 await g.ev(`(() => { openCard(); strokes = ${J(D.dot)}; syncCard(); letItGo(); })()`);
 eq(await g.ev("[book.length, chars.length, chars[1].bookId]"), [1, 2, null], "an unnamed doodle romps but isn't kept");
 const bookSaved = JSON.parse(await g.ev("localStorage.getItem(BOOK_KEY)"));
-eq([bookSaved.v, bookSaved.doodles.length, bookSaved.doodles[0].name], [4, 1, "Bouncy Bob"], "the book is saved under its own key, with a version");
+eq([bookSaved.v, bookSaved.doodles.length, bookSaved.doodles[0].name], [await g.ev("BOOK_V"), 1, "Bouncy Bob"], "the book is saved under its own key, with a version");
 await g.ev("openBook()");
 eq(await g.ev("[...document.querySelectorAll('#shelf .dcard .dname')].map(n => n.textContent)"), ["Bouncy Bob"], "My doodles shows each kept doodle by name");
 await g.click("#shelf .dcard .drop");
@@ -235,7 +235,7 @@ eq(await g.ev("[book.length, book[0].name, book[0].stars, chars.length, chars[0]
    "the book and the world's link to it survive a restart");
 g.close();
 
-const newerBook = JSON.stringify({v: 5, doodles: JSON.parse(keptBook).doodles, extra: 1});
+const newerBook = JSON.stringify({v: 99, doodles: JSON.parse(keptBook).doodles, extra: 1});
 g = await boot(FILE, {storage: {[BOOK_KEY]: newerBook}});
 await g.ev(`(() => { paused = true; keepInBook(${J(D.dot)}, "New"); saveBook(); })()`);
 eq([await g.ev("bookReadOnly"), await g.ev("localStorage.getItem(BOOK_KEY)")], [true, newerBook],
@@ -248,7 +248,7 @@ await g.ev("paused = true; goTo('burrow')");
 await g.ev(`(() => { for(const c of chars.slice()) removeChar(c);
   spawn(${J(D.ball)}); spawn(${J(D.stick)}); spawn(${J(D.worm)}); chars[1].stars = 3; save(); })()`);
 const saved = JSON.parse(await g.ev("localStorage.getItem(KEY)"));
-eq([saved.v, saved.layout, saved.chars.length], [5, "burrow", 3], "the world is saved with a version, the place and everyone in it");
+eq([saved.v, saved.layout, saved.chars.length], [await g.ev("DATA_V"), "burrow", 3], "the world is saved with a version, the place and everyone in it");
 ok(saved.chars.every(c => Array.isArray(c.strokes) && Number.isFinite(c.x) && Number.isFinite(c.y)), "each character keeps its strokes and where it was");
 ok(JSON.stringify(saved).length < 60000, "three characters fit easily in storage: " + JSON.stringify(saved).length + " bytes");
 await g.ev(`(() => { for(let i = 0; i < 14; i++) spawn(${J(D.dot)}); })()`);
@@ -266,10 +266,10 @@ const v1 = JSON.stringify({...saved, v: 1});
 g = await boot(FILE, {storage: {[KEY]: v1}});
 eq(await g.ev("[readOnly, chars.length]"), [false, 3], "a world saved by the first build (v1) loads");
 await g.ev("paused = true; save()");
-eq(JSON.parse(await g.ev("localStorage.getItem(KEY)")).v, 5, "and is saved back as the current version (v5)");
+eq(JSON.parse(await g.ev("localStorage.getItem(KEY)")).v, await g.ev("DATA_V"), "and is saved back as the current version");
 g.close();
 
-const newer = JSON.stringify({...saved, v: 6, future: true});
+const newer = JSON.stringify({...saved, v: 99, future: true});
 g = await boot(FILE, {storage: {[KEY]: newer}});
 eq(quiet(g.errors), [], "boots from a newer build's data without error");
 eq(await g.ev("readOnly"), true, "data from a newer build makes this one read-only");
@@ -401,7 +401,7 @@ eq(await g.ev(`(() => { const plain = makeChar(${J([stroke(ring(500, 500, 200, 2
   const m = [plain.body.getMass(), chars[0].body.getMass()]; world.destroyBody(plain.body); return m[1] > m[0] * 2; })()`),
    true, "filled ink has weight: the filled doodle is heavier than the empty one");
 const sunnyBook = await g.ev("localStorage.getItem(BOOK_KEY)"), sunnyWorld = await g.ev("localStorage.getItem(KEY)");
-eq([JSON.parse(sunnyBook).v, JSON.parse(sunnyWorld).v], [4, 5], "with fills, the book and the world are saved at their current versions");
+eq([JSON.parse(sunnyBook).v, JSON.parse(sunnyWorld).v], [await g.ev("BOOK_V"), await g.ev("DATA_V")], "with fills, the book and the world are saved at their current versions");
 eq(await g.ev("validStrokes([{c: 1, f: [1, 2]}]) || validStrokes([{c: 1, f: [1, 2, 3.5]}]) || validStrokes([{c: 1, f: [1, 2, 900]}])"), false,
    "a broken fill isn't let in");
 g.close();
@@ -411,8 +411,8 @@ g.close();
 const v1book = JSON.stringify({v: 1, doodles: [{id: "dold", name: "Old", strokes: D.ball, stars: 2, made: 1}]});
 g = await boot(FILE, {storage: {[BOOK_KEY]: v1book}});
 await g.ev("paused = true; saveBook()");
-eq([await g.ev("[bookReadOnly, book[0].name, book[0].hinges]"), JSON.parse(await g.ev("localStorage.getItem(BOOK_KEY)")).v], [[false, "Old", []], 4],
-   "a book from before fills and hinges loads, every page given an empty list of hinges, and is saved back as v4");
+eq([await g.ev("[bookReadOnly, book[0].name, book[0].hinges]"), JSON.parse(await g.ev("localStorage.getItem(BOOK_KEY)")).v], [[false, "Old", []], await g.ev("BOOK_V")],
+   "a book from before fills and hinges loads, every page given an empty list of hinges, and is saved back at the current version");
 await g.ev("openSqShelf(); openSquiggle()");
 const sqFill = await g.ev(`(() => { const b = sqBase; strokes = []; setFill(true); pickColor(2);
   const before = strokes.length;
@@ -653,7 +653,7 @@ eq(await g.ev("[chars[chars.length - 1].stars, book[0].stars]"), [1, 1], "it's o
 await g.ev("chars[chars.length - 1].held = false; save()");
 const legsBook = await g.ev("localStorage.getItem(BOOK_KEY)"), legsWorld = await g.ev("localStorage.getItem(KEY)");
 eq([JSON.parse(legsBook).v, JSON.parse(legsBook).doodles[0].hinges, JSON.parse(legsWorld).v, JSON.parse(legsWorld).chars.pop().hinges],
-   [4, [[500, 620]], 5, [[500, 620]]], "hinges are saved beside the lines, in the book (v4) and the world (v5)");
+   [await g.ev("BOOK_V"), [[500, 620]], await g.ev("DATA_V"), [[500, 620]]], "hinges are saved beside the lines, in the book and the world");
 await g.ev("openBook()");
 await g.click("#shelf .dcard .edit");
 eq(await g.ev("[cardOpen, hinges, tinkering]"), [true, [[500, 620]], false], "'Change' on a kept doodle brings its hinges, ready to Tinker");
@@ -758,8 +758,8 @@ const strides = await g.ev(`(() => { const c = chars[chars.length - 1]; let lo =
 ok(strides > .8, "walking about, a leg swings through " + strides.toFixed(2) + " rad");
 await g.ev("save()");
 const walkBook = await g.ev("localStorage.getItem(BOOK_KEY)"), walkWorld = await g.ev("localStorage.getItem(KEY)");
-eq([JSON.parse(walkBook).v, JSON.parse(walkBook).doodles[0].hinges, JSON.parse(walkWorld).v], [4, [[465, 720, 1], [535, 720, 1]], 5],
-   "muscles are saved with their hinges: book v4, world v5");
+eq([JSON.parse(walkBook).v, JSON.parse(walkBook).doodles[0].hinges, JSON.parse(walkWorld).v], [await g.ev("BOOK_V"), [[465, 720, 1], [535, 720, 1]], await g.ev("DATA_V")],
+   "muscles are saved with their hinges, at the book's and the world's current versions");
 g.close();
 g = await boot(FILE, {storage: {[BOOK_KEY]: walkBook, [KEY]: walkWorld}});
 eq(quiet(g.errors), [], "boots with muscles and springs without error");
@@ -1625,9 +1625,12 @@ await g.ev(`(() => { book = []; window.__bob = keepInBook(${J(D.stick)}, "Bob");
 eq(await g.ev(`cleanPanel({x: .1, y: .1, w: .5, h: .5, cast: [{doodle: "a", x: .2, y: .7}], beats: [
   {who: 0, do: "drawin", when: "open"}, {who: 0, do: "popin", extra: 1}, {who: 0, do: "rubout"}, {who: 0, do: "vanish", when: "with"}, {who: 0, do: "dance"}]}).beats.map(b => b.do + " " + b.when)`),
    ["drawin open", "popin after", "rubout after", "vanish with"], "coming and going are steps a saved script keeps");
-// the editor: More steps, then one of them
+// the editor: More ▾, then one of them
 await g.ev("cSel = 1; renderSceneView()");
+eq(await g.ev(`[document.getElementById("cMore").textContent, document.getElementById("cMore").classList.contains("go")]`), ["More ▾", false],
+   "More ▾ reads as a menu that opens, not as an action");
 await g.click("#cMore");
+eq(await g.ev(`document.getElementById("cMore").textContent`), "More ▴", "open, it shows it can close");
 eq(await g.ev(`[document.getElementById("cMoreRow").hidden, document.getElementById("cMore").getAttribute("aria-expanded"), document.getElementById("cSayRow").hidden,
   [...document.querySelectorAll("#cMoreRow [data-step]")].map(b => b.dataset.step)]`),
    [false, "true", true, ["drawin", "popin", "rubout", "vanish", "fly", "letgo", "throw", "closeup", "follow", "zoomout"]], "More steps opens a row of other steps");
@@ -1948,6 +1951,62 @@ ok(Math.hypot(land[0] - tt[1][0], land[1] - tt[1][1]) < 70, "a held thing can be
 await g.ev("stopPlay()");
 eq(await g.ev(`(() => { const d = JSON.parse(localStorage.getItem("${COMICS}")); return [d.v, d.comics[0].pages[0].panels[0].cast.map(m => [m.doodle.startsWith("prop:"), !!m.thing])]; })()`),
    [6, [[false, false], [true, true]]], "saved as comics v6, prop and thing and all");
+g.close();
+
+/* ---- Just a thing in Romp's world ---- */
+g = await boot(FILE);
+await g.ev("paused = true; goTo('ledges'); true");
+await g.ev("openCard()");
+eq(await g.ev(`[getComputedStyle(document.getElementById("thingBtn")).display !== "none", document.getElementById("thingBtn").getAttribute("aria-pressed")]`), [true, "false"],
+   "the drawing card has Just a thing, off to start");
+await g.click("#thingBtn");
+await g.ev(`(() => { strokes = ${J(D.box)}; syncCard(); document.getElementById("nameIn").value = "Block"; letItGo(); return true; })()`);
+const wb = await g.ev(`(() => { const c = chars[chars.length - 1], page = bookEntry(c.bookId); return [c.thing, page && page.thing, page && page.name]; })()`);
+eq(wb, [true, true, "Block"], "put in the world as a thing, and kept in the book as one");
+await g.ev("for(let i = 0; i < 180; i++) tick(STEP)");
+const wp0 = await g.ev("(() => { const p = chars[chars.length - 1].body.getPosition(); return [toU(p.x), toU(p.y)]; })()");
+let wstill = true;
+for (let i = 0; i < 6; i++) {
+  await g.ev("for(let i = 0; i < 30; i++) tick(STEP)");
+  const p = await g.ev("(() => { const p = chars[chars.length - 1].body.getPosition(); return [toU(p.x), toU(p.y)]; })()");
+  wstill = wstill && Math.hypot(p[0] - wp0[0], p[1] - wp0[1]) < 4;
+}
+ok(wstill, "settled in the world, a thing stays put: no hops, no wandering");
+// kept: in the world's save and the book's
+await g.ev("save()");
+eq(await g.ev(`(() => { const w = JSON.parse(localStorage.getItem("romp:world:v1")), b = JSON.parse(localStorage.getItem("romp:book:v1"));
+  return [w.v, w.chars[w.chars.length - 1].thing, b.v, b.doodles.find(d => d.name === "Block").thing]; })()`), [6, true, 5, true], "saved as a thing (world v6, book v5)");
+// the book drops it in as a thing; Change keeps the toggle
+await g.ev(`(() => { const page = book.find(d => d.name === "Block"); spawn(clone(page.strokes), {bookId: page.id, hinges: page.hinges, thing: page.thing}); return true; })()`);
+ok(await g.ev("chars[chars.length - 1].thing === true"), "a thing from the book comes out as a thing");
+await g.ev(`(() => { const page = book.find(d => d.name === "Block"); openCard({strokes: page.strokes, hinges: page.hinges, name: page.name, bookId: page.id, thing: page.thing}); return true; })()`);
+eq(await g.ev(`document.getElementById("thingBtn").getAttribute("aria-pressed")`), "true", "Change drawing shows it's a thing");
+await g.click("#thingBtn");
+await g.ev("letItGo()");
+eq(await g.ev(`[book.find(d => d.name === "Block").thing, chars[chars.length - 1].thing]`), [undefined, false], "turned off there, the page and the new one are someone again");
+// press and hold: the character's sheet has it too, and the page follows
+await g.ev(`(() => { openWho(chars[chars.length - 1]); return true; })()`);
+eq(await g.ev(`document.getElementById("whoThing").getAttribute("aria-pressed")`), "false", "the character's sheet shows Just a thing");
+await g.click("#whoThing");
+eq(await g.ev(`[chars[chars.length - 1].thing, book.find(d => d.name === "Block").thing, document.getElementById("whoThing").getAttribute("aria-pressed")]`), [true, true, "true"],
+   "a tap makes it a thing, and its page in the book too");
+await g.click("#whoThing");
+eq(await g.ev(`[chars[chars.length - 1].thing, book.find(d => d.name === "Block").thing]`), [false, undefined], "and back");
+await g.ev("closeWho()");
+// not on a set's card; a thing from the book comes into a comic as a thing
+await g.ev(`(() => { const pg = book.find(d => d.name === "Block"); pg.thing = true; saveBook(); openComics(); newComic(); setLayout(1); openScene(0); addCast(pg); return true; })()`);
+ok(await g.ev("curPanel().cast[0].thing === true"), "a thing from the book comes into a comic as a thing");
+await g.ev(`(() => { openSets(); document.querySelector("#cNewSet .thumb").click(); return true; })()`);
+eq(await g.ev(`getComputedStyle(document.getElementById("thingBtn")).display`), "none", "a set's card has no Just a thing");
+await g.ev("closeCard()");
+await g.click("#cDraw");
+await g.click("#thingBtn");
+await g.ev(`(() => { strokes = ${J(D.box)}; syncCard(); document.getElementById("nameIn").value = "Crate"; letItGo(); return true; })()`);
+eq(await g.ev("[curPanel().cast[1].thing, book.find(d => d.name === 'Crate').thing]"), [true, true], "drawn as a thing for a comic: a thing there and in the book");
+g.close();
+// older saves load as they were; a page's thing is only ever true
+g = await boot(FILE, {storage: {"romp:book:v1": JSON.stringify({v: 4, doodles: [{id: "a", name: "A", strokes: D.ball, stars: 0, made: 1, thing: "yes"}, {id: "b", name: "B", strokes: D.ball, stars: 0, made: 1, thing: true}]})}});
+eq(await g.ev("[bookReadOnly, book.map(d => d.thing)]"), [false, [undefined, true]], "a v4 book loads; Just a thing is true or not there");
 g.close();
 
 process.exit(report("romp") ? 0 : 1);
