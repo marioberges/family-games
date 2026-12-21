@@ -438,6 +438,8 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
       <span class="csay">Move:</span><button class="tool go" data-step="fly">🪽 Fly</button>
       <span class="csay">Hold:</span><button class="tool go" id="cHeldBy">🤲 Held by…</button>
       <button class="tool go" data-step="letgo">👐 Let go</button><button class="tool go" data-step="throw">🎯 Throw</button>
+      <span class="csay">Camera:</span><button class="tool go" data-step="closeup">🔍 Close-up</button>
+      <button class="tool go" data-step="follow">🎥 Follow</button><button class="tool go" data-step="zoomout">🖼️ Zoom out</button>
       <button class="tool" id="cMoreNo">Not now</button></div>
     <div class="crow" id="cTools">
       <button class="tool" id="cAdd">+ From my book</button><button class="tool" id="cDraw">+ Draw someone</button>
@@ -4577,7 +4579,7 @@ function restore(d){
    character drawn once can be in every panel.
    ================================================================= */
 const COMICS_KEY = "romp:comics:v1";   // never changes; `v` inside does
-const COMICS_V = 4;                    // 2: steps that bring someone in or take them away; 3: fly; 4: holding
+const COMICS_V = 5;                    // 2: steps that bring someone in or take them away; 3: fly; 4: holding; 5: camera
 const MAX_COMICS = 40, MAX_PAGES = 24, MAX_CAST = 6, MAX_BEATS = 12;
 const PANEL_H = 720;                   // every panel is this many world units tall (a doodle that fills the pad: 45%); its width follows its shape
 const PAGE_ASPECT = .75;               // a new page: upright, like paper
@@ -4620,15 +4622,16 @@ function cleanPanel(p){
    in the cast; it walks to `to` (a share of the panel's width) or says `text`,
    flies to (`x`, `y`) (shares of the panel's width and height), or comes in
    or goes away (no more to it than that). Someone held (`heldBy` on the cast
-   member) can be let go, or thrown to (`x`, `y`).
+   member) can be let go, or thrown to (`x`, `y`). The camera can close in
+   on someone, follow them, or zoom out again.
    `when`: open (as the panel opens), tap, with (the beat before), after (it). */
 const WHENS = ["open", "tap", "with", "after"];
-const COMES = ["drawin", "popin"], GOES = ["rubout", "vanish"];
+const COMES = ["drawin", "popin"], GOES = ["rubout", "vanish"], CAMERA = ["closeup", "follow", "zoomout"];
 const STEP_SAYS = {drawin: "is drawn in", popin: "pops in", rubout: "is rubbed out", vanish: "vanishes"};
 function cleanBeat(b){
   if(!b || !Number.isInteger(b.who) || b.who < 0) return null;
   const when = WHENS.includes(b.when) ? b.when : "after";
-  if(COMES.includes(b.do) || GOES.includes(b.do)) return {...b, when};
+  if(COMES.includes(b.do) || GOES.includes(b.do) || CAMERA.includes(b.do)) return {...b, when};
   if((b.do === "fly" || b.do === "throw") && Number.isFinite(b.x) && Number.isFinite(b.y)) return {...b, x: clamp(b.x, 0, 1), y: clamp(b.y, 0, 1), when};
   if(b.do === "letgo") return {...b, when};
   if(b.do === "walk" && Number.isFinite(b.to)) return {...b, to: clamp(b.to, 0, 1), when};
@@ -4906,6 +4909,7 @@ function enterScene(pg, panel){
              [[-50, -200], [Ws + 50, -200], [Ws + 50, 0], [-50, 0]]]};
   chars = []; particles = []; launches = []; clock = 0;
   scene.cast = []; scene.t = 0; scene.ghosts = [];
+  scene.cam = {x: Ws / 2, y: PANEL_H / 2, z: 1}; scene.camTo = {x: Ws / 2, y: PANEL_H / 2, z: 1, who: null};
   scene.beats = panel.beats.map(b => ({b, state: 0, t: 0}));
   buildWorld("panel");
   const set = setById(panel.set);
@@ -4973,6 +4977,7 @@ function sceneTick(dt){
     if(!go) break;
     startBeat(s);
   }
+  stepCamera(dt);
   for(const s of bs){
     if(s.state !== 1) continue;
     s.t += dt;
@@ -5010,6 +5015,13 @@ function startBeat(s){
   s.state = 1; s.t = 0;
   const c = scene.cast[s.b.who];
   const kind = s.b.do;
+  if(CAMERA.includes(kind)){
+    if(kind === "zoomout"){ scene.camTo = {x: scene.Ws / 2, y: PANEL_H / 2, z: 1, who: null}; s.dur = CAM_EASE; return; }
+    if(!c || !c.body){ s.state = 2; return; }       // no one there to look at
+    const z = kind === "closeup" ? clamp(PANEL_H / (c.traits.h * 2.6), 1.4, 3) : clamp(Math.max(scene.cam.z, 1.6), 1.6, 3);
+    scene.camTo = {who: c, kind, z, x: scene.cam.x, y: scene.cam.y}; s.dur = CAM_EASE;
+    return;
+  }
   if(c && (COMES.includes(kind) || GOES.includes(kind))){
     // in only if out, out only if in: otherwise there's nothing to do
     if(COMES.includes(kind) === !!c.body){ s.state = 2; return; }
@@ -5071,7 +5083,7 @@ function endBeat(s){
     c.home = [s.dest[0], c.home[1]]; c.mood = {kind: "home", t: rand(1, 2)}; c.hopT = Math.max(c.hopT, .5);
     return;
   }
-  if(COMES.includes(s.b.do) || GOES.includes(s.b.do)) return;
+  if(COMES.includes(s.b.do) || GOES.includes(s.b.do) || CAMERA.includes(s.b.do)) return;
   if(s.b.do === "walk"){ if(c.mood.kind === "go") c.mood = {kind: "home", t: rand(1, 2)}; }
   else if(c.say && c.say.s === s) c.say.end = scene.t;
 }
@@ -5081,6 +5093,23 @@ const scriptDone = () => !scene || scene.beats.every(s => s.state === 2);
    gravity off and the brain resting; at the spot the physics takes over, so
    a spot in the air means a drop from there. */
 const FLY_SPEED = 750;
+/* Camera steps (after Manim's moving camera frame): Close-up frames someone
+   and room for their bubble (zoomed so they're 1/2.6 of the panel's height,
+   1.4x to 3x) and keeps them framed; Follow keeps them in view at 1.6x or
+   closer; Zoom out shows the whole panel again. The camera eases there (a
+   step counts as done after CAM_EASE) and never shows past the panel's edges. */
+const CAM_EASE = .7;
+function stepCamera(dt){
+  const cam = scene.cam, to = scene.camTo;
+  let tx = to.x, ty = to.y;
+  if(to.who){
+    if(to.who.body){ const p = to.who.body.getPosition(); tx = toU(p.x); ty = toU(p.y) - to.who.traits.h * (to.kind === "closeup" ? .35 : .15); to.x = tx; to.y = ty; }
+  }
+  const k = 1 - Math.exp(-dt * 4.5);
+  cam.z += (to.z - cam.z) * k; cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
+  const hw = scene.Ws / (2 * cam.z), hh = PANEL_H / (2 * cam.z);
+  cam.x = clamp(cam.x, hw, scene.Ws - hw); cam.y = clamp(cam.y, hh, PANEL_H - hh);
+}
 function flyPath(s, u){
   const [x0, y0] = s.from, [x1, y1] = s.dest;
   return [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u - s.arc * 4 * u * (1 - u)];
@@ -5212,6 +5241,7 @@ function scriptTap(){
     if(s.b.do === "walk" && c && c.body) moveWithHold(c, c.home[0], toU(c.body.getPosition().y) - 10, 0);
     if(s.b.do === "fly" && c && c.body) moveWithHold(c, s.dest[0], s.dest[1], s.a0);
     if(s.b.do === "throw" && c && c.body) placeChar(c, s.dest[0], s.dest[1], c.body.getAngle());
+    if(CAMERA.includes(s.b.do)) stepCamera(10);          // straight to the shot
     endBeat(s);
   }
   return true;
@@ -5249,6 +5279,8 @@ function drawStage(){
   g.fillStyle = "#fff"; g.fillRect(0, 0, scene.Ws, PANEL_H);
   g.save();
   g.beginPath(); g.rect(0, 0, scene.Ws, PANEL_H); g.clip();
+  const cam = scene.cam;
+  g.translate(scene.Ws / 2, PANEL_H / 2); g.scale(cam.z, cam.z); g.translate(-cam.x, -cam.y);
   if(scene.set) drawSet(g, scene.set, scene.Ws);
   for(const c of chars) drawChar(g, c);
   for(const gh of scene.ghosts) drawGhost(g, gh);
@@ -5705,9 +5737,11 @@ function renderBeats(){
     li.className = "beat";
     const what = document.createElement("span");
     what.className = "what";
-    what.textContent = (i + 1) + ". " + (b.do === "letgo" || b.do === "throw" ? "" : castName(p.cast[b.who])) + (b.do === "walk" ? " walks " + (b.to < p.cast[b.who].x ? "←" : "→")
+    what.textContent = (i + 1) + ". " + (b.do === "letgo" || b.do === "throw" || CAMERA.includes(b.do) ? "" : castName(p.cast[b.who])) + (b.do === "walk" ? " walks " + (b.to < p.cast[b.who].x ? "←" : "→")
       : b.do === "fly" ? " flies " + (b.x < p.cast[b.who].x ? "←" : "→")
       : b.do === "letgo" || b.do === "throw" ? heldSays(p, b)
+      : b.do === "closeup" ? "🎥 Close-up on " + castName(p.cast[b.who]) : b.do === "follow" ? "🎥 The camera follows " + castName(p.cast[b.who])
+      : b.do === "zoomout" ? "🎥 The camera zooms out"
       : b.do === "say" ? " says “" + b.text + "”" : " " + (STEP_SAYS[b.do] || b.do));
     const up = document.createElement("button");
     up.className = "tool"; up.textContent = "↑"; up.disabled = i === 0; up.setAttribute("aria-label", "Earlier");

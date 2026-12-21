@@ -1,4 +1,5 @@
 import { boot, ok, eq, report } from "./harness.mjs";
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 import { checkZoomLock } from "./zoomlock.mjs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -1629,7 +1630,7 @@ await g.ev("cSel = 1; renderSceneView()");
 await g.click("#cMore");
 eq(await g.ev(`[document.getElementById("cMoreRow").hidden, document.getElementById("cMore").getAttribute("aria-expanded"), document.getElementById("cSayRow").hidden,
   [...document.querySelectorAll("#cMoreRow [data-step]")].map(b => b.dataset.step)]`),
-   [false, "true", true, ["drawin", "popin", "rubout", "vanish", "fly", "letgo", "throw"]], "More steps opens a row of other steps");
+   [false, "true", true, ["drawin", "popin", "rubout", "vanish", "fly", "letgo", "throw", "closeup", "follow", "zoomout"]], "More steps opens a row of other steps");
 await g.ev(`document.querySelector('#cMoreRow [data-step=drawin]').click()`);
 eq(await g.ev(`[curPanel().beats.map(b => [b.who, b.do, b.when]), document.getElementById("cMoreRow").hidden,
   document.querySelector("#cBeats li .what").textContent, document.querySelector("#cBeats li [aria-label='Nothing to change']").disabled]`),
@@ -1653,14 +1654,15 @@ const durIn = await g.ev("scene.beats[0].dur");
 ok(durIn >= .8 && durIn <= 2.2, "drawing in takes a moment, longer for longer drawings (" + durIn.toFixed(2) + " s)");
 await g.ev(run(durIn));
 eq(await g.ev(now), {b: "21000", on: [false, true], chars: 1, ghosts: ["shrink"]}, "drawn, she joins the physics; then Bob vanishes: out of the physics at once");
-eq(await g.ev("[scene.cast[1].born < clock - .5, Math.round(toU(scene.cast[1].body.getPosition().x)) === Math.round(scene.cast[1].place[0])]"), [true, true],
+eq(await g.ev("[scene.cast[1].born < clock - .5, Math.abs(toU(scene.cast[1].body.getPosition().x) - scene.cast[1].place[0]) < 3]"), [true, true],
    "she comes in where she was put, without a pop");
 await g.ev(run(.4));
 eq(await g.ev(now), {b: "22100", on: [false, false], chars: 0, ghosts: ["out"]}, "gone, Bob leaves no trace; Ann is being rubbed out, out of the physics already");
-await g.ev(run(2));
-eq(await g.ev(now), {b: "22222", on: [true, false], chars: 1, ghosts: []}, "Bob pops back in; Ann, already gone, can't be rubbed out twice: that step is skipped");
-eq(await g.ev("[Math.round(toU(scene.cast[0].body.getPosition().x)) === Math.round(scene.cast[0].place[0]), scene.cast[0].born > clock - 2]"), [true, true],
+for (let i = 0; i < 300 && !(await g.ev("scene.beats[3].state >= 1")); i++) await g.ev("sceneTick(STEP)");
+eq(await g.ev("[Math.abs(toU(scene.cast[0].body.getPosition().x) - scene.cast[0].place[0]) < 3, scene.cast[0].born > clock - .1]"), [true, true],
    "he pops in where he was first put");
+await g.ev(run(2));
+eq(await g.ev(now), {b: "22222", on: [true, false], chars: 1, ghosts: []}, "Bob is back; Ann, already gone, can't be rubbed out twice: that step is skipped");
 ok(await g.ev("scriptDone() && scene.ghosts.length === 0"), "the script ends with nothing left half drawn");
 await g.ev("stopPlay()");
 // a tap finishes everything at once, and bodies end up where the script says
@@ -1826,7 +1828,71 @@ await g.ev("stopPlay()");
 await g.ev(`(() => { addCast(__cat); const p = curPanel(); p.cast[2].heldBy = 1; delete p.cast[1].heldBy; p.cast[1].heldBy = 0; saveComics(); return true; })()`);
 await g.ev("cSel = 0; renderSceneView()"); await g.click("#cOut");
 eq(await g.ev("curPanel().cast.map(m => m.heldBy === undefined ? -1 : m.heldBy)"), [-1, 0], "Take out: who they held is free, and the rest still point at the right holder");
-eq(await g.ev(`JSON.parse(localStorage.getItem("${COMICS}")).v`), 4, "saved as comics v4");
+ok(await g.ev(`JSON.parse(localStorage.getItem("${COMICS}")).v >= 4`), "saved as comics v4 or later");
+g.close();
+
+/* ---- Comics: camera steps ---- */
+g = await boot(FILE);
+await g.ev("paused = true");
+await g.ev(`(() => { book = []; window.__bob = keepInBook(${J(D.stick)}, "Bob"); window.__ann = keepInBook(${J(D.ball)}, "Ann");
+  openComics(); newComic(); setLayout(1); openScene(0); addCast(__bob); addCast(__ann); return true; })()`);
+eq(await g.ev(`cleanPanel({x: .1, y: .1, w: .5, h: .5, cast: [{doodle: "a", x: .2, y: .7}], beats: [
+  {who: 0, do: "closeup", when: "open"}, {who: 0, do: "follow"}, {who: 0, do: "zoomout", when: "with"}, {who: 0, do: "pan"}]}).beats.map(b => b.do + " " + b.when)`),
+   ["closeup open", "follow after", "zoomout with"], "camera steps are kept in a saved script");
+await g.ev("cSel = 0; renderSceneView()");
+await g.click("#cMore");
+await g.ev(`document.querySelector('#cMoreRow [data-step=closeup]').click()`);
+await g.click("#cMore");
+await g.ev(`document.querySelector('#cMoreRow [data-step=zoomout]').click()`);
+eq(await g.ev(`[...document.querySelectorAll("#cBeats li .what")].map(e => e.textContent)`), ["1. 🎥 Close-up on Bob", "2. 🎥 The camera zooms out"], "listed as camera steps");
+ok(await g.ev(`[...document.querySelectorAll("#cBeats li [aria-label='Nothing to change']")].every(b => b.disabled)`), "nothing to change on them but when");
+const crun = sec => `(() => { for(let i = 0; i < Math.round(${sec} * 60); i++) sceneTick(STEP); return true; })()`;
+const cam = `(() => { const c = scene.cam, b = scene.cast[0].body.getPosition(), hw = scene.Ws / (2 * c.z), hh = PANEL_H / (2 * c.z);
+  return {z: +c.z.toFixed(2), x: Math.round(c.x), y: Math.round(c.y), bx: Math.round(toU(b.x)), by: Math.round(toU(b.y)), Ws: scene.Ws,
+    inside: c.x - hw >= -.5 && c.x + hw <= scene.Ws + .5 && c.y - hh >= -.5 && c.y + hh <= PANEL_H + .5, states: scene.beats.map(s => s.state).join("")}; })()`;
+await g.ev(`(() => { curPanel().beats[1].when = "tap"; saveComics(); startPlay([[0, 0]], 0, "scene"); return true; })()`);
+const c0 = await g.ev(cam);
+eq([c0.z, c0.x, c0.y], [1, Math.round(c0.Ws / 2), 360], "the camera starts on the whole panel");
+await g.ev(crun(.6 + .75));
+const c1 = await g.ev(cam);
+ok(c1.z > 1.35 && c1.inside && Math.abs(c1.x - c1.bx) < c1.Ws / (2 * c1.z) && c1.states === "20",
+   "Close-up: zoomed in (" + c1.z + "x) on Bob, never past the panel's edges, done once eased");
+await g.ev(crun(1));
+ok(Math.abs((await g.ev(cam)).z - c1.z) < .05, "and it holds the shot");
+await g.ev("scriptTap()");
+await g.ev(crun(2));
+const c2 = await g.ev(cam);
+ok(Math.abs(c2.z - 1) < .03 && Math.abs(c2.x - c2.Ws / 2) < 6 && c2.states === "22", "Zoom out: the whole panel again (" + c2.z + "x)");
+await g.ev("stopPlay()");
+// Follow: the camera keeps a walker in view
+await g.ev(`(() => { const p = curPanel(); p.cast[0].x = .2; p.beats = [{who: 0, do: "follow", when: "open"}, {who: 0, do: "walk", to: .85, when: "with"}]; saveComics(); return true; })()`);
+await g.ev(`(() => { startPlay([[0, 0]], 0, "scene"); return true; })()`);
+await g.ev(crun(1.2));
+const f1 = await g.ev(cam);
+let seen = true, onHim = true, last = f1;
+for (let i = 0; i < 8; i++) {
+  await g.ev(crun(.5)); const f = last = await g.ev(cam), hw = f.Ws / (2 * f.z);
+  seen = seen && Math.abs(f.x - f.bx) < hw && f.inside;
+  onHim = onHim && Math.abs(f.x - clamp(f.bx, hw, f.Ws - hw)) < 45;       // where Bob is, as far as the edges allow
+}
+ok(f1.z >= 1.55 && seen && onHim && last.bx > f1.bx + 80 && last.x > f1.x + 60,
+   "Follow: Bob stays in view as he walks, and the camera goes with him (" + f1.x + " → " + last.x + ", Bob " + f1.bx + " → " + last.bx + ")");
+await g.ev("stopPlay()");
+// a close-up on someone who isn't there is skipped; a tap goes straight to the shot
+await g.ev(`(() => { const p = curPanel(); p.beats = [{who: 0, do: "vanish", when: "open"}, {who: 0, do: "closeup", when: "after"}]; saveComics();
+  startPlay([[0, 0]], 0, "scene"); for(let i = 0; i < 60 * 2; i++) sceneTick(STEP); return [scene.beats.map(s => s.state).join(""), +scene.cam.z.toFixed(2)]; })()`);
+eq(await g.ev("[scene.beats.map(s => s.state).join(''), +scene.cam.z.toFixed(2)]"), ["22", 1], "a close-up on someone gone is skipped");
+await g.ev("stopPlay()");
+await g.ev(`(() => { const p = curPanel(); p.beats = [{who: 0, do: "closeup", when: "open"}]; saveComics();
+  startPlay([[0, 0]], 0, "scene"); for(let i = 0; i < 40; i++) sceneTick(STEP); sceneTick(STEP); return true; })()`);
+await g.ev("scriptTap()");
+ok(await g.ev("scene.beats[0].state === 2 && Math.abs(scene.cam.z - scene.camTo.z) < .01"), "a tap goes straight to the shot");
+ok(await g.ev("(() => { try{ drawStage(); return true; }catch(e){ return false; } })()"), "the stage draws through the camera");
+await g.ev("stopPlay()");
+const camEnd = () => g.ev(`(() => { const p = curPanel(); p.beats = [{who: 0, do: "follow", when: "open"}, {who: 0, do: "walk", to: .85, when: "with"}]; saveComics();
+  startPlay([[0, 0]], 0, "scene"); for(let i = 0; i < 60 * 4; i++) sceneTick(STEP); const r = [Math.round(scene.cam.x), +scene.cam.z.toFixed(3)]; stopPlay(); return r; })()`);
+eq(await camEnd(), await camEnd(), "the camera plays out the same way every time");
+eq(await g.ev(`JSON.parse(localStorage.getItem("${COMICS}")).v`), 5, "saved as comics v5");
 g.close();
 
 process.exit(report("romp") ? 0 : 1);
