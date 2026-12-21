@@ -1094,7 +1094,7 @@ await g.ev(`(() => { strokes = ${J(D.mouse)}; syncCard(); letItGo(); })()`);
 eq(await g.ev("[cardOpen, book.length, chars.length, curPanel().cast.length, curPanel().cast[2].doodle === book[2].id]"), [false, 3, 0, 3, true],
    "a doodle drawn for a comic goes in the book and the panel, and not into the world");
 const cSaved = await g.ev(`JSON.parse(localStorage.getItem("${COMICS}"))`);
-eq([cSaved.v, cSaved.comics.length, cSaved.comics[0].pages[0].panels[0].cast.length], [1, 1, 3], "the comic is saved under its own key, versioned");
+eq([cSaved.v, cSaved.comics.length, cSaved.comics[0].pages[0].panels[0].cast.length], [2, 1, 3], "the comic is saved under its own key, versioned");
 // mirroring: twice is no change; fills stay on the grid
 eq(await g.ev(`(() => { const f = {c: 2, f: [10, 3, 40, 11, 0, 249]}, s = ${J(D.stick)}.concat([f]), h = [[300, 400], [600, 500, 1]];
   const a = mirrorDoodle(s, h), b = mirrorDoodle(a.strokes, a.hinges);
@@ -1614,6 +1614,71 @@ if (await g.ev(`document.documentElement.getBoundingClientRect().width > 0`)) {
   await g.ev("setTinker(false)");
   ok(await g.ev(fits), "...and after it closes");
 }
+g.close();
+
+/* ---- Comics: coming and going (Draw in, Pop in, Rub out, Vanish) ---- */
+g = await boot(FILE);
+await g.ev("paused = true");
+await g.ev(`(() => { book = []; window.__bob = keepInBook(${J(D.stick)}, "Bob"); window.__ann = keepInBook(${J(D.ball)}, "Ann");
+  openComics(); newComic(); setLayout(1); openScene(0); addCast(__bob); addCast(__ann); return true; })()`);
+eq(await g.ev(`cleanPanel({x: .1, y: .1, w: .5, h: .5, cast: [{doodle: "a", x: .2, y: .7}], beats: [
+  {who: 0, do: "drawin", when: "open"}, {who: 0, do: "popin", extra: 1}, {who: 0, do: "rubout"}, {who: 0, do: "vanish", when: "with"}, {who: 0, do: "dance"}]}).beats.map(b => b.do + " " + b.when)`),
+   ["drawin open", "popin after", "rubout after", "vanish with"], "coming and going are steps a saved script keeps");
+// the editor: More steps, then one of them
+await g.ev("cSel = 1; renderSceneView()");
+await g.click("#cMore");
+eq(await g.ev(`[document.getElementById("cMoreRow").hidden, document.getElementById("cMore").getAttribute("aria-expanded"), document.getElementById("cSayRow").hidden,
+  [...document.querySelectorAll("#cMoreRow [data-step]")].map(b => b.dataset.step)]`),
+   [false, "true", true, ["drawin", "popin", "rubout", "vanish"]], "More steps opens a row of other steps");
+await g.ev(`document.querySelector('#cMoreRow [data-step=drawin]').click()`);
+eq(await g.ev(`[curPanel().beats.map(b => [b.who, b.do, b.when]), document.getElementById("cMoreRow").hidden,
+  document.querySelector("#cBeats li .what").textContent, document.querySelector("#cBeats li [aria-label='Nothing to change']").disabled]`),
+   [[[1, "drawin", "open"]], true, "1. Ann is drawn in", true], "Draw in is added for whoever is picked; its ✎ has nothing to change");
+await g.click("#cMore"); await g.click("#cSay");
+ok(await g.ev(`document.getElementById("cMoreRow").hidden && !document.getElementById("cSayRow").hidden`), "Say closes the row of steps");
+await g.click("#cSayNo");
+eq(await g.ev("[startsOff(curPanel(), 1), startsOff(curPanel(), 0)]"), [true, false], "someone whose first coming-or-going step brings them in starts offstage");
+// playing it: offstage, drawn in stroke by stroke, then a body
+await g.ev(`(() => { const p = curPanel(); p.beats = [{who: 1, do: "drawin", when: "open"}, {who: 0, do: "vanish", when: "after"},
+  {who: 1, do: "rubout", when: "after"}, {who: 0, do: "popin", when: "after"}, {who: 1, do: "rubout", when: "with"}]; saveComics(); return true; })()`);
+const play = `(() => { startPlay([[0, 0]], 0, "scene"); return true; })()`;
+const run = sec => `(() => { for(let i = 0; i < Math.round(${sec} * 60); i++) sceneTick(STEP); return true; })()`;
+const now = `(() => { const b = scene.beats.map(s => s.state).join(""), on = scene.cast.map(c => !!c.body);
+  return {b, on, chars: chars.length, ghosts: scene.ghosts.map(gh => gh.kind)}; })()`;
+await g.ev(play);
+eq(await g.ev(now), {b: "00000", on: [true, false], chars: 1, ghosts: []}, "Ann starts offstage: no body, not in the physics");
+await g.ev(run(.7));
+eq(await g.ev(now), {b: "10000", on: [true, false], chars: 1, ghosts: ["in"]}, "the panel settles, then Draw in starts: still no body while she's being drawn");
+const durIn = await g.ev("scene.beats[0].dur");
+ok(durIn >= .8 && durIn <= 2.2, "drawing in takes a moment, longer for longer drawings (" + durIn.toFixed(2) + " s)");
+await g.ev(run(durIn));
+eq(await g.ev(now), {b: "21000", on: [false, true], chars: 1, ghosts: ["shrink"]}, "drawn, she joins the physics; then Bob vanishes: out of the physics at once");
+eq(await g.ev("[scene.cast[1].born < clock - .5, Math.abs(toU(scene.cast[1].body.getPosition().x) - scene.cast[1].place[0]) < 3]"), [true, true],
+   "she comes in where she was put, without a pop");
+await g.ev(run(.4));
+eq(await g.ev(now), {b: "22100", on: [false, false], chars: 0, ghosts: ["out"]}, "gone, Bob leaves no trace; Ann is being rubbed out, out of the physics already");
+for (let i = 0; i < 300 && !(await g.ev("scene.beats[3].state >= 1")); i++) await g.ev("sceneTick(STEP)");
+eq(await g.ev("[Math.abs(toU(scene.cast[0].body.getPosition().x) - scene.cast[0].place[0]) < 3, scene.cast[0].born > clock - .1]"), [true, true],
+   "he pops in where he was first put");
+await g.ev(run(2));
+eq(await g.ev(now), {b: "22222", on: [true, false], chars: 1, ghosts: []}, "Bob is back; Ann, already gone, can't be rubbed out twice: that step is skipped");
+ok(await g.ev("scriptDone() && scene.ghosts.length === 0"), "the script ends with nothing left half drawn");
+await g.ev("stopPlay()");
+// a tap finishes everything at once, and bodies end up where the script says
+await g.ev(play); await g.ev(run(.7));
+for (let i = 0; i < 8; i++) await g.ev("scriptTap()");
+eq(await g.ev(now), {b: "22222", on: [true, false], chars: 1, ghosts: []}, "tapping through: the same ending, at once");
+await g.ev("stopPlay()");
+// the same each time: seeded
+const endAt = () => g.ev(`(() => { startPlay([[0, 0]], 0, "scene"); for(let i = 0; i < 60 * 6; i++) sceneTick(STEP);
+  const p = scene.cast[0].body.getPosition(); const r = [Math.round(toU(p.x)), Math.round(toU(p.y))]; stopPlay(); return r; })()`);
+eq(await endAt(), await endAt(), "plays out the same way every time");
+const kept2 = await g.ev(`JSON.parse(localStorage.getItem("${COMICS}"))`);
+eq([kept2.v, kept2.comics[0].pages[0].panels[0].beats.map(b => b.do)], [2, ["drawin", "vanish", "rubout", "popin", "rubout"]], "saved as comics v2, steps and all");
+g.close();
+g = await boot(FILE, {storage: {[COMICS]: JSON.stringify({v: 1, comics: [{id: "c1", name: "Old", pages: [{panels: [{x: .1, y: .1, w: .8, h: .8,
+  cast: [{doodle: "x", x: .5, y: .5}], beats: [{who: 0, do: "say", text: "hi", when: "open"}]}]}]}]})}});
+eq(await g.ev("[comicsReadOnly, comics[0].pages[0].panels[0].beats.length]"), [false, 1], "a comic saved before (v1) loads as it was, and can still be changed");
 g.close();
 
 process.exit(report("romp") ? 0 : 1);
