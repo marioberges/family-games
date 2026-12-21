@@ -155,6 +155,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
 #comics{position:absolute;inset:0;background:var(--paper);display:flex;flex-direction:column;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #comics[hidden], #comics [hidden]{display:none !important}
+#cSel.off{visibility:hidden}
 .cview{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;padding:14px}
 .chead{display:flex;align-items:center;gap:10px}
 .chead h2{margin:0;font-size:26px}
@@ -436,16 +437,17 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
       <button class="tool go" data-step="drawin">✏️ Draw in</button><button class="tool go" data-step="popin">✨ Pop in</button>
       <button class="tool go" data-step="rubout">🧽 Rub out</button><button class="tool go" data-step="vanish">💨 Vanish</button>
       <span class="csay">Move:</span><button class="tool go" data-step="fly">🪽 Fly</button>
+      <span class="csay">It's</span><button class="tool" id="cThing" aria-pressed="false">🪨 Just a thing</button>
       <span class="csay">Hold:</span><button class="tool go" id="cHeldBy">🤲 Held by…</button>
       <button class="tool go" data-step="letgo">👐 Let go</button><button class="tool go" data-step="throw">🎯 Throw</button>
       <span class="csay">Camera:</span><button class="tool go" data-step="closeup">🔍 Close-up</button>
       <button class="tool go" data-step="follow">🎥 Follow</button><button class="tool go" data-step="zoomout">🖼️ Zoom out</button>
       <button class="tool" id="cMoreNo">Not now</button></div>
     <div class="crow" id="cTools">
-      <button class="tool" id="cAdd">+ From my book</button><button class="tool" id="cDraw">+ Draw someone</button>
+      <button class="tool" id="cAdd">+ From my book</button><button class="tool" id="cDraw">+ Draw someone</button><button class="tool" id="cProp">+ Prop</button>
       <button class="tool" id="cSetBtn">🏞 Set</button>
       <span class="spacer"></span>
-      <span class="crow" id="cSel" hidden><button class="tool go" id="cWalk">Walk</button><button class="tool go" id="cSay">Say</button>
+      <span class="crow off" id="cSel"><button class="tool go" id="cWalk">Walk</button><button class="tool go" id="cSay">Say</button>
         <button class="tool go" id="cMore" aria-expanded="false">More steps</button>
         <button class="tool" id="cFlip">Flip</button>
         <button class="tool" id="cTiltL" aria-label="Tilt left">↺</button><button class="tool" id="cTiltR" aria-label="Tilt right">↻</button><button class="tool" id="cSmaller">Smaller</button>
@@ -465,6 +467,13 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
       <button class="tool go" id="cImpSayOk">Add</button></div>
   </div>
   <input type="file" id="cPhotoIn" accept="image/*" hidden>
+  <div id="cPropSheet" class="overlay" hidden>
+    <div class="panel" role="dialog" aria-label="Props">
+      <div class="panelhead"><h2>Pick a prop</h2><span class="sub">Things to put in a panel. They roll, fall and can be held, but never move by themselves.</span><div class="spacer"></div>
+        <button class="tool" id="cPropClose">Not now</button></div>
+      <div class="cshelf" id="cPropList"></div>
+    </div>
+  </div>
   <div id="cSetSheet" class="overlay" hidden>
     <div class="panel" role="dialog" aria-label="Sets">
       <div class="panelhead"><h2>Pick a set</h2><span class="sub">What's behind everyone. Its lines are solid, unless they're Just for show.</span><div class="spacer"></div>
@@ -1592,7 +1601,7 @@ function jump(c, vy, vx){
 
 function think(c, dt){
   const b = c.body;
-  if(!b || c.held || c.flying || c.carried) return;      // a comic's Fly steers it instead; someone held is carried
+  if(!b || c.held || c.flying || c.carried || c.thing) return;      // a comic's Fly steers it instead; someone held is carried; a thing never moves by itself
   const pos = b.getPosition(), vel = b.getLinearVelocity(), va = along(vel);
   const ang = normAngle(b.getAngle() - frameAngle() - (c.rest || 0));
   const at = (a, f) => { const d = inFrame(a, f); return V(pos.x + d.x, pos.y + d.y); };   // a point near me, in gravity's frame
@@ -4579,7 +4588,7 @@ function restore(d){
    character drawn once can be in every panel.
    ================================================================= */
 const COMICS_KEY = "romp:comics:v1";   // never changes; `v` inside does
-const COMICS_V = 5;                    // 2: steps that bring someone in or take them away; 3: fly; 4: holding; 5: camera
+const COMICS_V = 6;                    // 2: steps that bring someone in or take them away; 3: fly; 4: holding; 5: camera; 6: things and props
 const MAX_COMICS = 40, MAX_PAGES = 24, MAX_CAST = 6, MAX_BEATS = 12;
 const PANEL_H = 720;                   // every panel is this many world units tall (a doodle that fills the pad: 45%); its width follows its shape
 const PAGE_ASPECT = .75;               // a new page: upright, like paper
@@ -4599,7 +4608,9 @@ function cleanCast(m){
   if(x === null || y === null) return null;
   const size = Number.isFinite(m.size) ? clamp(m.size, SIZES[0], SIZES[SIZES.length - 1]) : 1;
   const tilt = Number.isFinite(m.tilt) ? clamp(Math.round(m.tilt), -180, 180) : 0;    // degrees, clockwise
-  return {...m, x, y, size, facing: m.facing === -1 ? -1 : 1, tilt};
+  const out = {...m, x, y, size, facing: m.facing === -1 ? -1 : 1, tilt};
+  if(out.thing !== true) delete out.thing;        // Just a thing: physics, no brain
+  return out;
 }
 function cleanPanel(p){
   if(!p) return null;
@@ -4681,15 +4692,44 @@ function mirrorDoodle(strokes, hinges){
   };
   return {strokes: strokes.map(ms), hinges: (hinges || []).map(h => [PAD - h[0], ...h.slice(1)])};
 }
+/* Stock props: things that come ready to place, as the stock sets do. They're
+   Romp's, not the kid's, so they live here and never in the book; they come
+   into a panel as Just a thing. Drawn by code, with a pencil's wobble. A new
+   one is one more entry: an id starting "prop:", a name, and its strokes. */
+const STOCK_PROPS = (() => {
+  const line = (pts, c = 0, w = 100) => ({c, p: pts.flatMap(([x, y], i) =>
+    [Math.round(x + 3 * Math.sin(i * 1.7)), Math.round(y + 3 * Math.cos(i * 2.3)), w])});
+  const oval = (cx, cy, rx, ry, a0 = 0, a1 = 2 * Math.PI, n = 48) =>
+    Array.from({length: n + 1}, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
+  const inOval = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1;
+  const zig = Array.from({length: 9}, (_, i) => [335 + i * 41, i % 2 ? 640 : 480]);
+  return [
+    {id: "prop:ball", name: "Ball", strokes: [
+      fillInside(4, (x, y) => inOval(x, y, 500, 520, 165, 165)),
+      line(oval(500, 520, 170, 170)), line([[500, 352], [500, 688]], 0, 70), line(oval(500, 440, 160, 70, .2, Math.PI - .2, 24), 0, 70)]},
+    {id: "prop:box", name: "Box", strokes: [
+      fillInside(20, (x, y) => x > 330 && x < 670 && y > 380 && y < 700),
+      line([[330, 380], [670, 380], [670, 700], [330, 700], [330, 380]], 22),
+      line([[330, 380], [415, 310], [500, 380]], 22, 80), line([[670, 380], [585, 310], [500, 380]], 22, 80)]},
+    {id: "prop:drum", name: "Drum", strokes: [
+      fillInside(1, (x, y) => (x > 320 && x < 680 && y > 420 && y < 690) || inOval(x, y, 500, 690, 180, 45)),
+      fillInside(24, (x, y) => inOval(x, y, 500, 420, 176, 42)),
+      line(zig, 8, 70),
+      line(oval(500, 420, 180, 45)), line([[320, 420], [320, 690]]), line([[680, 420], [680, 690]]), line(oval(500, 690, 180, 45, 0, Math.PI, 24))]},
+  ].map(p => ({...p, stock: true}));
+})();
+const propById = id => STOCK_PROPS.find(p => p.id === id) || null;
+// a cast member's drawing: a stock prop, or a page of the book
+const castPage = id => propById(id) || bookEntry(id);
 function castDoodle(m){
-  const page = bookEntry(m.doodle);
+  const page = castPage(m.doodle);
   if(!page) return null;
   return m.facing < 0 ? mirrorDoodle(page.strokes, page.hinges) : {strokes: page.strokes, hinges: page.hinges || []};
 }
 /* A cast member's sticker at its size and facing, for the page and the editor. */
 const castLooks = new Map();
 function castLook(m){
-  const page = bookEntry(m.doodle);
+  const page = castPage(m.doodle);
   if(!page) return null;
   const key = [page.id, page.edited || page.made || 0, m.size, m.facing].join(":");
   let v = castLooks.get(key);
@@ -4739,24 +4779,25 @@ function saveSets(){
   try{ localStorage.setItem(SETS_KEY, JSON.stringify({v: SETS_V, sets})); }catch(e){}
 }
 /* The built-in sets, drawn in pad units (0..1000, the floor at the bottom). */
+// a fill of the grid cells inside `inside(x, y)`, in the pad's fill format (for drawings made by code)
+function fillInside(c, inside){
+  const f = [];
+  for(let row = 0; row < FG; row++){
+    const y = (row + .5) * FC;
+    let start = -1;
+    for(let i = 0; i <= FG; i++){
+      const on = i < FG && inside((i + .5) * FC, y);
+      if(on && start < 0) start = i;
+      if(!on && start >= 0){ f.push(row, start, i - 1); start = -1; }
+    }
+  }
+  return {c, f};
+}
 const STOCK_SETS = (() => {
   const line = (pts, c = 0, w = 110) => ({c, p: pts.flatMap(([x, y]) => [Math.round(x), Math.round(y), w])});
   const curve = (f, x0, x1, n = 60) => Array.from({length: n + 1}, (_, i) => { const x = x0 + (x1 - x0) * i / n; return [x, f(x)]; });
   const circle = (cx, cy, r, n = 40) => Array.from({length: n + 1}, (_, i) => [cx + r * Math.cos(i / n * 2 * Math.PI), cy + r * Math.sin(i / n * 2 * Math.PI)]);
-  // a fill of the grid cells inside `inside(x, y)`, in the pad's fill format
-  const fill = (c, inside) => {
-    const f = [];
-    for(let row = 0; row < FG; row++){
-      const y = (row + .5) * FC;
-      let start = -1;
-      for(let i = 0; i <= FG; i++){
-        const on = i < FG && inside((i + .5) * FC, y);
-        if(on && start < 0) start = i;
-        if(!on && start >= 0){ f.push(row, start, i - 1); start = -1; }
-      }
-    }
-    return {c, f};
-  };
+  const fill = fillInside;
   const hill = x => 800 - 150 * Math.sin((x - 80) / 1000 * Math.PI * 1.25) - 40 * Math.sin(x / 1000 * Math.PI * 5);
   const ground = x => 900 - 12 * Math.sin(x / 70);
   return [
@@ -4922,6 +4963,7 @@ function enterScene(pg, panel){
     if(!d) continue;                     // its doodle left the book
     try{
       const c = makeChar(clone(d.strokes), {hinges: d.hinges, scale: m.size});
+      c.thing = !!m.thing;
       const x = clamp(m.x * Ws, c.traits.w / 2, Ws - c.traits.w / 2);
       const y = Math.min(m.y * PANEL_H, PANEL_H - c.traits.h / 2 - 4);
       c.nameT = 0; c.born = -1; c.cast = m;
@@ -5036,6 +5078,7 @@ function startBeat(s){
   }
   if(!c || !c.body){ s.state = 2; return; }
   if(s.b.do === "letgo"){ release(c); s.state = 2; return; }          // at once; nothing to wait for
+  if(s.b.do === "walk" && c.thing){ s.state = 2; return; }            // a thing has no legs to walk on
   if(s.b.do === "throw"){
     if(!c.holdJoint){ s.state = 2; return; }                          // only something held can be thrown
     release(c);
@@ -5696,14 +5739,16 @@ function renderSceneView(){
   $("cSceneTitle").textContent = "Page " + (cPageI + 1) + " · panel " + (cPanelI + 1) + " of " + n;
   const p = curPanel();
   if(cSel >= p.cast.length) cSel = -1;
-  $("cSel").hidden = cSel < 0;
-  $("cAdd").disabled = $("cDraw").disabled = p.cast.length >= MAX_CAST || comicsReadOnly;
-  $("cTry").disabled = !p.cast.some(m => bookEntry(m.doodle));
+  // nobody picked: their buttons keep their room, so the panel never changes size under a finger
+  $("cSel").classList.toggle("off", cSel < 0);
+  $("cAdd").disabled = $("cDraw").disabled = $("cProp").disabled = p.cast.length >= MAX_CAST || comicsReadOnly;
+  $("cTry").disabled = !p.cast.some(m => castPage(m.doodle));
   if(cSel >= 0){
     const m = p.cast[cSel];
     $("cSmaller").disabled = m.size <= SIZES[0];
     $("cBigger").disabled = m.size >= SIZES[SIZES.length - 1];
     $("cWalk").disabled = $("cSay").disabled = $("cMore").disabled = p.beats.length >= MAX_BEATS || comicsReadOnly;
+    if(cSel >= 0 && p.cast[cSel] && p.cast[cSel].thing) $("cWalk").disabled = true;     // a thing has no legs
   }
   if(cSel < 0){ cAim = false; endRedo(); $("cSayRow").hidden = true; $("cMoreRow").hidden = true; }
   $("cMore").setAttribute("aria-expanded", String(!$("cMoreRow").hidden));
@@ -5713,6 +5758,7 @@ function renderSceneView(){
     : "Tap where " + aimName + (cAimKind === "fly" ? " flies to" : cAimKind === "throw" ? " is thrown to" : " walks to") + (cRedo >= 0 ? " now" : "");
   if(cSel >= 0){
     const m = p.cast[cSel], held = Number.isInteger(m.heldBy);
+    $("cThing").setAttribute("aria-pressed", String(!!m.thing)); $("cThing").disabled = comicsReadOnly;
     $("cHeldBy").textContent = held ? "🤲 Not held" : "🤲 Held by…";
     $("cHeldBy").disabled = comicsReadOnly || p.cast.length < 2;
     for(const b of document.querySelectorAll("#cMoreRow [data-step=letgo], #cMoreRow [data-step=throw]")) b.disabled = !held || comicsReadOnly;
@@ -5720,7 +5766,7 @@ function renderSceneView(){
   renderBeats();
   drawSceneView();
 }
-const castName = m => { const pg = m && bookEntry(m.doodle); return pg ? pg.name : "Someone"; };
+const castName = m => { const pg = m && castPage(m.doodle); return pg ? pg.name : "Someone"; };
 // "Bob lets go of Ann", "Bob throws Ann →"; without a holder, "Ann is let go"
 function heldSays(p, b){
   const m = p.cast[b.who], h = m && Number.isInteger(m.heldBy) ? p.cast[m.heldBy] : null, arrow = b.do === "throw" ? (b.x < m.x ? " ←" : " →") : "";
@@ -5737,7 +5783,7 @@ function renderBeats(){
     li.className = "beat";
     const what = document.createElement("span");
     what.className = "what";
-    what.textContent = (i + 1) + ". " + (b.do === "letgo" || b.do === "throw" || CAMERA.includes(b.do) ? "" : castName(p.cast[b.who])) + (b.do === "walk" ? " walks " + (b.to < p.cast[b.who].x ? "←" : "→")
+    what.textContent = (i + 1) + ". " + (b.do === "letgo" || b.do === "throw" || CAMERA.includes(b.do) ? "" : castName(p.cast[b.who])) + (b.do === "walk" ? " walks " + (b.to < p.cast[b.who].x ? "←" : "→") + (p.cast[b.who].thing ? " (a thing can't walk)" : "")
       : b.do === "fly" ? " flies " + (b.x < p.cast[b.who].x ? "←" : "→")
       : b.do === "letgo" || b.do === "throw" ? heldSays(p, b)
       : b.do === "closeup" ? "🎥 Close-up on " + castName(p.cast[b.who]) : b.do === "follow" ? "🎥 The camera follows " + castName(p.cast[b.who])
@@ -6295,6 +6341,42 @@ $("cImpSayOk").addEventListener("click", impWords);
 $("cImpText").addEventListener("keydown", e => { if(e.key === "Enter") impWords(); });
 $("cTry").addEventListener("click", () => startPlay([[cPageI, cPanelI]], 0, "scene"));
 $("cAdd").addEventListener("click", () => openBook(addCast));
+// Just a thing: physics only, no brain, for a ball, a phone, a box
+$("cThing").addEventListener("click", () => {
+  if(cSel < 0 || comicsReadOnly) return;
+  const m = curPanel().cast[cSel];
+  if(m.thing) delete m.thing; else m.thing = true;
+  saveComics(); renderSceneView();
+});
+// + Prop: the stock props, each a thumbnail; a tap puts it in the panel as a thing
+$("cProp").addEventListener("click", () => {
+  if(comicsReadOnly) return;
+  const list = $("cPropList");
+  list.textContent = "";
+  for(const prop of STOCK_PROPS){
+    const c = document.createElement("div");
+    c.className = "dcard";
+    const th = document.createElement("button");
+    th.className = "thumb"; th.dataset.prop = prop.id; th.setAttribute("aria-label", prop.name);
+    const cv = document.createElement("canvas");
+    th.appendChild(cv);
+    const nm = document.createElement("div");
+    nm.className = "dname"; nm.textContent = prop.name;
+    c.append(th, nm);
+    list.appendChild(c);
+    th.addEventListener("click", () => {
+      $("cPropSheet").hidden = true;
+      if(curPanel().cast.length >= MAX_CAST) return;
+      addCast(prop);
+      const p = curPanel();
+      p.cast[p.cast.length - 1].thing = true;
+      saveComics(); renderSceneView();
+    });
+    drawThumb(cv, prop, 120);
+  }
+  $("cPropSheet").hidden = false;
+});
+$("cPropClose").addEventListener("click", () => { $("cPropSheet").hidden = true; });
 $("cDraw").addEventListener("click", () => {
   openCard();
   drawFor(addCast);
