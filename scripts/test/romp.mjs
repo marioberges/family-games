@@ -1094,7 +1094,7 @@ await g.ev(`(() => { strokes = ${J(D.mouse)}; syncCard(); letItGo(); })()`);
 eq(await g.ev("[cardOpen, book.length, chars.length, curPanel().cast.length, curPanel().cast[2].doodle === book[2].id]"), [false, 3, 0, 3, true],
    "a doodle drawn for a comic goes in the book and the panel, and not into the world");
 const cSaved = await g.ev(`JSON.parse(localStorage.getItem("${COMICS}"))`);
-eq([cSaved.v, cSaved.comics.length, cSaved.comics[0].pages[0].panels[0].cast.length], [2, 1, 3], "the comic is saved under its own key, versioned");
+eq([cSaved.v, cSaved.comics.length, cSaved.comics[0].pages[0].panels[0].cast.length], [3, 1, 3], "the comic is saved under its own key, versioned");
 // mirroring: twice is no change; fills stay on the grid
 eq(await g.ev(`(() => { const f = {c: 2, f: [10, 3, 40, 11, 0, 249]}, s = ${J(D.stick)}.concat([f]), h = [[300, 400], [600, 500, 1]];
   const a = mirrorDoodle(s, h), b = mirrorDoodle(a.strokes, a.hinges);
@@ -1629,7 +1629,7 @@ await g.ev("cSel = 1; renderSceneView()");
 await g.click("#cMore");
 eq(await g.ev(`[document.getElementById("cMoreRow").hidden, document.getElementById("cMore").getAttribute("aria-expanded"), document.getElementById("cSayRow").hidden,
   [...document.querySelectorAll("#cMoreRow [data-step]")].map(b => b.dataset.step)]`),
-   [false, "true", true, ["drawin", "popin", "rubout", "vanish"]], "More steps opens a row of other steps");
+   [false, "true", true, ["drawin", "popin", "rubout", "vanish", "fly"]], "More steps opens a row of other steps");
 await g.ev(`document.querySelector('#cMoreRow [data-step=drawin]').click()`);
 eq(await g.ev(`[curPanel().beats.map(b => [b.who, b.do, b.when]), document.getElementById("cMoreRow").hidden,
   document.querySelector("#cBeats li .what").textContent, document.querySelector("#cBeats li [aria-label='Nothing to change']").disabled]`),
@@ -1673,11 +1673,76 @@ const endAt = () => g.ev(`(() => { startPlay([[0, 0]], 0, "scene"); for(let i = 
   const p = scene.cast[0].body.getPosition(); const r = [Math.round(toU(p.x)), Math.round(toU(p.y))]; stopPlay(); return r; })()`);
 eq(await endAt(), await endAt(), "plays out the same way every time");
 const kept2 = await g.ev(`JSON.parse(localStorage.getItem("${COMICS}"))`);
-eq([kept2.v, kept2.comics[0].pages[0].panels[0].beats.map(b => b.do)], [2, ["drawin", "vanish", "rubout", "popin", "rubout"]], "saved as comics v2, steps and all");
+eq([kept2.v, kept2.comics[0].pages[0].panels[0].beats.map(b => b.do)], [3, ["drawin", "vanish", "rubout", "popin", "rubout"]], "saved as the current comics version, steps and all");
 g.close();
 g = await boot(FILE, {storage: {[COMICS]: JSON.stringify({v: 1, comics: [{id: "c1", name: "Old", pages: [{panels: [{x: .1, y: .1, w: .8, h: .8,
   cast: [{doodle: "x", x: .5, y: .5}], beats: [{who: 0, do: "say", text: "hi", when: "open"}]}]}]}]})}});
 eq(await g.ev("[comicsReadOnly, comics[0].pages[0].panels[0].beats.length]"), [false, 1], "a comic saved before (v1) loads as it was, and can still be changed");
+g.close();
+
+/* ---- Comics: Fly ---- */
+g = await boot(FILE);
+await g.ev("paused = true");
+await g.ev(`(() => { book = []; window.__bob = keepInBook(${J(D.stick)}, "Bob"); window.__ann = keepInBook(${J(D.ball)}, "Ann");
+  openComics(); newComic(); setLayout(1); openScene(0); addCast(__bob); addCast(__ann); return true; })()`);
+eq(await g.ev(`cleanPanel({x: .1, y: .1, w: .5, h: .5, cast: [{doodle: "a", x: .2, y: .7}], beats: [
+  {who: 0, do: "fly", x: 1.4, y: .3}, {who: 0, do: "fly", x: .5}, {who: 0, do: "fly", x: .5, y: "up"}]}).beats`),
+   [{who: 0, do: "fly", x: 1, y: .3, when: "after"}], "a flight keeps its spot inside the panel; one without a spot is dropped");
+const tapAt = (fx, fy) => `(() => { const cv = document.getElementById("cSceneCv"), r = cv.getBoundingClientRect(), R = cSceneRect;
+  sceneDown({currentTarget: cv, pointerId: 1, clientX: r.left + R.x + R.w * ${fx}, clientY: r.top + R.y + R.h * ${fy}}); return true; })()`;
+await g.ev("cSel = 1; renderSceneView()");
+await g.click("#cMore");
+await g.ev(`document.querySelector('#cMoreRow [data-step=fly]').click()`);
+eq(await g.ev("[cAim, cAimKind, document.getElementById('cAim').textContent, document.getElementById('cMoreRow').hidden, curPanel().beats.length]"),
+   [true, "fly", "Tap where Ann flies to", true, 0], "Fly asks where to: anywhere in the panel, air included");
+await g.ev(tapAt(.8, .25));
+eq(await g.ev("curPanel().beats.map(b => [b.who, b.do, Math.round(b.x * 10), Math.round(b.y * 100), b.when])"), [[1, "fly", 8, 25, "open"]], "a tap sets where, across and up");
+eq(await g.ev(`[document.querySelector("#cBeats li .what").textContent, document.querySelector("#cBeats li [aria-label='Change where they fly']").disabled]`),
+   ["1. Ann flies →", false], "listed as a flight, and ✎ can change where");
+await g.ev(`document.querySelector("#cBeats li [aria-label='Change where they fly']").click()`);
+ok(await g.ev("cAim && cAimKind === 'fly' && document.getElementById('cAim').textContent === 'Tap where Ann flies to now'"), "✎ asks where it flies to now");
+await g.ev(tapAt(.6, .2));
+eq(await g.ev("curPanel().beats.map(b => [Math.round(b.x * 10), Math.round(b.y * 10)])"), [[6, 2]], "and moves the same step");
+await g.click("#cWalk");
+eq(await g.ev("[cAim, cAimKind, document.getElementById('cAim').textContent]"), [true, "walk", "Tap where Ann walks to"], "Walk after Fly asks about walking again");
+await g.click("#cWalk");
+// playing it: an arc through the air, gravity off, then the physics at the spot
+await g.ev(`(() => { const p = curPanel(); p.cast[0].x = .2; p.beats = [{who: 0, do: "fly", x: .75, y: .3, when: "open"}]; saveComics(); return true; })()`);
+const fstate = `(() => { const c = scene.cast[0], s = scene.beats[0], p = c.body.getPosition();
+  return {x: Math.round(toU(p.x)), y: Math.round(toU(p.y)), state: s.state, flying: !!c.flying, g: c.body.getGravityScale(), T: s.flyT, dest: s.dest, from: s.from, arc: s.arc}; })()`;
+const frun = sec => `(() => { for(let i = 0; i < Math.round(${sec} * 60); i++) sceneTick(STEP); return true; })()`;
+await g.ev(`(() => { startPlay([[0, 0]], 0, "scene"); return true; })()`);
+await g.ev(frun(.62));
+const f0 = await g.ev(fstate);
+eq([f0.state, f0.flying, f0.g], [1, true, 0], "the flight starts as the panel settles: gravity off, the brain resting");
+ok(f0.T >= .45 && f0.T <= 2, "a flight takes a moment, longer for longer ways (" + f0.T.toFixed(2) + " s)");
+await g.ev(frun(f0.T / 2));
+const fmid = await g.ev(fstate);
+const midLine = (f0.from[1] + f0.dest[1]) / 2;
+ok(fmid.y < midLine - f0.arc * .7 && Math.abs(fmid.x - (f0.from[0] + f0.dest[0]) / 2) < 40,
+   "half way, it's on an arc well above the straight line (" + fmid.y + " vs " + Math.round(midLine) + ", arc " + Math.round(f0.arc) + ")");
+await g.ev(frun(f0.T / 2 + .05));
+const fend = await g.ev(fstate);
+ok(Math.hypot(fend.x - fend.dest[0], fend.y - fend.dest[1]) < 40 && fend.state === 2 && !fend.flying && fend.g === 1,
+   "it gets to the spot, and the physics takes over (" + fend.x + "," + fend.y + " vs " + fend.dest.map(Math.round) + ")");
+await g.ev(frun(3));
+const fland = await g.ev(fstate);
+ok(fland.y > 720 - 200 && Math.abs(fland.x - fend.dest[0]) < 120, "a spot in the air means a drop from there: it lands below it (" + fland.x + "," + fland.y + ")");
+await g.ev("stopPlay()");
+const fEnd = () => g.ev(`(() => { startPlay([[0, 0]], 0, "scene"); for(let i = 0; i < 60 * 4; i++) sceneTick(STEP);
+  const p = scene.cast[0].body.getPosition(); const r = [Math.round(toU(p.x)), Math.round(toU(p.y))]; stopPlay(); return r; })()`);
+eq(await fEnd(), await fEnd(), "a flight plays out the same way every time");
+await g.ev(`(() => { startPlay([[0, 0]], 0, "scene"); for(let i = 0; i < 50; i++) sceneTick(STEP); return true; })()`);
+await g.ev(frun(.3)); await g.ev("scriptTap()");
+const ftap = await g.ev(fstate);
+ok(ftap.state === 2 && !ftap.flying && ftap.g === 1 && Math.hypot(ftap.x - ftap.dest[0], ftap.y - ftap.dest[1]) < 5, "a tap mid-flight puts it at the spot at once");
+await g.ev("stopPlay()");
+// someone offstage doesn't fly; someone gone stays gone
+await g.ev(`(() => { const p = curPanel(); p.beats = [{who: 0, do: "vanish", when: "open"}, {who: 0, do: "fly", x: .5, y: .2, when: "after"}]; saveComics();
+  startPlay([[0, 0]], 0, "scene"); for(let i = 0; i < 60 * 2; i++) sceneTick(STEP); return true; })()`);
+eq(await g.ev("[scene.beats.map(s => s.state).join(''), !!scene.cast[0].body, !!scene.cast[0].flying]"), ["22", false, false], "a flight for someone who's gone is skipped");
+await g.ev("stopPlay()");
+eq(await g.ev(`JSON.parse(localStorage.getItem("${COMICS}")).v`), 3, "saved as comics v3");
 g.close();
 
 process.exit(report("romp") ? 0 : 1);

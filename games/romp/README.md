@@ -339,6 +339,15 @@ screen. Design: the "Romp Comics" design doc.
   put. A step that would bring in someone already there, or take away
   someone already gone, is skipped. A tap that starts the next step first
   finishes any coming or going still under way.
+- **Fly** (21 Dec 2026), in *More steps*: tap where someone flies to,
+  anywhere in the panel, air included (a purple dashed arc in the editor;
+  ✎ changes where). Playing, gravity is off for them and their brain
+  rests while they're steered along an arc that rises 0.3 of the way's
+  length (40 to 260 units) above the straight line, at about 750 units a
+  second (0.45 to 2 s); each tick sets the speed that reaches the next
+  point, capped so a wall in the way can't fling them. At the spot the
+  physics takes over with a little of the arc's speed, so a spot in the air
+  means a drop from there. A tap mid-flight puts them at the spot.
 - **From a photo.** *📷 From a photo* on a comic's page reads a picture of
   a page drawn on paper, and asks first whether it's a whole page or one
   panel. Then:
@@ -427,11 +436,11 @@ on the 4-unit grid. A build from before fills meets a newer version number
 and goes read-only, rather than dropping a drawing it can't read.
 Sprites and colliders are rebuilt from strokes on load.
 
-`romp:comics:v1` holds the comics: `{v: 2, comics: [{id, name, made, pages:
+`romp:comics:v1` holds the comics: `{v: 3, comics: [{id, name, made, pages:
 [{aspect, panels: [{x, y, w, h, seed, cast: [{doodle, x, y, size, facing, tilt}],
 beats: [{who, do: "walk", to} | {who, do: "say", text} | {who, do: "drawin" |
-"popin" | "rubout" | "vanish"}, when]}]}]}]}` (v2 adds coming and going; v1
-loads as it is); `who`
+"popin" | "rubout" | "vanish"} | {who, do: "fly", x, y}, when]}]}]}]}` (v2
+adds coming and going, v3 Fly; older ones load as they are); `who`
 is a cast member's place in the cast, `when` is open, tap, with or after. Page and panel positions are fractions; `doodle` is a book
 page's id. A doodle removed from the book leaves an empty place in its panels
 (the book's Remove names the comic first). Newer data: read-only.
