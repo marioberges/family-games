@@ -72,8 +72,8 @@ second row and the pad shrinks until the whole card fits.
 into it. Lines stop it, and so does a different colour poured earlier, the
 way a paint program's bucket works; pouring a new colour over an old one
 replaces it, and a tap on a line or in the same colour does nothing. A shape
-left open lets the colour spill out round the gap, which is allowed (Mario:
-spilling is part of the fun); Undo takes a fill back like a stroke, and the
+left open lets the colour spill out round the gap, which is allowed
+(spilling is part of the fun); Undo takes a fill back like a stroke, and the
 eraser rubs fills out too. A fill is kept as the cells it covered (a 4-unit
 grid, run-length by row), in the drawing's list in the order it was made, so
 it never changes afterwards (say, if a line round it is rubbed out). Fills
@@ -205,8 +205,8 @@ oldest leaves to make room. **Clear** asks twice, without a dialog.
 ## Tilt and shake
 
 **Tilt** (added 2 Dec 2026) sits in the top bar on a device with motion to
-read. It is off at every launch and on only when the player taps it (Mario:
-it's for fun, in every place, goals included). That tap is the one iPadOS
+read. It is off at every launch and on only when the player taps it (it's
+for fun, in every place, goals included). That tap is the one iPadOS
 needs to ask for motion access; if the iPad says no, it stays off and the
 hint says so.
 
