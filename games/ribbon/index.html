@@ -276,6 +276,53 @@ button.blk{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
 .runline{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:0 0 12px}
 .runline b{color:#2F7A6B}
 .weekset{margin-top:10px;gap:8px 20px}
+/* getting ready and driving */
+.buf{display:block;margin-top:3px;font-size:.78rem;color:var(--mute);font-style:italic}
+.wb .buf{font-size:.7rem}
+/* tip reactions */
+.tipline .react{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:6px}
+.tipline .react .btn{min-height:36px;padding:6px 12px;font-size:.82rem}
+.tipline .saved{display:inline-flex;align-items:center;gap:4px;color:var(--cherry);font-weight:700;font-size:.85rem}
+.linkish{border:0;background:none;padding:0;color:var(--cherry);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer;text-align:left}
+/* checklists */
+.checks{display:grid;gap:2px;margin-top:6px}
+.check{display:flex;align-items:flex-start;gap:10px;padding:9px 2px;border-top:1.5px solid var(--blush);cursor:pointer;line-height:1.35}
+.check:first-child{border-top:0}
+.check input{width:22px;height:22px;flex:none;accent-color:var(--cherry);margin:0}
+.check.on span{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--bow-hi)}
+.rchip{display:block;width:100%;border:1.5px solid var(--bow-hi);background:var(--blush);color:var(--cherry);font:inherit;font-size:.74rem;font-weight:700;
+  border-radius:999px;padding:4px 8px;margin-bottom:6px;text-align:center;cursor:pointer}
+.rchip.none{background:transparent;border-style:dashed;color:var(--mute)}
+.checkpick{display:flex;flex-wrap:wrap;gap:8px}
+.routine{border-top:1.5px solid var(--blush);padding:12px 0;display:grid;gap:6px}
+.routine:first-of-type{border-top:0}
+.ritem{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center}
+.ritem input{padding:9px 12px}
+.bufsel{display:flex;align-items:center;gap:6px;color:var(--mute);white-space:nowrap}
+.bufsel select{min-height:40px;padding:6px 10px}
+/* water */
+.meter{height:16px;border-radius:999px;background:#EAF4F8;border:1.5px solid #CFE6EF;overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,#8CCBE0,#5FAFCB);border-radius:999px;transition:width .3s}
+.bars.water i{background:#A9D6E6}.bars.water i.met{background:#5FAFCB}
+/* fuel and groceries */
+.meals{font-size:.72rem;color:#6B5A2E;background:#FFF6E2;border:1px solid #F0DDB0;border-radius:10px;padding:5px 7px;margin-top:4px;line-height:1.3}
+ul.ing, ol.ing{margin:6px 0 0;padding-left:1.3em;line-height:1.5}
+.sheet h4{margin:14px 0 2px;font-size:.95rem}
+.addrow{display:grid;grid-template-columns:1fr auto;gap:8px;margin:12px 0}
+.gitem{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;border-top:1.5px solid var(--blush)}
+.gitem:first-child{border-top:0}
+.gitem .check{border-top:0}
+/* the Sunday steps */
+.plansteps{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:10px 16px;margin:0 0 12px}
+.plansteps p{margin:2px 0 8px}
+.stepsrow{display:flex;flex-wrap:wrap;gap:6px 8px}
+.step{display:inline-flex;align-items:center;gap:6px;font-size:.84rem;border:1.5px solid var(--line);border-radius:999px;padding:4px 6px 4px 10px;color:var(--mute)}
+.step i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);display:inline-block}
+.step.done{color:var(--cherry);background:var(--blush);border-color:var(--bow-hi);font-weight:600}
+.step svg{width:22px;height:15px}
+.step .btn{min-height:32px;padding:4px 10px;font-size:.8rem}
+.tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}
+.tabs button{white-space:nowrap}
 .glance{background:rgba(255,255,255,.75);border:1px solid var(--line);border-radius:16px;padding:10px 16px;margin:0 0 12px}
 .glance p{margin:4px 0;line-height:1.45}
 .gl{display:inline-block;min-width:6.5em;font-weight:700;color:var(--cherry)}
@@ -408,7 +455,10 @@ const SOURCES = {
   aasm: "https://aasm.org/advocacy/position-statements/teen-sleep-duration-health-advisory/",
   aaprun: "https://www.aap.org/globalassets/publications/coya/running_final_secured.1.0.pdf",
   nch: "https://www.nationwidechildrens.org/specialties/sports-medicine/sports-medicine-articles/tips-for-new-runners-how-much-is-too-much",
-  cdc: "https://www.cdc.gov/physical-activity-basics/measuring/index.html"
+  cdc: "https://www.cdc.gov/physical-activity-basics/measuring/index.html",
+  aapfuel: "https://www.healthychildren.org/English/healthy-living/nutrition/pages/sports-nutrition-for-busy-families-and-busy-lifestyles.aspx",
+  kh: "https://www.nemours.org/kidshealth/teens/articles/eatnrun.html",
+  aapsupp: "https://www.healthychildren.org/English/healthy-living/sports/pages/Performance-Enhancing-Substances.aspx"
 };
 const SOURCE_NAMES = {
   nemours:"Nemours TeensHealth", edelman:"a physical therapist's review for swimmers", ta:"Therapeutic Associates PT",
@@ -416,7 +466,8 @@ const SOURCE_NAMES = {
   fitnessgram:"the FitnessGram push-up test", csep:"Canadian Society for Exercise Physiology",
   aap20:"American Academy of Pediatrics", aapover:"American Academy of Pediatrics",
   dupuy:"a review of 99 recovery studies", bosquet:"a review of tapering studies", aasm:"American Academy of Sleep Medicine",
-  aaprun:"American Academy of Pediatrics, on running", nch:"Nationwide Children's sports medicine", cdc:"CDC, on the talk test"
+  aaprun:"American Academy of Pediatrics, on running", nch:"Nationwide Children's sports medicine", cdc:"CDC, on the talk test",
+  aapfuel:"American Academy of Pediatrics, on sports nutrition", kh:"KidsHealth (Nemours), eating for sports", aapsupp:"American Academy of Pediatrics, on supplements"
 };
 
 /* ============ the stretches ============
@@ -498,6 +549,82 @@ const TEST_STARTERS = [
   {from:"pushup", name:"90° push-ups, one every 3 seconds", unit:"reps", src:["fitnessgram"]}
 ];
 
+/* ============ usual routines: day checklists ============
+   Each one is the player's: rename, change, add to or delete any of them, and
+   bring the starters back if wanted. "for" lets Fill in pick one by the day. */
+const ROUTINE_FOR = {practice:"Practice day", meet:"Meet day", game:"Game day", workout:"Workout day", rest:"Rest day", any:"Any day"};
+const starterRoutines = () => [
+  {id:"r-practice", name:"Practice day", for:"practice", items:["Pack the swim bag: suit, cap, goggles, towel", "Fill the water bottle", "Pack a snack for before practice",
+    "Snack 1 to 3 hours before practice", "Stretch after practice", "Log how it went"]},
+  {id:"r-meet", name:"Swim meet day", for:"meet", items:["Suit, two caps and two pairs of goggles", "Towel and warm clothes", "Water bottle and snacks",
+    "Look at my events and goal times", "Warm up", "Write down my times"]},
+  {id:"r-game", name:"Game day", for:"game", items:["Shoes, socks and a hair tie", "Fill the water bottle", "Pick one thing to work on", "Snack 1 to 3 hours before", "Stretch after"]},
+  {id:"r-workout", name:"Workout day", for:"workout", items:["Workout clothes and shoes", "Fill the water bottle", "Warm up 5 minutes", "Do the workout", "Cool down and stretch", "Log it"]},
+  {id:"r-rest", name:"Rest day", for:"rest", items:["Foam roll or easy stretching", "An easy walk, if I feel like it", "Drink water through the day", "Lights out early: 8 to 10 hours of sleep"]}
+].map(r => ({...r, items:r.items.map((t, i) => ({id:r.id + "-" + (i + 1), text:t}))}));
+
+/* ============ athlete fuel: starter recipes ============
+   Written for this app. Food first, no powders (see notes/ribbon-sources.md), no
+   salads or lettuce, no calorie counts. Every one can be changed or removed. */
+const CATS = {smoothie:"Smoothies", breakfast:"Breakfast", before:"Before practice", after:"After practice", dinner:"Dinners", mine:"My own"};
+const BUFS = [0, 10, 15, 20, 30, 45, 60];       /* minutes to get ready and drive, each way */
+const SLOTS = {breakfast:"Breakfast", before:"Before practice", after:"After practice", dinner:"Dinner", snack:"Snack"};
+const starterRecipes = () => [
+  {id:"f-berry", name:"Berry yogurt smoothie", cat:"smoothie", mins:5, serves:1, note:"Good for breakfast or after practice.",
+   ing:["1 cup milk", "3/4 cup plain Greek yogurt", "1 cup frozen mixed berries", "1/2 banana", "1 tsp honey"],
+   steps:["Put everything in the blender, milk first.", "Blend until smooth. Add a splash more milk if it's too thick."]},
+  {id:"f-choc", name:"Chocolate peanut butter smoothie", cat:"smoothie", mins:5, serves:1, note:"A recovery drink: carbs and protein together.",
+   ing:["1 cup milk", "1/2 cup plain Greek yogurt", "1 frozen banana", "1 tbsp peanut butter", "1 tbsp cocoa powder", "4 ice cubes"],
+   steps:["Blend everything until smooth.", "Drink it within an hour after practice."]},
+  {id:"f-mango", name:"Mango orange smoothie", cat:"smoothie", mins:5, serves:1, note:"Light and cold: good on a hot day.",
+   ing:["3/4 cup milk", "1/2 cup plain Greek yogurt", "1 cup frozen mango", "1/2 cup orange juice"],
+   steps:["Blend everything until smooth."]},
+  {id:"f-oats", name:"Classic overnight oats", cat:"breakfast", mins:5, serves:1, note:"Make it the night before; it's ready when you wake up.",
+   ing:["1/2 cup rolled oats", "1/2 cup milk", "1/3 cup plain Greek yogurt", "1 tbsp chia seeds", "1 tsp maple syrup", "1/2 cup berries"],
+   steps:["Stir the oats, milk, yogurt, chia and maple syrup together in a jar.", "Cover and leave in the fridge overnight.", "Top with berries in the morning."]},
+  {id:"f-applepie", name:"Apple cinnamon overnight oats", cat:"breakfast", mins:5, serves:1, note:"Tastes like apple pie, made the night before.",
+   ing:["1/2 cup rolled oats", "1/2 cup milk", "1/3 cup plain Greek yogurt", "1/2 apple, chopped", "1/2 tsp cinnamon", "1 tsp honey"],
+   steps:["Stir everything together in a jar.", "Cover and leave in the fridge overnight."]},
+  {id:"f-pboats", name:"Peanut butter banana overnight oats", cat:"breakfast", mins:5, serves:1, note:"Filling before a long morning.",
+   ing:["1/2 cup rolled oats", "1/2 cup milk", "1/3 cup plain Greek yogurt", "1 tbsp peanut butter", "1/2 banana, sliced"],
+   steps:["Stir the oats, milk, yogurt and peanut butter together in a jar.", "Cover and leave in the fridge overnight.", "Add the banana in the morning."]},
+  {id:"f-toast", name:"Banana honey toast", cat:"before", mins:5, serves:1, note:"1 to 2 hours before swim: easy on the stomach.",
+   ing:["1 slice whole-wheat bread", "1 banana", "1 tsp honey"],
+   steps:["Toast the bread.", "Slice the banana on top and drizzle with honey."]},
+  {id:"f-bites", name:"Oat and honey energy bites", cat:"before", mins:15, serves:6, note:"Makes about 12. Keeps in the fridge for a week. Eat 2 or 3 an hour or two before practice.",
+   ing:["1 cup rolled oats", "1/3 cup peanut butter", "1/4 cup honey", "1/4 cup mini chocolate chips", "1 tbsp chia seeds"],
+   steps:["Stir everything together in a bowl.", "Chill for 20 minutes so it's easier to roll.", "Roll into about 12 balls and keep them in the fridge."]},
+  {id:"f-snackbox", name:"Pre-swim snack box", cat:"before", mins:5, serves:1, note:"Pack it in the swim bag for after school.",
+   ing:["1 cup pretzels", "1 cup grapes", "1 string cheese", "1 water bottle"],
+   steps:["Pack the pretzels, grapes and cheese in a container.", "Fill the water bottle."]},
+  {id:"f-chocmilk", name:"Chocolate milk and a banana", cat:"after", mins:1, serves:1, note:"The simplest recovery snack: carbs and protein in the first hour.",
+   ing:["1 1/2 cups chocolate milk", "1 banana"],
+   steps:["Pack them for the ride home, or have them as soon as you're back."]},
+  {id:"f-wrap", name:"Turkey and cheese wrap", cat:"after", mins:5, serves:1, note:"Quick after practice, or packed for later.",
+   ing:["1 whole-wheat tortilla", "3 slices turkey", "1 slice cheese", "1/2 cucumber, sliced", "1 tbsp hummus"],
+   steps:["Spread the hummus on the tortilla.", "Add the turkey, cheese and cucumber, then roll it up."]},
+  {id:"f-bowl", name:"Chicken rice bowl", cat:"dinner", mins:30, serves:2, note:"Lean protein and carbs to refuel after a long practice.",
+   ing:["2 chicken breasts", "1 cup rice", "2 cups broccoli", "3 tbsp teriyaki sauce", "1 tbsp olive oil"],
+   steps:["Cook the rice as the package says.", "Cut the chicken into pieces and cook it in the oil over medium heat until no longer pink inside (165°F).",
+     "Steam or roast the broccoli.", "Stir the teriyaki sauce into the chicken and serve it over the rice with the broccoli."]},
+  {id:"f-meatballs", name:"Turkey meatball pasta", cat:"dinner", mins:35, serves:4, note:"Makes leftovers for another night.",
+   ing:["1 lb ground turkey", "1 egg", "1/3 cup breadcrumbs", "1/4 cup grated Parmesan", "1 jar marinara sauce", "12 oz pasta"],
+   steps:["Mix the turkey, egg, breadcrumbs and Parmesan, and roll into about 16 meatballs.", "Bake at 400°F for 18 to 20 minutes, until cooked through (165°F).",
+     "Cook the pasta as the package says.", "Warm the sauce, add the meatballs, and serve over the pasta."]},
+  {id:"f-salmon", name:"Sheet-pan salmon and sweet potatoes", cat:"dinner", mins:35, serves:2, note:"One pan, little washing up.",
+   ing:["2 salmon fillets", "2 sweet potatoes", "2 cups green beans", "2 tbsp olive oil", "1 lemon", "Salt and pepper"],
+   steps:["Heat the oven to 425°F. Cut the sweet potatoes into cubes, toss with half the oil, and roast for 15 minutes.",
+     "Add the salmon and green beans to the pan, drizzle with the rest of the oil, and season.", "Roast 12 to 15 more minutes, until the salmon flakes (145°F).", "Squeeze lemon over it."]},
+  {id:"f-burrito", name:"Chicken burrito bowl", cat:"dinner", mins:30, serves:2, note:"Rice, beans and chicken: no lettuce needed.",
+   ing:["2 chicken breasts", "1 cup rice", "1 can black beans", "1 cup corn", "1/2 cup salsa", "1/2 cup shredded cheese", "1 tsp taco seasoning"],
+   steps:["Cook the rice as the package says.", "Season the chicken and cook it until no longer pink inside (165°F), then slice.",
+     "Warm the beans and corn.", "Build the bowls: rice, beans, corn, chicken, salsa and cheese."]},
+  {id:"f-friedrice", name:"Egg fried rice with chicken", cat:"dinner", mins:20, serves:2, note:"Best with rice cooked the day before.",
+   ing:["2 cups cooked rice", "2 eggs", "1 cup cooked chicken, chopped", "1 cup frozen peas and carrots", "2 tbsp soy sauce", "1 tbsp oil"],
+   steps:["Heat the oil in a big pan. Scramble the eggs and set them aside.", "Fry the peas and carrots for 3 minutes, then add the rice and chicken.",
+     "Stir in the soy sauce and the eggs, and heat through."]}
+].map(r => ({...r, starter:true}));
+
 /* ============ tips ============
    Ribbon never blocks a plan; it says what the evidence suggests, on the day it
    applies, and names where it comes from. */
@@ -515,7 +642,14 @@ const TIPS = {
   runGrow:   {src:"aaprun",  text:"Running grows by no more than 10% a week, and fast running stays to 1 or 2 days a week."},
   busyRun:   {src:"aapover", text:"A busy week: more training than your last few weeks, so one run fewer. All your training together should grow no more than 10 to 20% a week."},
   runCap:    {src:"nch",     text:"Running stays under 6 miles a week, since you swim and play too. Sports doctors suggest young runners stay under twice their longest race."},
-  easyRun:   {src:"cdc",     text:"Easy run: you can talk, but not sing. If you can't talk in sentences, slow down, even past the aim."}
+  easyRun:   {src:"cdc",     text:"Easy run: you can talk, but not sing. If you can't talk in sentences, slow down, even past the aim."},
+  water:     {src:"aapfuel", text:"Practice day: drink 12 to 20 oz two to three hours before, 6 to 8 oz right before, a few sips every 15 minutes during, and more after."},
+  thirst:    {src:"kh",      text:"Don't wait to feel thirsty: by then your body has needed water for a while."},
+  fuelBefore:{src:"kh",      text:"A meal 3 to 4 hours before practice; closer than that, something lighter. Skip fatty foods for a few hours before."},
+  fuelAfter: {src:"aapfuel", text:"Within 30 to 60 minutes after practice: water, and a snack with carbs and protein. Chocolate milk works."},
+  foodFirst: {src:"aapsupp", text:"Protein powders aren't needed: young athletes who eat a balanced diet get enough protein from food."},
+  noDiet:    {src:"kh",      text:"Athletes need extra fuel, so dieting is usually a bad idea. Eat enough for practice and for growing."},
+  oneExtra:  {src:"aapover", text:"One extra session a day at most, nothing extra on a full practice day, and one day kept free of everything, so the week stays doable."}
 };
 
 /* ============ the week ============ */
@@ -527,31 +661,36 @@ const SETTINGS_ORDER = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
    device's localStorage and never in this repo. Everything here can be changed
    in Settings: the activities, which stretches follow each, and the times. */
 const defaultActivities = () => [
-  {id:"swim",  name:"Swim",             kind:"upper", strength:false, exercises:[]},
-  {id:"bball", name:"Basketball",       kind:"legs",  strength:false, exercises:[]},
-  {id:"dry",   name:"Dry land",         kind:"whole", strength:true,  exercises:[]},
-  {id:"turns", name:"Starts and turns", kind:"whole", strength:false, exercises:[]}
+  {id:"swim",  name:"Swim",             kind:"upper", strength:false, exercises:[], buf:20},
+  {id:"bball", name:"Basketball",       kind:"legs",  strength:false, exercises:[], buf:20},
+  {id:"dry",   name:"Dry land",         kind:"whole", strength:true,  exercises:[], buf:20},
+  {id:"turns", name:"Starts and turns", kind:"whole", strength:false, exercises:[], buf:20}
 ];
 const defaultWeek = () => ({mon:[], tue:[], wed:[], thu:[], fri:[], sat:[], sun:[]});
 const defaultPrefs = () => ({morningWeekday:"07:00", morningWeekend:"09:00", sound:true,
   hwMin:0, hwWhen:"pick", hwAt:"16:00", schoolOn:false, schoolStart:"08:00", schoolEnd:"15:00", schoolDays:["mon", "tue", "wed", "thu", "fri"],
-  extraPerWeek:2, lastBackup:"", planOn:true, planAt:"10:00"});
+  extraPerWeek:2, lastBackup:"", planOn:true, planAt:"10:00",
+  bufExtra:20, waterGoal:90, bottle:20, waterOn:true});
 /* runs are off until turned on in Settings; start is the Monday they began */
-const defaultRun = () => ({on:false, perWeek:2, mile:"", startMiles:1.5, start:""});
+const defaultRun = () => ({on:false, perWeek:2, mile:"", startMiles:1.5, start:"", goal:""});
 
 /* ============ storage ============ */
 const KEY = "ribbon:state:v1";         /* namespaced, and never changes: the v inside does */
-const STATE_V = 3;
+const STATE_V = 4;
 /* v -> fn(blob) returning the v+1 shape, applied oldest first. A build meeting
    data newer than it understands runs read-only, so it can't save over it. */
 const MIGRATIONS = {
   1: b => ({...b, v:2,
     acts:(Array.isArray(b.acts) ? b.acts : defaultActivities()).map(a => a && typeof a === "object" ? {...a, strength:a.id === "dry", exercises:[]} : a),
     dates:{}, workouts:[], exercises:[], stretches:[], goals:{swim:[], tests:[]}}),
-  2: b => ({...b, v:3, run:defaultRun()})      /* school, homework by night and runs: new fields, defaults off */
+  2: b => ({...b, v:3, run:defaultRun()}),     /* school, homework by night and runs: new fields, defaults off */
+  3: b => ({...b, v:4, routines:starterRoutines(), recipes:starterRecipes(), groceries:[], tips:{saved:{}, hidden:{}}, hiddenStarters:[]})
+       /* routines, recipes and the grocery list start from the starters, which can all be changed or removed;
+          activities pick up a 20-minute buffer in normalize */
 };
 const defaults = () => ({v:STATE_V, acts:defaultActivities(), week:defaultWeek(), prefs:defaultPrefs(), days:{},
-  dates:{}, workouts:[], exercises:[], stretches:[], goals:{swim:[], tests:[]}, run:defaultRun(), seq:10});
+  dates:{}, workouts:[], exercises:[], stretches:[], goals:{swim:[], tests:[]}, run:defaultRun(), seq:10,
+  routines:starterRoutines(), recipes:starterRecipes(), groceries:[], tips:{saved:{}, hidden:{}}, hiddenStarters:[]});
 let state = defaults();
 let readOnly = false, updateReady = false, persisted = false;
 const store = (() => {
@@ -571,7 +710,8 @@ function normalize(blob){
   if(v > STATE_V) ro = true;
   else while(v < STATE_V && MIGRATIONS[v]){ blob = MIGRATIONS[v](blob); v++; }
   const acts = Array.isArray(blob.acts) ? blob.acts.filter(a => a && typeof a.id === "string" && typeof a.name === "string" && KINDS[a.kind])
-    .map(a => ({id:a.id, name:a.name, kind:a.kind, strength:!!a.strength, exercises:arr(a.exercises).filter(x => typeof x === "string")})) : null;
+    .map(a => ({id:a.id, name:a.name, kind:a.kind, strength:!!a.strength, exercises:arr(a.exercises).filter(x => typeof x === "string"),
+      buf:clamp(Number.isFinite(Number(a.buf)) && a.buf !== null && a.buf !== "" ? Number(a.buf) : 20, 0, 90)})) : null;
   const week = {};
   for(const d of DAYS){
     const list = obj(blob.week)[d];
@@ -588,6 +728,8 @@ function normalize(blob){
               lo:clamp(Number(x.lo) || 0, 0, 36000), hi:clamp(Number(x.hi) || 0, 0, 36000), style:RUN_LABEL[x.style] ? x.style : "easy"}
             : {id:x.id, wid:x.wid, at:x.at}),
       dropped:arr(o.dropped).filter(x => typeof x === "string"), recovery:!!o.recovery, light:!!o.light,
+      routine:str(o.routine, 40), sent:!!o.sent, ok:!!o.ok,
+      meals:arr(o.meals).filter(m => m && typeof m.id === "string" && typeof m.rid === "string").map(m => ({id:m.id, rid:m.rid, slot:SLOTS[m.slot] ? m.slot : "snack"})),
       school:o.school && typeof o.school === "object" ? (o.school.off ? {off:true} : isTime(o.school.start) && isTime(o.school.end) && mins(o.school.end) > mins(o.school.start) ? {start:o.school.start, end:o.school.end} : null) : null,
       hw:o.hw && typeof o.hw === "object" ? (o.hw.off ? {off:true} : isTime(o.hw.at) ? {at:o.hw.at, min:clamp(Number(o.hw.min) || 60, 10, 240)} : null) : null};
   }
@@ -611,8 +753,20 @@ function normalize(blob){
   };
   const rn = obj(blob.run);
   const run = {on:!!rn.on, perWeek:clamp(Number(rn.perWeek) || 2, 1, 3), mile:Number.isFinite(parseMMSS(rn.mile)) ? rn.mile : "",
-    startMiles:clamp(Number(rn.startMiles) || 1.5, 0.5, 4), start:/^\d{4}-\d\d-\d\d$/.test(rn.start || "") ? rn.start : ""};
-  return {ro, state:{...defaults(), ...blob, run,
+    startMiles:clamp(Number(rn.startMiles) || 1.5, 0.5, 4), start:/^\d{4}-\d\d-\d\d$/.test(rn.start || "") ? rn.start : "",
+    goal:Number.isFinite(parseMMSS(rn.goal)) ? rn.goal : ""};
+  const routines = Array.isArray(blob.routines) ? blob.routines.filter(r => r && typeof r.id === "string" && typeof r.name === "string")
+    .map(r => ({id:r.id, name:str(r.name, 60), for:ROUTINE_FOR[r.for] ? r.for : "any",
+      items:arr(r.items).filter(i => i && typeof i.id === "string").map(i => ({id:i.id, text:str(i.text, 120)}))})) : starterRoutines();
+  const recipes = Array.isArray(blob.recipes) ? blob.recipes.filter(r => r && typeof r.id === "string" && typeof r.name === "string")
+    .map(r => ({id:r.id, name:str(r.name, 80), cat:CATS[r.cat] ? r.cat : "mine", mins:clamp(Number(r.mins) || 10, 1, 240), serves:clamp(Number(r.serves) || 1, 1, 12),
+      ing:arr(r.ing).filter(x => typeof x === "string").map(x => x.slice(0, 120)), steps:arr(r.steps).filter(x => typeof x === "string").map(x => x.slice(0, 400)),
+      note:str(r.note, 200), starter:!!r.starter})) : starterRecipes();
+  const groceries = arr(blob.groceries).filter(x => x && typeof x.id === "string" && typeof x.text === "string").map(x => ({id:x.id, text:x.text.slice(0, 80), done:!!x.done}));
+  const tp = obj(blob.tips);
+  const tips = {saved:obj(tp.saved), hidden:obj(tp.hidden)};
+  return {ro, state:{...defaults(), ...blob, run, routines, recipes, groceries, tips,
+    hiddenStarters:arr(blob.hiddenStarters).filter(x => typeof x === "string"),
     acts: acts || defaultActivities(),
     week: blob.week ? week : defaultWeek(),
     prefs: {...defaultPrefs(), ...obj(blob.prefs)},
@@ -632,7 +786,8 @@ const newId = p => { state.seq = (state.seq || 10) + 1; return p + state.seq; };
 const dayRec = d => (state.days[d] = state.days[d] || {done:{}, logs:{}},
                      state.days[d].done = state.days[d].done || {}, state.days[d].logs = state.days[d].logs || {}, state.days[d]);
 const peekDay = d => state.days[d] || {done:{}, logs:{}};
-const blankDate = () => ({skip:[], moved:{}, extras:[], planned:[], dropped:[], recovery:false, light:false, school:null, hw:null});
+const blankDate = () => ({skip:[], moved:{}, extras:[], planned:[], dropped:[], recovery:false, light:false, school:null, hw:null,
+  routine:"", meals:[], sent:false, ok:false});
 const dateRec = d => (state.dates[d] = state.dates[d] || blankDate());
 const peekDate = d => state.dates[d] || blankDate();
 
@@ -692,15 +847,15 @@ function booked(d){
     if(dr.skip.includes(e.id)) continue;
     const m = dr.moved[e.id], start = m && isTime(m.start) ? m.start : e.start, end = m && isTime(m.end) ? m.end : e.end;
     const a = actOf(e.act);
-    if(a && mins(end) > mins(start)) out.push({type:"practice", id:e.id, at:start, end, name:a.name, kind:a.kind, act:a.id, strength:a.strength, usual:true, moved:!!m});
+    if(a && mins(end) > mins(start)) out.push({type:"practice", id:e.id, at:start, end, name:a.name, kind:a.kind, act:a.id, strength:a.strength, usual:true, moved:!!m, buf:a.buf});
   }
   for(const x of dr.extras){
     const a = actOf(x.act);
     if(mins(x.end) <= mins(x.start)) continue;
-    if(x.type === "practice" && a) out.push({type:"practice", id:x.id, at:x.start, end:x.end, name:a.name, kind:a.kind, act:a.id, strength:a.strength, extra:true});
+    if(x.type === "practice" && a) out.push({type:"practice", id:x.id, at:x.start, end:x.end, name:a.name, kind:a.kind, act:a.id, strength:a.strength, extra:true, buf:a.buf});
     else if(x.type === "meet" || x.type === "game")
       out.push({type:x.type, id:x.id, at:x.start, end:x.end, name:str(x.name, 60) || (x.type === "meet" ? "Swim meet" : "Game"),
-                kind:a ? a.kind : (x.type === "meet" ? "upper" : "legs"), act:a ? a.id : "", one:str(x.one, 200), extra:true});
+                kind:a ? a.kind : (x.type === "meet" ? "upper" : "legs"), act:a ? a.id : "", one:str(x.one, 200), extra:true, buf:a ? a.buf : 20});
   }
   return out.sort((a, b) => mins(a.at) - mins(b.at));
 }
@@ -722,25 +877,28 @@ function freeWindow(d){
   const sc = schoolOf(d), wknd = ["sat", "sun"].includes(dayOf(d));
   let from = sc ? Math.max(mins(sc.end), 15 * 60 + 30) : 9 * 60 + 30;
   if(d === todayKey()){ const now = new Date(clock()); from = Math.max(from, now.getHours() * 60 + now.getMinutes() + 30); }
-  return [from, wknd ? 18 * 60 : 20 * 60 + 30];
+  return [from, wknd ? 18 * 60 + 30 : 21 * 60];       /* back home by then: sleep is recovery too */
 }
+const bufExtra = () => clamp(Number(state.prefs.bufExtra) || 0, 0, 60);
+/* the time an item really takes out of the day: getting ready before, the drive home after */
+const spanOf = it => [mins(it.at) - (it.buf || 0), mins(it.at) + lengthOf(it) + (it.buf || 0)];
 function planDay(d){
   const entries = booked(d), dr = peekDate(d), items = entries.slice();
   let group = null;
   const close = () => {
     if(!group) return;
-    const at = hhmm(group.end + AFTER);
+    const at = hhmm(group.end + Math.max(AFTER, group.buf));     /* home first: after the drive */
     items.push({type:"stretch", key:"after-" + hhmm(group.end), at, ids:stretchIds(group.kinds),
                 label:"Stretch: " + stretchLabel(group.kinds), why:"right after practice, while you're warm"});
     group = null;
   };
   for(const e of entries){
-    if(group && mins(e.at) - group.end <= JOIN){ group.end = Math.max(group.end, mins(e.end)); group.kinds.push(e.kind); }
-    else{ close(); group = {end:mins(e.end), kinds:[e.kind]}; }
+    if(group && mins(e.at) - group.end <= JOIN){ if(mins(e.end) >= group.end) group.buf = e.buf || 0; group.end = Math.max(group.end, mins(e.end)); group.kinds.push(e.kind); }
+    else{ close(); group = {end:mins(e.end), kinds:[e.kind], buf:e.buf || 0}; }
   }
   close();
   const wknd = dayOf(d) === "sat" || dayOf(d) === "sun";
-  const morningAt = wknd ? state.prefs.morningWeekend : state.prefs.morningWeekday;
+  const morningAt = wknd || !schoolOf(d) ? state.prefs.morningWeekend : state.prefs.morningWeekday;   /* a day off school starts like a weekend */
   if(dr.recovery){
     items.push({type:"recovery", key:"recovery", at:morningAt, wid:RECOVERY.id, label:"Recovery day", light:true,
                 why:"easy movement, massage and gentle stretches"});
@@ -753,7 +911,7 @@ function planDay(d){
     if(p.kind === "run"){ items.push(runItem(p)); continue; }
     const w = workoutOf(p.wid);
     if(w) items.push({type:"workout", key:"w:" + p.id, pid:p.id, at:p.at, wid:w.id, label:w.name, light:!!w.light,
-                      why:w.light ? "an easy one" : "a strength workout"});
+                      why:w.light ? "an easy one" : "a strength workout", buf:bufExtra()});
   }
   const sc = state.prefs.schoolOn ? schoolOf(d) : null;
   if(sc) items.push({type:"school", key:"school", at:sc.start, end:sc.end, label:"School", moved:!!sc.moved});
@@ -770,17 +928,20 @@ function lengthOf(it){
   if(it.type === "run") return runMinutes(it);
   return 30;
 }
-/* the first free stretch of at least dur minutes between from and to */
-function findGap(items, dur, from, to){
-  const busy = items.map(i => [mins(i.at), mins(i.at) + lengthOf(i)]).sort((a, b) => a[0] - b[0]);   /* homework counts as busy */
+/* the start of the first free stretch for something dur minutes long, with buf
+   minutes free before and after it, all of it between from and to. Everything in
+   the day counts as busy with its own getting-ready time: homework, school, drives. */
+function findGap(items, dur, from, to, buf = 0){
+  const busy = items.map(spanOf).sort((a, b) => a[0] - b[0]);
   const up5 = n => Math.ceil(n / 5) * 5;          /* start on the 5 minutes */
+  const need = dur + 2 * buf;
   let t = up5(from);
   for(const [s, e] of busy){
     if(e <= t) continue;
-    if(s - t >= dur) break;
+    if(s - t >= need) break;
     t = up5(Math.max(t, e));
   }
-  return t + dur <= to ? t : -1;
+  return t + need <= to ? t + buf : -1;
 }
 /* homework on a date: that night's own time if it was moved, else the usual */
 function homework(d, items){
@@ -828,6 +989,13 @@ const workoutMinutes = w => Math.max(1, Math.round(workoutSteps(w).reduce((n, s)
 const strengthDay = (d, items) => items.some(i => (i.type === "practice" && i.strength) || (i.type === "workout" && !i.light));
 const hardOn = items => items.some(i => (i.type === "workout" && !i.light) || (i.type === "run" && i.hard));
 function trainingDay(items){ return items.some(i => i.type === "practice" || isEvent(i) || i.type === "run" || (i.type === "workout" && !i.light)); }
+/* a day with nothing on it: no practice, meet, game, workout or run */
+const freeDay = items => !items.some(i => i.type === "practice" || isEvent(i) || i.type === "workout" || i.type === "run");
+const hasExtra = items => items.some(i => i.type === "workout" || i.type === "run");
+/* more than 2 hours of practice, meets and games: a full day already, nothing extra */
+const HEAVY = 120;
+const trainingMins = items => items.filter(i => i.type === "practice" || isEvent(i)).reduce((n, i) => n + lengthOf(i), 0);
+const heavyDay = items => trainingMins(items) > HEAVY;
 /* Ribbon suggests up to extraPerWeek workouts in free time, from the player's
    own workouts (or the starters until there are some). Hard ones not on a recovery
    day, on or the day before competing, or next to another strength day; easy ones
@@ -836,32 +1004,45 @@ function suggestWeek(ws){
   const days = weekDays(ws).filter(d => d >= todayKey());
   const want = clamp(Number(state.prefs.extraPerWeek) || 0, 0, 5) - weekDays(ws).reduce((n, d) => n + peekDate(d).planned.filter(p => p.kind !== "run").length, 0);
   if(want <= 0) return [];
-  const pool = state.workouts.length ? state.workouts : STARTERS;
+  const pool = state.workouts.length ? state.workouts : STARTERS.filter(w => !state.hiddenStarters.includes(w.id));
   const hard = lightWeek(ws) ? [] : pool.filter(w => !w.light), light = pool.filter(w => w.light);
   const plans = {}; for(const d of weekDays(ws).concat([shift(ws, -1), shift(ws, 7)])) plans[d] = planDay(d);
+  /* runs were asked for, so they're placed first; workouts fit around them */
+  for(const r of runWeek(ws).runs) plans[r.d] = [...plans[r.d], {...r, type:"run", hard:r.style !== "easy", buf:bufExtra()}];
   const strong = new Set(Object.keys(plans).filter(d => strengthDay(d, plans[d])));
   const order = days.slice().sort((a, b) => {
     const wa = ["sat", "sun"].includes(dayOf(a)) ? 0 : 1, wb = ["sat", "sun"].includes(dayOf(b)) ? 0 : 1;
     return wa - wb || plans[a].length - plans[b].length || (a < b ? -1 : 1);
   });
+  /* Balance (reviewed 20 Dec 2026, for a week that has to fit real life): one
+     extra a day at most, nothing added to a recovery day, and one day a week
+     kept free of everything. The player can still add anything by hand. */
+  let freeLeft = weekDays(ws).filter(d => freeDay(plans[d])).length;
   const out = []; let hi = 0, li = 0;
   for(const d of order){
     if(out.length >= want) break;
     const dr = peekDate(d), items = plans[d];
-    const restDay = dr.recovery, before = competing(shift(d, 1)) || competing(d), nearStrong = strong.has(shift(d, -1)) || strong.has(shift(d, 1)) || strong.has(d);
+    if(dr.recovery || hasExtra(items) || heavyDay(items)) continue;
+    const isFree = freeDay(items);
+    if(isFree && freeLeft <= 1){ out.heldFree = true; continue; }
+    const before = competing(shift(d, 1)) || competing(d), nearStrong = strong.has(shift(d, -1)) || strong.has(shift(d, 1)) || strong.has(d);
     let w = null;
-    if(!restDay && !before && !nearStrong && hard.length) w = hard[hi++ % hard.length];
+    if(!before && !nearStrong && hard.length) w = hard[hi++ % hard.length];
     else if(light.length) w = light[li++ % light.length];
-    if(!w || (restDay && w.id === RECOVERY.id)) continue;
+    if(!w) continue;
     const key = d + ":" + w.id;
     if(dr.dropped.includes(key)) continue;
     const [from, to] = freeWindow(d);
-    const at = findGap(items, workoutMinutes(w) + 10, from, to);
+    const at = findGap(items, workoutMinutes(w), from, to, bufExtra());
     if(at < 0) continue;
     out.push({key, d, at:hhmm(at), wid:w.id, light:!!w.light, name:w.name});
+    if(isFree) freeLeft--;
     if(!w.light) strong.add(d);
   }
-  return out.sort((a, b) => (a.d + a.at).localeCompare(b.d + b.at));
+  const held = out.heldFree;
+  out.sort((a, b) => (a.d + a.at).localeCompare(b.d + b.at));
+  out.heldFree = held;
+  return out;
 }
 function dayTips(d, items){
   const t = [];
@@ -895,7 +1076,7 @@ const RUN_WHY = {easy:"slow enough to talk the whole way", steady:"comfortably h
 const RUN_PACE = {easy:[1.3, 1.45], steady:[1.12, 1.22]};       /* times the mile pace: Ribbon's starting guess */
 const round5 = n => Math.round(n / 5) * 5;
 const runItem = p => ({type:"run", key:"w:" + p.id, pid:p.id, at:p.at, miles:p.miles, lo:p.lo, hi:p.hi, style:p.style,
-  hard:p.style !== "easy", label:RUN_LABEL[p.style], why:RUN_WHY[p.style]});
+  hard:p.style !== "easy", label:RUN_LABEL[p.style], why:RUN_WHY[p.style], buf:bufExtra()});
 const runMinutes = r => (r.hi > 0 ? Math.ceil(r.hi / 60) : Math.round(r.miles * 11)) + (r.style === "mile" ? 15 : 0);
 /* every logged run, oldest first */
 function runLogs(){
@@ -953,12 +1134,12 @@ function runWeek(ws){
     if(weeks >= 2 && (!lastMile || shift(lastMile, 28) <= shift(ws, 6))) fast = "mile";
     else if(weeks >= 4) fast = "steady";
   }
-  /* each day as it will look, with the suggested workouts in it */
-  const sw = suggestWeek(ws), plans = {};
+  /* each day as it is: runs are placed before any workout suggestion */
+  const plans = {};
   for(const d of days.concat([shift(ws, -1), shift(ws, 7)])) plans[d] = planDay(d);
-  for(const x of sw) plans[x.d] = [...plans[x.d], {type:"workout", key:"s:" + x.key, at:x.at, wid:x.wid, light:x.light}];
   const strong = new Set(Object.keys(plans).filter(d => strengthDay(d, plans[d])));
   const runDays = new Set(kept.map(k => k.d));
+  let freeLeft = days.filter(d => freeDay(plans[d])).length;
   const busyness = d => plans[d].filter(i => i.type === "practice" || isEvent(i)).reduce((n, i) => n + lengthOf(i), 0);
   const order = days.filter(d => d >= todayKey()).sort((a, b) => busyness(a) - busyness(b) || (a < b ? -1 : 1));
   const m = bestMile(logs), runs = [];
@@ -967,19 +1148,26 @@ function runWeek(ws){
     const dr = peekDate(d);
     if(dr.recovery || competing(d) || competing(shift(d, 1)) || dr.dropped.includes(d + ":run")) continue;
     if(runDays.has(d) || runDays.has(shift(d, -1)) || runDays.has(shift(d, 1))) continue;
-    if(plans[d].some(i => i.type === "workout" && !i.light)) continue;
+    if(hasExtra(plans[d]) || heavyDay(plans[d])) continue; /* one extra a day, and none on a full day */
+    const isFree = freeDay(plans[d]);
+    if(isFree && freeLeft <= 1) continue;                  /* keep a day free */
     let style = "easy";
     if(fast && !strong.has(d) && !strong.has(shift(d, -1)) && !strong.has(shift(d, 1))){ style = fast; fast = null; }
     const r = runTarget(style, perRun, m), [from, to] = freeWindow(d);
-    const at = findGap(plans[d], runMinutes(r) + 10, from, to);
+    const at = findGap(plans[d], runMinutes(r), from, to, bufExtra());
     if(at < 0) continue;
     runs.push({key:d + ":run", d, at:hhmm(at), ...r, label:RUN_LABEL[style]});
     runDays.add(d);
+    if(isFree) freeLeft--;
   }
   return {...base, runs:runs.sort((a, b) => a.d < b.d ? -1 : 1)};
 }
 
-const tipHtml = k => `<div class="tipline"><b>Tip</b> ${esc(TIPS[k].text)} <span class="src">${esc(SOURCE_NAMES[TIPS[k].src])}</span></div>`;
+/* every tip can be saved (it lands on Progress) or hidden (Settings brings it back) */
+const shown = keys => [...new Set(keys)].filter(k => TIPS[k] && !state.tips.hidden[k]);
+const tipHtml = k => `<div class="tipline"><b>Tip</b> ${esc(TIPS[k].text)} <span class="src">${esc(SOURCE_NAMES[TIPS[k].src])}</span>
+  <span class="react">${state.tips.saved[k] ? `<span class="saved">${bow()}Saved</span><button class="btn ghost small" data-act="tipunsave" data-k="${k}">Unsave</button>`
+    : `<button class="btn soft small" data-act="tipsave" data-k="${k}">Helpful, I'll use it</button>`}<button class="btn ghost small" data-act="tiphide" data-k="${k}">Not helpful</button></span></div>`;
 
 /* ============ views ============ */
 let view = {s:"today", d:todayKey(), follow:true};
@@ -989,12 +1177,12 @@ function go(v){
   if(v.s !== "stretch"){ stopSession(); sess = null; }
   if(v.s === "today") v.follow = v.d === todayKey();   /* on today: move with the date */
   sheet = null;
-  if(updateReady && ["today", "settings", "week", "workouts", "progress"].includes(v.s)){ try{ location.reload(); return; }catch(e){} }
+  if(updateReady && ["today", "settings", "week", "workouts", "progress", "fuel", "groceries"].includes(v.s)){ try{ location.reload(); return; }catch(e){} }
   view = v; render(); try{ window.scrollTo(0, 0); }catch(e){}
 }
-const TABS = [["today", "Today"], ["week", "Week"], ["workouts", "Workouts"], ["progress", "Progress"], ["settings", "Settings"]];
+const TABS = [["today", "Today"], ["week", "Week"], ["workouts", "Workouts"], ["fuel", "Fuel"], ["groceries", "Groceries"], ["progress", "Progress"], ["settings", "Settings"]];
 function topBar(){
-  const cur = view.s === "stretch" || view.s === "log" ? "today" : view.s === "wedit" ? "workouts" : view.s;
+  const cur = view.s === "stretch" || view.s === "log" ? "today" : view.s === "wedit" ? "workouts" : view.s === "fedit" ? "fuel" : view.s;
   return `<div class="top"><div class="brand">${bow("")}<b>Sunday Ribbons</b></div>
     <nav class="tabs">${TABS.map(([k, n]) => `<button data-act="tab" data-to="${k}"${cur === k ? ' aria-current="page"' : ""}>${n}</button>`).join("")}</nav></div>
     ${readOnly ? `<div class="ro">This iPad has notes from a newer Sunday Ribbons. You can look, but nothing new is saved until the app updates.</div>` : ""}`;
@@ -1002,7 +1190,8 @@ function topBar(){
 function render(){
   const body = view.s === "settings" ? settingsView() : view.s === "stretch" ? sessionView() : view.s === "log" ? logView()
     : view.s === "week" ? weekView() : view.s === "workouts" ? workoutsView() : view.s === "wedit" ? editorView()
-    : view.s === "progress" ? progressView() : todayView();
+    : view.s === "progress" ? progressView() : view.s === "fuel" ? fuelView() : view.s === "fedit" ? recipeEditor()
+    : view.s === "groceries" ? groceryView() : todayView();
   app.innerHTML = topBar() + body + (sheet ? sheetView() : "");
   if(view.s === "stretch") paintTimer();
 }
@@ -1024,6 +1213,7 @@ function slotHtml(it, rec){
     const act = lg ? `<button class="logged" data-act="log" data-id="${esc(it.id)}">${bow()}${lg.effort}% effort</button>`
                    : `<button class="btn soft" data-act="log" data-id="${esc(it.id)}">Log it</button>`;
     return `<div class="slot">${t}<div class="blk ${isEvent(it) ? "event" : "practice"}"><b>${esc(it.name)}</b><span class="t">until ${fmt(it.end)}${it.moved ? " · changed this week" : ""}</span>
+      ${it.buf ? `<span class="buf">Get ready ${fmt(hhmm(mins(it.at) - it.buf))} · home about ${fmt(hhmm(mins(it.end) + it.buf))}</span>` : ""}
       ${it.one ? `<span class="note">One thing: ${esc(it.one)}</span>` : ""}</div><div class="act">${act}</div></div>`;
   }
   if(it.type === "school") return `<div class="slot">${t}<button class="blk school" data-act="schoolsheet" data-d="${esc(view.d)}"><b>School</b><span class="t">until ${fmt(it.end)}${it.moved ? " · changed today" : ""}</span></button><div class="act"></div></div>`;
@@ -1033,7 +1223,8 @@ function slotHtml(it, rec){
     const act = lg ? `<button class="logged" data-act="logrun" data-key="${esc(it.key)}">${bow()}${lg.miles} mi${lg.secs ? " in " + mmss(lg.secs) : ""}</button>`
       : `<button class="btn" data-act="logrun" data-key="${esc(it.key)}">Log it</button><button class="btn ghost small" data-act="editrun" data-d="${esc(view.d)}" data-id="${esc(it.pid)}">Change</button>`;
     const pace = paceText(it);
-    return `<div class="slot">${t}<div class="blk run${lg ? " done" : ""}"><b>${bow()}${esc(it.label)}</b><span class="t">Aim: ${esc(aimText(it))}${pace ? " · " + pace : ""}</span><span class="t">${esc(it.why)}</span></div><div class="act">${act}</div></div>`;
+    return `<div class="slot">${t}<div class="blk run${lg ? " done" : ""}"><b>${bow()}${esc(it.label)}</b><span class="t">Aim: ${esc(aimText(it))}${pace ? " · " + pace : ""}</span><span class="t">${esc(it.why)}</span>
+      ${it.buf ? `<span class="buf">Get ready ${fmt(hhmm(mins(it.at) - it.buf))}</span>` : ""}</div><div class="act">${act}</div></div>`;
   }
   const done = !!rec.done[it.key];
   const start = it.type === "stretch" ? "start" : "startw";
@@ -1061,16 +1252,19 @@ function todayView(){
   const due = isToday ? testsDue(d) : [];
   if(due.length) cards.push(`<div class="card"><h3>Strength test due</h3>${due.map(t => `<div class="str"><b>${esc(t.name)}</b>
       <button class="btn soft small" data-act="record" data-id="${esc(t.id)}">Record</button></div>`).join("")}</div>`);
+  cards.push(routineCard(d, items), waterCard(d, items), fuelCard(d, items));
   const next = items.find(i => i.type === "stretch" && !rec.done[i.key]) || items.find(i => i.type === "stretch");
   if(next) cards.push(`<div class="card"><h3>${next.key === "morning" ? "This morning's stretch" : "Next stretch"}</h3>
       <p class="small mute">${esc(next.label.replace(/^Stretch: /, "").replace(/^./, c => c.toUpperCase()))}, at ${fmt(next.at)}</p>
       ${next.ids.map(id => { const s = stretchOf(id); return s ? `<div class="str"><b>${esc(s.name)}</b><span class="h">${s.hold >= 60 ? s.hold / 60 + " min" : s.hold + " s" + (s.sides ? " each side" : "")}</span></div>` : ""; }).join("")}
       <p class="tip">A gentle pull, never pain, and no bouncing. Stop if anything pinches.</p></div>`);
-  const tips = dayTips(d, items);
+  let tips = dayTips(d, items);
   if(items.some(i => i.type === "recovery")) tips.push("sleep");
   if(items.some(i => i.type === "run" && i.style === "easy")) tips.push("easyRun");
+  if(items.some(i => i.type === "practice" || isEvent(i))) tips.push("water");
+  tips = shown(tips);
   if(dayOf(d) === "sun" && isToday) cards.unshift(`<div class="card plan"><h3>It's Sunday: plan next week</h3>
-      <p class="small mute">See how last week went, check practices and school, add meets and games, and keep the suggested runs and workouts. Then let the week run.</p>
+      <p class="small mute">See how last week went, check practices and school, add meets and games, pick each day's checklist, keep the runs and workouts that fit, plan a few meals. Then let the week run.</p>
       <button class="btn" data-act="tab" data-to="week" data-ws="${weekStart(shift(d, 1))}">Plan next week</button></div>`);
   return `<div class="cols two">
     <section class="card">
@@ -1091,6 +1285,69 @@ function todayView(){
   </div>`;
 }
 
+/* ---- a day's checklist, its water and its food ---- */
+const routineOf = id => state.routines.find(r => r.id === id);
+/* what kind of day it is, for picking a checklist */
+function dayKind(d, items){
+  if(items.some(i => i.type === "meet")) return "meet";
+  if(items.some(i => i.type === "game")) return "game";
+  if(peekDate(d).recovery) return "rest";
+  if(items.some(i => i.type === "practice")) return "practice";
+  if(items.some(i => i.type === "workout" || i.type === "run")) return "workout";
+  return "rest";
+}
+const routineFor = (d, items) => state.routines.find(r => r.for === dayKind(d, items)) || null;
+function routineCard(d, items){
+  const r = routineOf(peekDate(d).routine), checks = peekDay(d).checks || {};
+  if(!state.routines.length) return "";
+  if(!r){
+    const best = routineFor(d, items), rest = state.routines.filter(x => x !== best);
+    return `<div class="card"><h3>Today's checklist</h3><p class="small mute">Tap the one you need today.</p>
+      <div class="row">${best ? `<button class="btn small" data-act="rpick" data-d="${d}" data-id="${esc(best.id)}">${esc(best.name)}</button>` : ""}
+      ${rest.map(x => `<button class="btn soft small" data-act="rpick" data-d="${d}" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join("")}</div></div>`;
+  }
+  const done = r.items.filter(i => checks[i.id]).length;
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(r.name)}</h3><span class="small mute">${done} of ${r.items.length}</span></div>
+    <div class="checks">${r.items.map(i => `<label class="check${checks[i.id] ? " on" : ""}"><input type="checkbox" data-act="rcheck" data-d="${d}" data-id="${esc(i.id)}"${checks[i.id] ? " checked" : ""}><span>${esc(i.text)}</span></label>`).join("")}</div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost small" data-act="rsheet" data-d="${d}">Pick another</button></div></div>`;
+}
+/* the first practice, meet or game still ahead today (or the day's first) */
+function nextTraining(d, items){
+  const list = items.filter(i => i.type === "practice" || isEvent(i));
+  if(d !== todayKey()) return list[0] || null;
+  const now = new Date(clock()), m = now.getHours() * 60 + now.getMinutes();
+  return list.find(i => mins(i.at) > m) || null;
+}
+function waterCard(d, items){
+  const p = state.prefs, oz = Number(peekDay(d).water) || 0, goal = clamp(Number(p.waterGoal) || 90, 16, 200), pct = Math.min(100, Math.round(oz / goal * 100));
+  const nt = nextTraining(d, items);
+  let hint = "";
+  if(nt){
+    const at = mins(nt.at);
+    hint = at - 180 >= 6 * 60 ? `Before ${esc(nt.name)} at ${fmt(nt.at)}: 12 to 20 oz between ${fmt(hhmm(at - 180))} and ${fmt(hhmm(at - 120))}, then 6 to 8 oz right before.`
+                              : `Before ${esc(nt.name)} at ${fmt(nt.at)}: 6 to 8 oz right before, and sips during.`;
+  }
+  return `<div class="card water"><div class="row" style="justify-content:space-between"><h3>Water</h3><span class="small"><b>${oz}</b> of ${goal} oz${oz >= goal ? " · goal met" : ""}</span></div>
+    <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${oz}"><i style="width:${pct}%"></i></div>
+    <div class="row" style="margin-top:10px">${[8, 16].map(n => `<button class="btn soft small" data-act="water" data-d="${d}" data-n="${n}">+ ${n} oz</button>`).join("")}
+      <button class="btn small" data-act="water" data-d="${d}" data-n="${clamp(Number(p.bottle) || 20, 4, 64)}">+ a bottle (${clamp(Number(p.bottle) || 20, 4, 64)} oz)</button>
+      ${oz ? `<button class="btn ghost small" data-act="water" data-d="${d}" data-n="-8">− 8</button>` : ""}</div>
+    ${hint ? `<p class="small mute" style="margin-top:8px">${hint}</p>` : ""}</div>`;
+}
+function fuelCard(d, items){
+  const meals = peekDate(d).meals.map(m => ({...m, r:state.recipes.find(r => r.id === m.rid)})).filter(m => m.r);
+  /* the main practice to eat around: the next one still ahead today, or the day's first after 10 am */
+  const nt = d === todayKey() ? nextTraining(d, items) : items.find(i => (i.type === "practice" || isEvent(i)) && mins(i.at) >= 10 * 60) || null;
+  const order = Object.keys(SLOTS);
+  meals.sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot));
+  return `<div class="card"><h3>Fuel today</h3>
+    ${meals.length ? meals.map(m => `<div class="str"><span><span class="small mute">${SLOTS[m.slot]}</span><br><button class="linkish" data-act="recipe" data-id="${esc(m.r.id)}">${esc(m.r.name)}</button></span>
+      <button class="x" data-act="delmeal" data-d="${d}" data-id="${esc(m.id)}" aria-label="Take ${esc(m.r.name)} off today">×</button></div>`).join("")
+      : `<p class="small mute">Nothing picked yet.</p>`}
+    ${nt ? `<p class="small mute" style="margin-top:6px">${esc(nt.name)} at ${fmt(nt.at)}: ${mins(nt.at) - 180 >= 7 * 60 ? `a meal by ${fmt(hhmm(mins(nt.at) - 180))}, or something light after that` : "something light you know sits well"}; then a snack within an hour after.</p>` : ""}
+    <button class="btn soft small" style="margin-top:8px" data-act="tab" data-to="fuel" data-d="${d}">Pick a meal</button></div>`;
+}
+
 /* ---- the week: plan it on Sunday, change it any day ---- */
 const hm = n => n >= 60 ? Math.floor(n / 60) + " h" + (n % 60 ? " " + n % 60 + " min" : "") : n + " min";
 /* the week at a glance, and how last week went: what a Sunday sit-down needs to
@@ -1101,7 +1358,15 @@ function glance(ws, rw){
   const rest = weekDays(ws).filter(d => peekDate(d).recovery).map(d => DAY_NAMES[dayOf(d)]);
   const now = [`<b>${hm(load)} of training</b>${usual && Math.abs(load - usual) >= 30 ? ` <span class="mute">(usually about ${hm(usual)})</span>` : ""}`];
   if(hw) now.push(`${hm(hw)} of homework`);
-  if(rw.on) now.push(`${rw.count} run${rw.count === 1 ? "" : "s"}, about ${rw.target} mi${rw.busy ? " (one fewer: a busy week)" : rw.light ? " (one fewer: a light week)" : ""}`);
+  const road = weekDays(ws).reduce((n, d) => n + planDay(d).reduce((m, it) => m + 2 * (it.buf || 0), 0), 0);
+  if(road) now.push(`${hm(road)} getting ready and driving`);
+  if(rw.on){
+    const placed = rw.runs.length + rw.kept.length, g = parseMMSS(state.run.goal);
+    const why = rw.busy ? " (a busy week)" : rw.light ? " (a light week)" : "";
+    const runs = placed === rw.count ? `${placed} run${placed === 1 ? "" : "s"}, about ${r1(rw.perRun * placed)} mi${why}`
+      : placed ? `${placed} of ${rw.count} runs fit, about ${r1(rw.perRun * placed)} mi${why}` : `no run fits${why}`;
+    now.push(runs + (Number.isFinite(g) ? ` · mile goal ${mmss(g)}` : "") + (placed < rw.count ? ` <span class="mute">(+ Add puts one in anyway)</span>` : ""));
+  }
   now.push(rest.length ? `recovery: ${rest.join(", ")}` : "no recovery day yet");
   const lw = shift(ws, -7), today = todayKey(), back = [];
   if(lw <= today){
@@ -1120,18 +1385,34 @@ function glance(ws, rw){
   return `<div class="glance small"><p><span class="gl">This week</span>${now.join(" · ")}</p>
     ${back.length ? `<p><span class="gl">Last week</span>${back.join(" · ")}${lightWeek(ws) ? "" : tiredHint(back)}</p>` : ""}</div>`;
 }
+/* the Sunday sit-down as steps, ticked as they get done */
+function planSteps(ws, nSugg){
+  const days = weekDays(ws), dr = peekDate(ws);
+  const steps = [
+    {k:"ok", label:"Practices, school, meets and games look right", done:dr.ok, act:`<button class="btn ghost small" data-act="planok" data-ws="${ws}">${dr.ok ? "Undo" : "They do"}</button>`},
+    {k:"rt", label:"A checklist for each day", done:!state.routines.length || days.every(d => peekDate(d).routine), act:""},
+    {k:"sg", label:"Runs and workouts kept or skipped", done:nSugg === 0, act:""},
+    {k:"ml", label:"A few meals picked", done:days.some(d => peekDate(d).meals.length), act:`<button class="btn ghost small" data-act="tab" data-to="fuel" data-d="${ws}">Fuel</button>`},
+    {k:"ic", label:"Added to Calendar", done:dr.sent, act:""}
+  ];
+  const n = steps.filter(x => x.done).length;
+  return `<div class="plansteps"><p class="small"><b>${n === steps.length ? "This week is planned. Let it run." : `Plan the week: ${n} of ${steps.length} done`}</b></p>
+    <div class="stepsrow">${steps.map(x => `<span class="step${x.done ? " done" : ""}">${x.done ? bow() : `<i></i>`}${esc(x.label)}${x.act}</span>`).join("")}</div></div>`;
+}
 const tiredHint = back => back.some(x => /^tired or sore after (\d+)/.test(x) && Number(x.match(/(\d+)/)[1]) >= 2) ? ` <span class="mute">Feeling worn out? The light week switch is up top.</span>` : "";
 function weekView(){
   const ws = view.ws || weekStart(todayKey()), days = weekDays(ws), thisWs = weekStart(todayKey());
   const sugg = suggestWeek(ws), rw = runWeek(ws), nSugg = sugg.length + rw.runs.length, weekOff = schoolOffWeek(ws);
   const label = ws === thisWs ? "This week" : ws === shift(thisWs, 7) ? "Next week" : ws < thisWs ? "A past week" : "A later week";
-  const wt = weekTips(ws).concat(rw.on && (rw.runs.length || rw.kept.length) ? rw.why : []);
+  const wt = shown(weekTips(ws).concat(rw.on && (rw.runs.length || rw.kept.length) ? rw.why : [], sugg.heldFree ? ["oneExtra"] : []));
+  const hidden = days.reduce((n, d) => n + peekDate(d).dropped.length, 0);
   const cols = days.map(d => {
     const items = planDay(d), dr = peekDate(d), rec = peekDay(d), tips = dayTips(d, items);
     const blocks = items.map(it => {
       const done = it.key && rec.done[it.key];
-      if(it.type === "practice") return `<button class="wb practice" data-act="wpractice" data-d="${d}" data-id="${esc(it.id)}"><span class="t">${fmt(it.at)}–${fmt(it.end)}</span><b>${esc(it.name)}</b>${it.moved ? `<span class="note">changed</span>` : ""}</button>`;
-      if(isEvent(it)) return `<button class="wb event" data-act="editextra" data-d="${d}" data-id="${esc(it.id)}"><span class="t">${fmt(it.at)}</span><b>${esc(it.name)}</b>${it.type === "game" ? `<span class="note">${it.one ? "1 thing: " + esc(it.one) : "Pick 1 thing to work on"}</span>` : `<span class="note">Goal times ready</span>`}</button>`;
+      const bufNote = it.buf ? `<span class="buf">ready ${fmt(hhmm(mins(it.at) - it.buf))} · home ${fmt(hhmm(mins(it.end || hhmm(mins(it.at) + lengthOf(it))) + it.buf))}</span>` : "";
+      if(it.type === "practice") return `<button class="wb practice" data-act="wpractice" data-d="${d}" data-id="${esc(it.id)}"><span class="t">${fmt(it.at)}–${fmt(it.end)}</span><b>${esc(it.name)}</b>${it.moved ? `<span class="note">changed</span>` : ""}${bufNote}</button>`;
+      if(isEvent(it)) return `<button class="wb event" data-act="editextra" data-d="${d}" data-id="${esc(it.id)}"><span class="t">${fmt(it.at)}</span><b>${esc(it.name)}</b>${it.type === "game" ? `<span class="note">${it.one ? "1 thing: " + esc(it.one) : "Pick 1 thing to work on"}</span>` : `<span class="note">Goal times ready</span>`}${bufNote}</button>`;
       if(it.type === "school") return `<button class="wb school" data-act="schoolsheet" data-d="${d}"><span class="t">${fmt(it.at)}–${fmt(it.end)}</span><b>School</b>${it.moved ? `<span class="note">changed</span>` : ""}</button>`;
       if(it.type === "hw") return `<button class="wb study" data-act="hwsheet" data-d="${d}"><span class="t">${fmt(it.at)}–${fmt(it.end)}</span><b>Homework</b>${it.moved ? `<span class="note">changed</span>` : ""}</button>`;
       if(it.type === "run") return `<button class="wb run" data-act="editrun" data-d="${d}" data-id="${esc(it.pid)}"><span class="t">${fmt(it.at)} · ${lengthOf(it)} min</span><b>${bow()}${esc(it.label)}</b><span class="note">${esc(aimText(it))}${rec.logs[it.key] ? " · done" : ""}</span></button>`;
@@ -1143,12 +1424,16 @@ function weekView(){
         <span class="row"><button class="btn small" data-act="keep" data-key="${esc(s.key)}">Keep</button><button class="btn soft small" data-act="movesugg" data-key="${esc(s.key)}">Move</button><button class="btn ghost small" data-act="drop" data-key="${esc(s.key)}">Not now</button></span></div>`).join("")
       + rw.runs.filter(r => r.d === d).map(r => `<div class="wb sugg runs"><span class="t">Suggested · ${fmt(r.at)}</span><b>${esc(r.label)}</b><span class="t">${esc(aimText(r))}</span>
         <span class="row"><button class="btn small" data-act="keep" data-key="${esc(r.key)}">Keep</button><button class="btn soft small" data-act="runsugg" data-key="${esc(r.key)}">Change</button><button class="btn ghost small" data-act="drop" data-key="${esc(r.key)}">Not now</button></span></div>`).join("");
+    const rt = routineOf(dr.routine);
+    const rchip = state.routines.length ? `<button class="rchip${rt ? "" : " none"}" data-act="rsheet" data-d="${d}">${rt ? esc(rt.name) : "+ Checklist"}</button>` : "";
+    const meals = dr.meals.map(m => state.recipes.find(r => r.id === m.rid)).filter(Boolean);
+    const mealLine = meals.length ? `<div class="meals" title="Meals">${meals.map(r => esc(r.name)).join(" · ")}</div>` : "";
     const off = state.prefs.schoolOn && !weekOff && state.prefs.schoolDays.includes(dayOf(d)) && !schoolOf(d)
       ? `<button class="wb school off" data-act="schoolsheet" data-d="${d}"><b>No school</b><span class="t">Tap to change</span></button>` : "";
     return `<div class="wday${["sat", "sun"].includes(dayOf(d)) ? " wknd" : ""}${d === todayKey() ? " today" : ""}">
       <h3>${DAY_NAMES[dayOf(d)].slice(0, 3)} <span>${tinyDate(d)}</span></h3>
-      ${off}${blocks}${sg}
-      ${tips.map(k => `<div class="wtip" title="${esc(SOURCE_NAMES[TIPS[k].src])}">${esc(TIPS[k].text)}</div>`).join("")}
+      ${rchip}${off}${blocks}${sg}${mealLine}
+      ${shown(tips).map(k => `<div class="wtip" title="${esc(SOURCE_NAMES[TIPS[k].src])}">${esc(TIPS[k].text)}</div>`).join("")}
       <label class="rtog"><input type="checkbox" data-act="recovery" data-d="${d}"${dr.recovery ? " checked" : ""}> Recovery day</label>
       <button class="add" data-act="additem" data-d="${d}">+ Add</button>
     </div>`;
@@ -1162,7 +1447,9 @@ function weekView(){
         <button class="arrow" data-act="week" data-n="7" aria-label="Week after">›</button>
       </div>
       <div class="row">
-        ${nSugg ? `<button class="btn" data-act="keepall">Keep all ${nSugg} suggested</button>` : ""}
+        ${nSugg ? `<button class="btn" data-act="keepall">${nSugg === 1 ? "Keep the suggestion" : `Keep all ${nSugg} suggested`}</button>` : ""}
+        ${hidden ? `<button class="btn ghost small" data-act="unhide" data-ws="${ws}">Show ${hidden} hidden suggestion${hidden === 1 ? "" : "s"}</button>` : ""}
+        ${state.routines.length && days.some(d => !peekDate(d).routine) ? `<button class="btn soft" data-act="rfill" data-ws="${ws}">Fill in checklists</button>` : ""}
         <button class="btn soft" data-act="ics">Add this week to Calendar</button>
       </div>
       <div class="row weekset">
@@ -1170,12 +1457,84 @@ function weekView(){
         <label class="toggle small"><input type="checkbox" data-act="lightweek" data-ws="${ws}"${lightWeek(ws) ? " checked" : ""}> <span>Light week: fewer runs, easy workouts only</span></label>
       </div>
     </section>
+    ${ws >= thisWs ? planSteps(ws, nSugg) : ""}
     ${glance(ws, rw)}
     ${noRest && freeDay ? `<div class="setup row" style="justify-content:space-between"><span><b>No recovery day yet.</b> <span class="small mute">${DAY_NAMES[dayOf(freeDay)]} has no practice.</span></span>
       <button class="btn small" data-act="recoveryon" data-d="${freeDay}">Make ${DAY_NAMES[dayOf(freeDay)]} a recovery day</button></div>` : ""}
     ${wt.length ? `<div class="tips">${wt.map(tipHtml).join("")}</div>` : ""}
     <p class="small mute legend"><i class="lg practice"></i>Practice <i class="lg mine"></i>Stretch and recovery <i class="lg wo"></i>Workout <i class="lg run"></i>Run <i class="lg study"></i>Homework <i class="lg school"></i>School <i class="lg event"></i>Meet or game. Tap one to change that day only.</p>
     <div class="week">${cols}</div>`;
+}
+
+/* ---- athlete fuel: recipes, meals for a day, and the grocery list ---- */
+const recipeOf = id => state.recipes.find(r => r.id === id);
+/* "1/2 cup rolled oats" -> "Rolled oats": what goes on a shopping list */
+const groceryItem = line => {
+  const t = String(line).replace(/,.*$/, "").replace(/^\s*[\d½¼¾⅓⅔⅛.\/\s-]*(cups?|tbsp|tablespoons?|tsp|teaspoons?|oz|ounces?|lbs?|pounds?|g|grams?|ml|cans?|jars?|cloves?|slices?|pinch|handfuls?|pieces?|large|medium|small|bunch)?\b\.?\s*(of\s+)?/i, "").trim() || String(line).trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+function toGroceries(lines){
+  let n = 0;
+  for(const line of lines){
+    const text = groceryItem(line);
+    if(!text) continue;
+    const have = state.groceries.find(g => g.text.toLowerCase() === text.toLowerCase());
+    if(have){ if(have.done){ have.done = false; n++; } continue; }
+    state.groceries.push({id:newId("g"), text, done:false}); n++;
+  }
+  return n;
+}
+function fuelView(){
+  const f = view.cat || "all";
+  const list = state.recipes.filter(r => f === "all" || r.cat === f);
+  return `<div class="row" style="justify-content:space-between;margin-bottom:6px"><h2>Athlete fuel</h2><button class="btn" data-act="newrecipe">+ Add a recipe</button></div>
+    <p class="mute">Pick meals for your days, and send what you need to the grocery list. Change or remove any recipe, and add your favorites.</p>
+    <div class="row" style="margin:12px 0">${[["all", "All"], ...Object.entries(CATS)].map(([k, n]) => `<button class="chip" data-act="fcat" data-v="${k}" aria-pressed="${f === k}">${n}</button>`).join("")}</div>
+    <div class="wgrid">${list.map(r => `<div class="card wcard"><div class="row" style="justify-content:space-between"><h3>${esc(r.name)}</h3><span class="pill">${esc(CATS[r.cat])}</span></div>
+      <p class="small mute">About ${r.mins} min · serves ${r.serves}${r.note ? " · " + esc(r.note) : ""}</p>
+      <div class="row"><button class="btn small" data-act="mealsheet" data-id="${esc(r.id)}">Add to a day</button><button class="btn soft small" data-act="recipe" data-id="${esc(r.id)}">Open</button>
+        <button class="btn ghost small" data-act="togroc" data-id="${esc(r.id)}">To grocery list</button></div></div>`).join("")
+      || `<p class="small mute">Nothing here yet. Add one of your own.</p>`}</div>
+    ${starterRecipes().some(sr => !recipeOf(sr.id)) ? `<p class="small mute" style="margin-top:10px"><button class="linkish" data-act="restorerecipes">Bring back the starter recipes</button></p>` : ""}
+    <div class="tips">${shown(["fuelBefore", "fuelAfter", "foodFirst", "noDiet"]).map(tipHtml).join("")}</div>`;
+}
+let fdraft = null;
+function recipeEditor(){
+  const r = fdraft;
+  if(!r) return `<div class="card"><button class="btn" data-act="tab" data-to="fuel">Back to fuel</button></div>`;
+  return `<div class="cols two wide"><section class="card">
+    <h2>${r.isNew ? "Add a recipe" : "Change recipe"}</h2>
+    <div class="field" style="margin-top:14px"><label for="fname">Name</label><input type="text" id="fname" value="${esc(r.name)}" placeholder="Honey yogurt bowl"></div>
+    <div class="times2"><label>Kind <select id="fcat">${Object.entries(CATS).map(([k, n]) => `<option value="${k}"${k === r.cat ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+      <label>Minutes <input type="number" id="fmins" min="1" max="240" value="${r.mins}"></label></div>
+    <div class="times2" style="margin-top:10px"><label>Serves <input type="number" id="fserves" min="1" max="12" value="${r.serves}"></label><span></span></div>
+    <div class="field" style="margin-top:12px"><label for="fing">Ingredients, one a line</label><textarea id="fing" rows="7" placeholder="1 cup milk&#10;1 banana">${esc(r.ing.join("\n"))}</textarea></div>
+    <div class="field"><label for="fsteps">Steps, one a line</label><textarea id="fsteps" rows="6">${esc(r.steps.join("\n"))}</textarea></div>
+    <div class="field"><label for="fnote">A note (when to eat it, what it's good for)</label><input type="text" id="fnote" value="${esc(r.note)}"></div>
+    <div class="row" style="justify-content:space-between"><span>${r.isNew ? "" : `<button class="btn ghost" data-act="delrecipe">Remove this recipe</button>`}</span>
+      <span class="row"><button class="btn ghost" data-act="tab" data-to="fuel">Cancel</button><button class="btn" data-act="saverecipe">Save</button></span></div>
+  </section><section class="card"><h3>Good to know</h3>${shown(["fuelBefore", "fuelAfter", "foodFirst"]).map(tipHtml).join("")}</section></div>`;
+}
+function readFDraft(){
+  if(!fdraft) return;
+  const v = id => { const el = document.getElementById(id); return el ? el.value : null; };
+  const lines = t => String(t || "").split("\n").map(x => x.trim()).filter(Boolean);
+  if(v("fname") !== null){ fdraft.name = v("fname").trim(); fdraft.cat = CATS[v("fcat")] ? v("fcat") : fdraft.cat;
+    fdraft.mins = clamp(Number(v("fmins")) || 10, 1, 240); fdraft.serves = clamp(Number(v("fserves")) || 1, 1, 12);
+    fdraft.ing = lines(v("fing")); fdraft.steps = lines(v("fsteps")); fdraft.note = v("fnote").trim(); }
+}
+function groceryView(){
+  const g = state.groceries, left = g.filter(x => !x.done).length;
+  return `<div class="cols two wide"><section class="card">
+    <div class="row" style="justify-content:space-between"><h2>Grocery list</h2><span class="small mute">${g.length ? `${left} to get` : ""}</span></div>
+    <div class="addrow"><input type="text" id="gnew" placeholder="Add something" aria-label="Add something" enterkeyhint="done"><button class="btn" data-act="gadd">Add</button></div>
+    <div class="checks glist">${g.map(x => `<div class="gitem"><label class="check${x.done ? " on" : ""}"><input type="checkbox" data-act="gcheck" data-id="${esc(x.id)}"${x.done ? " checked" : ""}><span>${esc(x.text)}</span></label>
+      <button class="x" data-act="gdel" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.text)}">×</button></div>`).join("") || `<p class="small mute">Empty. Add things here, or send a recipe's ingredients from the Fuel tab.</p>`}</div>
+    ${g.length ? `<div class="row" style="margin-top:14px"><button class="btn soft" data-act="greset">Reset: untick everything</button><button class="btn ghost" data-act="gclear">Clear the list</button></div>` : ""}
+  </section><section class="card"><h3>From this week's meals</h3>
+    ${(() => { const ws = weekStart(todayKey()), rs = [...new Set(weekDays(ws).concat(weekDays(shift(ws, 7))).flatMap(d => peekDate(d).meals.map(m => m.rid)))].map(recipeOf).filter(Boolean);
+      return rs.length ? rs.map(r => `<div class="str"><b>${esc(r.name)}</b><button class="btn ghost small" data-act="togroc" data-id="${esc(r.id)}">Add ingredients</button></div>`).join("")
+        : `<p class="small mute">Meals you pick for this week and next show up here.</p>`; })()}</section></div>`;
 }
 
 /* ---- workouts ---- */
@@ -1187,7 +1546,7 @@ function workoutCard(w){
       ${w.stretch ? `<li>Gentle stretches <span class="mute">${w.stretch.length}</span></li>` : ""}</ul>
     <div class="row">
       <button class="btn small" data-act="dow" data-id="${esc(w.id)}">Start now</button>
-      ${w.starter ? `<button class="btn soft small" data-act="copyw" data-id="${esc(w.id)}">Copy and change</button>`
+      ${w.starter ? `<button class="btn soft small" data-act="copyw" data-id="${esc(w.id)}">Copy and change</button><button class="btn ghost small" data-act="hidew" data-id="${esc(w.id)}">Hide</button>`
                   : `<button class="btn soft small" data-act="editw" data-id="${esc(w.id)}">Change</button><button class="btn ghost small" data-act="delw" data-id="${esc(w.id)}">Remove</button>`}
     </div></div>`;
 }
@@ -1195,8 +1554,9 @@ function workoutsView(){
   return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>Workouts</h2><button class="btn" data-act="neww">+ Build a workout</button></div>
     <p class="mute">These are suggested in free time on the Week tab, and you keep the ones you want. ${state.workouts.length ? "" : "Until you have your own, it suggests the starters."}</p>
     ${state.workouts.length ? `<h3 class="sect">Yours</h3><div class="wgrid">${state.workouts.map(workoutCard).join("")}</div>` : ""}
-    <h3 class="sect">Starters</h3><div class="wgrid">${STARTERS.map(workoutCard).join("")}</div>
-    <div class="tips">${tipHtml("warm")}</div>`;
+    <h3 class="sect">Starters</h3><div class="wgrid">${STARTERS.filter(w => !state.hiddenStarters.includes(w.id)).map(workoutCard).join("")}</div>
+    ${state.hiddenStarters.length ? `<p class="small mute">${state.hiddenStarters.length} starter${state.hiddenStarters.length === 1 ? "" : "s"} hidden. <button class="linkish" data-act="unhidew">Show again</button></p>` : ""}
+    <div class="tips">${shown(["warm"]).map(tipHtml).join("")}</div>`;
 }
 let wdraft = null;
 function editorView(){
@@ -1286,12 +1646,29 @@ function runCard(){
   const wm = weeks.map(ws => milesIn(ws, logs)), top = Math.max(1, ...wm);
   const rw = runWeek(thisWs);
   return `<section class="card"><h2>Running</h2>
-    <div class="row" style="justify-content:space-between"><b>Your mile</b><span class="small">${Number.isFinite(best) ? "Best: <b>" + mmss(best) + "</b>" : "No mile time yet"}</span></div>
+    <div class="row" style="justify-content:space-between"><b>Your mile</b><span class="small">${Number.isFinite(best) ? "Best: <b>" + mmss(best) + "</b>" : "No mile time yet"}${(() => {
+      const g = parseMMSS(state.run.goal); if(!Number.isFinite(g)) return "";
+      return " · goal <b>" + mmss(g) + "</b>" + (Number.isFinite(best) ? (best <= g ? ": made it!" : ", " + (best - g) + " s to go") : ""); })()}</span></div>
     ${pts.length > 1 ? spark(pts.map(x => -x.secs)) + `<div class="sl">${pts.map(x => `<span><b>${mmss(x.secs)}</b>${x.first ? "start" : esc(tinyDate(x.d))}</span>`).join("")}</div>`
       : `<p class="small mute">${state.run.on ? "A timed mile comes after your first couple of weeks of running, then about once a month." : "Turn on runs in Settings."}</p>`}
     <h3 style="margin-top:14px">Miles each week</h3>
     <div class="bars">${weeks.map((ws, i) => `<div><i style="height:${Math.max(4, wm[i] / top * 100)}%"></i><span>${wm[i] ? wm[i] : ""}</span></div>`).join("")}</div>
     <p class="small mute">The last 8 weeks.${rw.on ? ` This week: ${milesIn(thisWs, logs)} of about ${rw.target} mi.` : ""} It grows by no more than 10% a week.</p></section>`;
+}
+function waterHistory(){
+  const goal = clamp(Number(state.prefs.waterGoal) || 90, 16, 200), days = [6, 5, 4, 3, 2, 1, 0].map(k => shift(todayKey(), -k));
+  const oz = days.map(d => Number(peekDay(d).water) || 0);
+  if(!oz.some(Boolean)) return "";
+  return `<section class="card"><h3>Water, the last 7 days</h3>
+    <div class="bars water">${days.map((d, i) => `<div><i style="height:${Math.max(4, Math.min(100, oz[i] / goal * 100))}%"${oz[i] >= goal ? ' class="met"' : ""}></i><span>${oz[i] || ""}</span></div>`).join("")}</div>
+    <p class="small mute">Goal met ${oz.filter(n => n >= goal).length} of 7 days. Goal: ${goal} oz.</p></section>`;
+}
+function savedTipsCard(){
+  const keys = Object.keys(state.tips.saved).filter(k => TIPS[k]);
+  if(!keys.length) return "";
+  return `<section class="card"><h3>Tips you saved</h3>
+    ${keys.map(k => `<div class="str"><span>${esc(TIPS[k].text)}<br><a class="small mute" href="${esc(SOURCES[TIPS[k].src])}" target="_blank" rel="noopener">${esc(SOURCE_NAMES[TIPS[k].src])}</a></span>
+      <button class="x" data-act="tipunsave" data-k="${k}" aria-label="Remove">×</button></div>`).join("")}</section>`;
 }
 function progressView(){
   const s = sessionsThisMonth(), kept = s.filter(Boolean).length;
@@ -1336,6 +1713,8 @@ function progressView(){
           : `<p class="small mute">Pick a few tests to repeat every few weeks, like how long you hold a plank. Watching them go up is the progress.</p>`}
       </section>
       ${runCard()}
+      ${waterHistory()}
+      ${savedTipsCard()}
       ${state.goals.swim.some(g => doneFor(g.id)) ? `<section class="card"><h3>Workouts toward swim goals</h3>
         ${state.goals.swim.filter(g => doneFor(g.id)).map(g => `<div class="str"><b>${esc(g.event)}</b><span class="h">${doneFor(g.id)} done</span></div>`).join("")}</section>` : ""}
     </div>
@@ -1614,9 +1993,18 @@ function sheetView(){
     const x = s.type === "extra" ? (peekDate(s.d).extras.find(y => y.id === s.id) || {}) : {};
     const kind = s.kind || x.type || "meet";
     body = `<h3>${s.type === "add" ? "Add to" : "Change"} ${DAY_NAMES[dayOf(s.d)]} ${tinyDate(s.d)}</h3>
-      ${s.type === "add" ? `<div class="row" style="margin-bottom:12px">${[["meet", "Meet"], ["game", "Game"], ["practice", "Extra practice"], ["workout", "Workout"], ["hw", "Homework"]].map(([k, n]) =>
+      ${s.type === "add" ? `<div class="row" style="margin-bottom:12px">${[["meet", "Meet"], ["game", "Game"], ["practice", "Extra practice"], ["run", "Run"], ["workout", "Workout"], ["hw", "Homework"]].map(([k, n]) =>
         `<button class="chip" data-act="addkind" data-v="${k}" aria-pressed="${kind === k}">${n}</button>`).join("")}</div>` : ""}
-      ${kind === "hw" ? `<div class="times2"><label>Starts <input type="time" id="sh-start" value="${state.prefs.hwAt}"></label>
+      ${kind === "run" ? (() => {
+          const style = s.style || "easy", rw = runWeek(weekStart(s.d)), per = rw.on ? rw.perRun : state.run.startMiles, r = runTarget(style, per);
+          return `<div class="row" style="margin-bottom:10px">${Object.entries(RUN_LABEL).map(([k, n]) => `<button class="chip" data-act="addrunstyle" data-v="${k}" aria-pressed="${style === k}">${n}</button>`).join("")}</div>
+            <div class="times2"><label>Starts <input type="time" id="sh-start" value="${s.at || "16:00"}"></label>
+              ${style === "mile" ? `<label>Time to beat <input type="text" id="sh-hi" inputmode="decimal" value="${r.hi ? mmss(r.hi) : ""}" placeholder="8:30"></label>`
+                : `<label>Miles <input type="number" id="sh-miles" min="0.1" max="30" step="0.1" inputmode="decimal" value="${r.miles}"></label>`}</div>
+            ${style === "mile" ? "" : `<div class="times2" style="margin-top:10px"><label>Aim, from <input type="text" id="sh-lo" inputmode="decimal" value="${r.lo ? mmss(r.lo) : ""}" placeholder="15:00"></label>
+              <label>to <input type="text" id="sh-hi" inputmode="decimal" value="${r.hi ? mmss(r.hi) : ""}" placeholder="17:00"></label></div>`}
+            <p class="small mute" style="margin-top:6px">Filled in with this week's plan. Change anything; leave the aim empty to go by feel.</p>`; })()
+      : kind === "hw" ? `<div class="times2"><label>Starts <input type="time" id="sh-start" value="${state.prefs.hwAt}"></label>
           <label>How long <select id="sh-min">${[30, 45, 60, 90, 120].map(n => `<option value="${n}"${n === 60 ? " selected" : ""}>${n < 60 ? n + " min" : n === 60 ? "1 hour" : n === 90 ? "1½ hours" : "2 hours"}</option>`).join("")}</select></label></div>
           <p class="small mute" style="margin-top:6px">For this day only.</p>`
       : kind === "workout" ? `<div class="field"><label for="sh-w">Workout</label><select id="sh-w">${allWorkouts().map(w => `<option value="${esc(w.id)}">${esc(w.name)}${w.light ? " (easy)" : ""}</option>`).join("")}</select></div>
@@ -1635,6 +2023,32 @@ function sheetView(){
       <div class="row" style="margin-top:14px;justify-content:space-between">
         <span>${s.pid ? `<button class="btn ghost small" data-act="unplan">Take it off the plan</button>` : ""}</span>
         <span class="row"><button class="btn ghost" data-act="closesheet">Cancel</button><button class="btn" data-act="savemove">Save</button></span></div>`;
+  }else if(s.type === "routine"){
+    const cur = peekDate(s.d).routine, best = routineFor(s.d, planDay(s.d));
+    body = `<h3>Checklist for ${DAY_NAMES[dayOf(s.d)]} ${tinyDate(s.d)}</h3>
+      <div class="checkpick">${state.routines.map(r => `<button class="chip" data-act="rpick" data-d="${s.d}" data-id="${esc(r.id)}" aria-pressed="${cur === r.id}">${esc(r.name)}${best === r && cur !== r.id ? " · fits today" : ""}</button>`).join("")}
+        <button class="chip" data-act="rpick" data-d="${s.d}" data-id="" aria-pressed="${!cur}">None</button></div>
+      <p class="small mute" style="margin-top:8px">Change the checklists themselves in Settings, under Usual routines.</p>
+      <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn ghost" data-act="closesheet">Done</button></div>`;
+  }else if(s.type === "meal"){
+    const r = recipeOf(s.rid);
+    if(!r){ sheet = null; return ""; }
+    const ws = weekStart(todayKey()), opts = Array.from({length:14}, (_, i) => shift(ws, i)).filter(d => d >= todayKey());
+    const pick = opts.includes(s.d) ? s.d : opts[0];
+    const slot = {breakfast:"breakfast", before:"before", after:"after", dinner:"dinner"}[r.cat] || "snack";
+    body = `<h3>Add ${esc(r.name)}</h3>
+      <div class="times2"><label>Day <select id="sh-day">${opts.map(d => `<option value="${d}"${d === pick ? " selected" : ""}>${esc(shortDate(d))}</option>`).join("")}</select></label>
+        <label>Meal <select id="sh-slot">${Object.entries(SLOTS).map(([k, n]) => `<option value="${k}"${k === slot ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>
+      <label class="toggle small" style="margin-top:12px"><input type="checkbox" id="sh-groc" checked> <span>Add its ingredients to the grocery list</span></label>
+      <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn ghost" data-act="closesheet">Cancel</button><button class="btn" data-act="savemeal">Add</button></div>`;
+  }else if(s.type === "recipe"){
+    const r = recipeOf(s.rid);
+    if(!r){ sheet = null; return ""; }
+    body = `<h3>${esc(r.name)}</h3><p class="small mute">${esc(CATS[r.cat])} · about ${r.mins} min · serves ${r.serves}${r.note ? " · " + esc(r.note) : ""}</p>
+      <h4>You need</h4><ul class="ing">${r.ing.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+      ${r.steps.length ? `<h4>How</h4><ol class="ing">${r.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}
+      <div class="row" style="margin-top:14px;justify-content:space-between"><span class="row"><button class="btn soft small" data-act="editrecipe" data-id="${esc(r.id)}">Change</button><button class="btn ghost small" data-act="togroc" data-id="${esc(r.id)}">To grocery list</button></span>
+        <span class="row"><button class="btn ghost" data-act="closesheet">Close</button><button class="btn" data-act="mealsheet" data-id="${esc(r.id)}">Add to a day</button></span></div>`;
   }else if(s.type === "school"){
     const sc = schoolOf(s.d), usual = state.prefs.schoolDays.includes(dayOf(s.d)), o = peekDate(s.d).school;
     body = `<h3>School, ${DAY_NAMES[dayOf(s.d)]} ${tinyDate(s.d)}</h3>
@@ -1733,6 +2147,7 @@ function settingsView(){
       <select aria-label="Stretch after" data-set="actkind" data-id="${esc(a.id)}">${kindOpts(a.kind)}</select>
       <div class="actmore">
         <label class="toggle small" title="Counts as a strength day"><input type="checkbox" data-set="actstrength" data-id="${esc(a.id)}"${a.strength ? " checked" : ""}> Strength day</label>
+        <label class="small bufsel">Ready and drive <select aria-label="Minutes to get ready and drive, before and after ${esc(a.name)}" data-set="actbuf" data-id="${esc(a.id)}">${BUFS.map(n => `<option value="${n}"${n === a.buf ? " selected" : ""}>${n ? n + " min" : "none"}</option>`).join("")}</select></label>
         <button class="btn ghost small" data-act="actex" data-id="${esc(a.id)}">Exercises${a.exercises.length ? " (" + a.exercises.length + ")" : ""}</button>
         <button class="x" data-act="delact" data-id="${esc(a.id)}" aria-label="Remove ${esc(a.name)}">×</button></div></div>`).join("");
   const days = SETTINGS_ORDER.map(d => {
@@ -1776,18 +2191,25 @@ function settingsView(){
     <div class="cols">
       <section class="card">
         <div class="set"><h3>What you do</h3>
-          <p class="small mute">Add a new sport or rename one. The menu picks the stretches that come after it. Tick Strength for ones like dry land, so strength days get spread out.</p>
+          <p class="small mute">Add a new sport or rename one. The menu picks the stretches that come after it. Tick Strength for ones like dry land, so strength days get spread out. "Ready and drive" is blocked off before and after, so nothing else lands in it.</p>
           <div class="acts">${acts}</div>
           <button class="btn soft small" style="margin-top:10px" data-act="addact">+ Add an activity</button></div>
         <div class="set"><h3>Running</h3>
           <label class="toggle"><input type="checkbox" data-set="runOn"${state.run.on ? " checked" : ""}><span>Plan runs for me</span></label>
-          <div class="times" style="margin-top:10px"><label for="runmile">Your mile time</label><input type="text" id="runmile" data-set="runMile" inputmode="decimal" value="${esc(state.run.mile)}" placeholder="9:00"></div>
+          <div class="times" style="margin-top:10px"><label for="runmile">Your mile time</label><input type="text" id="runmile" data-set="runMile" inputmode="decimal" value="${esc(state.run.mile)}" placeholder="9:00">
+            <label for="rungoal">Mile goal</label><input type="text" id="rungoal" data-set="runGoal" inputmode="decimal" value="${esc(state.run.goal)}" placeholder="8:30"></div>
           <p class="small mute" style="margin:12px 0 8px">Runs a week</p>
           <div class="row">${[1, 2, 3].map(n => `<button class="chip" data-act="runper" data-v="${n}" aria-pressed="${state.run.perWeek === n}">${n}</button>`).join("")}</div>
           <p class="small mute" style="margin-top:8px">Each run's distance and aim are picked for you, from your mile time and what you really ran. It starts at ${state.run.startMiles} miles a run, adds no more than 10% a week, and plans fewer in a busy week.</p></div>
         <div class="set"><h3>Extra workouts</h3>
           <p class="small mute" style="margin-bottom:8px">How many are suggested each week, in free time</p>
-          <div class="row">${[0, 1, 2, 3, 4].map(n => chip("extraPerWeek", n, p.extraPerWeek, n === 0 ? "None" : String(n))).join("")}</div></div>
+          <div class="row">${[0, 1, 2, 3, 4].map(n => chip("extraPerWeek", n, p.extraPerWeek, n === 0 ? "None" : String(n))).join("")}</div>
+          <div class="times" style="margin-top:10px"><label for="bufx">Runs and workouts: ready and back</label><select id="bufx" data-set="bufExtra">${BUFS.map(n => `<option value="${n}"${n === p.bufExtra ? " selected" : ""}>${n ? n + " min" : "none"}</option>`).join("")}</select></div>
+          <p class="small mute" style="margin-top:8px">Runs come first, then workouts. One extra a day at most, none on a day with more than 2 hours of practice or on a recovery day, and one day a week left free. You can still add anything yourself.</p></div>
+        <div class="set"><h3>Water</h3>
+          <div class="times"><label for="wgoal">Daily goal (oz)</label><input type="number" id="wgoal" data-set="waterGoal" inputmode="numeric" min="16" max="200" step="4" value="${p.waterGoal}">
+            <label for="wbottle">Your bottle</label><select id="wbottle" data-set="bottle">${[12, 16, 20, 24, 32, 40].map(n => `<option value="${n}"${n === p.bottle ? " selected" : ""}>${n} oz</option>`).join("")}</select></div>
+          <label class="toggle" style="margin-top:10px"><input type="checkbox" data-set="waterOn"${p.waterOn ? " checked" : ""}><span>Water reminders in Calendar, before and after practice</span></label></div>
         <div class="set"><h3>Sunday planning</h3>
           <label class="toggle"><input type="checkbox" data-set="planOn"${p.planOn ? " checked" : ""}><span>Remind me to plan next week</span></label>
           <div class="times" style="margin-top:10px"><label for="planat">Sundays at</label><input type="time" id="planat" data-set="planAt" value="${p.planAt}"></div>
@@ -1798,6 +2220,17 @@ function settingsView(){
         <div class="set"><label class="toggle"><input type="checkbox" data-set="sound"${p.sound ? " checked" : ""}><span>A soft beep when each hold ends</span></label></div>
       </section>
       <section class="card">
+        <div class="set"><h3>Usual routines</h3>
+          <p class="small mute">Checklists you use again and again. Pick one for a day on Today or the Week tab.</p>
+          ${state.routines.map(r => `<div class="routine">
+            <div class="row" style="gap:8px"><input type="text" aria-label="Checklist name" data-set="rname" data-id="${esc(r.id)}" value="${esc(r.name)}" style="flex:1;min-width:160px">
+              <select aria-label="Used for" data-set="rfor" data-id="${esc(r.id)}">${Object.entries(ROUTINE_FOR).map(([k, n]) => `<option value="${k}"${k === r.for ? " selected" : ""}>${n}</option>`).join("")}</select></div>
+            ${r.items.map(i => `<div class="ritem"><input type="text" aria-label="Step" data-set="ritem" data-id="${esc(r.id)}" data-i="${esc(i.id)}" value="${esc(i.text)}"><button class="x" data-act="rdelitem" data-id="${esc(r.id)}" data-i="${esc(i.id)}" aria-label="Remove step">×</button></div>`).join("")}
+            <div class="row"><button class="btn soft small" data-act="raddi" data-id="${esc(r.id)}">+ Add a step</button><button class="btn ghost small" data-act="rdel" data-id="${esc(r.id)}">Delete checklist</button></div></div>`).join("")}
+          <div class="row" style="margin-top:10px"><button class="btn soft small" data-act="rnew">+ New checklist</button>
+            ${starterRoutines().some(sr => !routineOf(sr.id)) ? `<button class="btn ghost small" data-act="rrestore">Bring back the starters</button>` : ""}</div></div>
+      </section>
+      <section class="card">
         <div class="set"><h3>Your stretches</h3>
           <p class="small mute">Add one you like, and pick which stretches it joins.</p>
           ${state.stretches.map(x => `<div class="str"><b>${esc(x.name)}</b><button class="btn ghost small" data-act="editstretch" data-id="${esc(x.id)}">Change</button></div>`).join("")}
@@ -1806,6 +2239,7 @@ function settingsView(){
           ${state.exercises.length ? state.exercises.map(x => `<div class="str"><b>${esc(x.name)}</b><button class="x" data-act="delex" data-id="${esc(x.id)}" aria-label="Remove">×</button></div>`).join("") : `<p class="small mute">Exercises you add while building a workout show up here.</p>`}</div>
       </section>
       <section class="card">
+        ${Object.keys(state.tips.hidden).length ? `<p class="small mute">${Object.keys(state.tips.hidden).length} tip${Object.keys(state.tips.hidden).length === 1 ? "" : "s"} hidden. <button class="linkish" data-act="tipsunhide">Show them again</button></p>` : ""}
         <h3>Keep it safe</h3>
         <p class="small mute">Everything lives on this iPad only. ${persisted ? "iPadOS has agreed to keep this app's data." : "iPadOS hasn't promised to keep this app's data yet, so a backup is a good idea."}
           Removing Sunday Ribbons from the Home Screen deletes it.</p>
@@ -1834,6 +2268,12 @@ function setting(el){
   }
   else if(k === "actkind"){ const a = actOf(id); if(a && KINDS[el.value]) a.kind = el.value; }
   else if(k === "actstrength"){ const a = actOf(id); if(a) a.strength = !!el.checked; }
+  else if(k === "actbuf"){ const a = actOf(id); if(a) a.buf = clamp(Number(el.value) || 0, 0, 90); }
+  else if(k === "bufExtra" || k === "bottle"){ state.prefs[k] = clamp(Number(el.value) || 0, 0, 64); }
+  else if(k === "waterGoal"){ const n = Number(el.value); if(n >= 16 && n <= 200) state.prefs.waterGoal = Math.round(n); else el.value = state.prefs.waterGoal; }
+  else if(k === "rname"){ const r = routineOf(id); if(r){ r.name = el.value.trim() || r.name; el.value = r.name; } }
+  else if(k === "rfor"){ const r = routineOf(id); if(r && ROUTINE_FOR[el.value]) r.for = el.value; }
+  else if(k === "ritem"){ const r = routineOf(id), it = r && r.items.find(x => x.id === el.dataset.i); if(it) it.text = el.value.trim(); }
   else if(k === "eact" || k === "estart" || k === "eend"){
     const e = (state.week[d] || []).find(x => x.id === id);
     if(!e) return;
@@ -1842,7 +2282,13 @@ function setting(el){
     if(k === "eend" && isTime(el.value)) e.end = el.value;
   }
   else if(["morningWeekday", "morningWeekend", "hwAt", "schoolStart", "schoolEnd", "planAt"].includes(k)){ if(isTime(el.value)) state.prefs[k] = el.value; }
-  else if(k === "sound" || k === "schoolOn" || k === "planOn"){ state.prefs[k] = !!el.checked; }
+  else if(k === "sound" || k === "schoolOn" || k === "planOn" || k === "waterOn"){ state.prefs[k] = !!el.checked; }
+  else if(k === "runGoal"){
+    const t = parseRunTime(el.value);
+    if(!el.value.trim()) state.run.goal = "";
+    else if(Number.isFinite(t) && t >= 180 && t <= 1800){ state.run.goal = mmss(t); el.value = state.run.goal; }
+    else{ el.value = state.run.goal; toast("Write it like 8:30"); }
+  }
   else if(k === "runOn"){ state.run.on = !!el.checked; if(state.run.on && !state.run.start) state.run.start = weekStart(todayKey()); }
   else if(k === "runMile"){
     const t = parseRunTime(el.value);
@@ -1905,7 +2351,15 @@ function weekIcs(ws){
       lines.push("BEGIN:VEVENT", `UID:ribbon-${d}-${String(it.key || it.id).replace(/[^\w-]/g, "")}@ribbon.app`, `DTSTAMP:${now}`,
         `DTSTART:${icsStamp(d, start)}`, `DTEND:${icsStamp(d, mins(end) > mins(start) ? end : hhmm(mins(start) + 15))}`, `SUMMARY:${icsText(title)}`);
       if(it.one) lines.push(`DESCRIPTION:${icsText("One thing to work on: " + it.one)}`);
-      if(["stretch", "workout", "recovery", "run"].includes(it.type)) lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsText(title)}`, "TRIGGER:-PT10M", "END:VALARM");
+      const alarm = (text, trigger) => lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsText(text)}`, `TRIGGER:${trigger}`, "END:VALARM");
+      const water = state.prefs.waterOn;
+      if(it.type === "practice" || isEvent(it)){
+        /* water two hours ahead (AAP: 12 to 20 oz two to three hours before), and the getting-ready time */
+        if(water && mins(it.at) >= 10 * 60) alarm(`Water: drink 12 to 20 oz before ${title}`, "-PT2H");
+        if(it.buf) alarm(`Time to get ready for ${title}.${water ? " Fill your water bottle." : ""}`, `-PT${it.buf}M`);
+      }
+      if(it.type === "stretch" && water && String(it.key).startsWith("after-")) alarm(`${title}. Drink water, and have a snack with carbs and protein within an hour.`, "-PT10M");
+      else if(["stretch", "workout", "recovery", "run"].includes(it.type)) alarm(title, `-PT${Math.max(10, it.buf || 0)}M`);
       lines.push("END:VEVENT");
     }
   }
@@ -1939,11 +2393,13 @@ app.addEventListener("click", ev => {
   if(!b || b.disabled) return;
   const a = b.dataset.act;
   if(view.s === "wedit") readWDraft();
+  if(view.s === "fedit") readFDraft();
   if(a === "tab"){
     const to = b.dataset.to;
     if(to === "week") go({s:"week", ws:b.dataset.ws || (view.s === "today" && view.d !== todayKey() ? weekStart(view.d)
       : weekStart(dayOf(todayKey()) === "sun" ? shift(todayKey(), 1) : todayKey()))});     /* on a Sunday: the week being planned */
-    else if(["settings", "workouts", "progress"].includes(to)) go({s:to});
+    else if(["settings", "workouts", "progress", "groceries"].includes(to)) go({s:to});
+    else if(to === "fuel") go({s:"fuel", fd:b.dataset.d || (view.s === "today" ? view.d : todayKey())});
     else go({s:"today", d:view.s === "today" || view.s === "log" || view.s === "stretch" ? (view.d || todayKey()) : todayKey()});
   }
   else if(a === "day"){ const n = Number(b.dataset.n); go({s:"today", d:n ? shift(view.d, n) : todayKey()}); }
@@ -2008,10 +2464,72 @@ app.addEventListener("click", ev => {
     dateRec(nd).planned.push(r); save(); sheet = null; render(); toast(s.pid ? "Changed" : "Kept");
   }
   else if(a === "unplanrun"){
+    /* taking a run off never locks anything out: the plan can suggest it again, and + Add puts one back */
     const r = dateRec(sheet.d); r.planned = r.planned.filter(x => x.id !== sheet.pid);
-    if(!r.dropped.includes(sheet.d + ":run")) r.dropped.push(sheet.d + ":run");
-    save(); sheet = null; render();
+    save(); sheet = null; render(); toast("Taken off. + Add puts a run back any time.");
   }
+  else if(a === "addrunstyle"){ sheet.style = b.dataset.v; render(); }
+  else if(a === "unhide"){ for(const d of weekDays(b.dataset.ws)) dateRec(d).dropped = []; save(); render(); }
+  /* checklists */
+  else if(a === "rsheet"){ sheet = {type:"routine", d:b.dataset.d}; render(); }
+  else if(a === "rpick"){ dateRec(b.dataset.d).routine = b.dataset.id || ""; save(); sheet = null; render(); }
+  else if(a === "rfill"){
+    for(const d of weekDays(b.dataset.ws)){ const r = dateRec(d); if(!r.routine){ const fit = routineFor(d, planDay(d)); if(fit) r.routine = fit.id; } }
+    save(); render(); toast("Checklists filled in. Tap any to change it.");
+  }
+  else if(a === "planok"){ const r = dateRec(b.dataset.ws); r.ok = !r.ok; save(); render(); }
+  else if(a === "rnew"){ state.routines.push({id:newId("r"), name:"New checklist", for:"any", items:[{id:newId("ri"), text:""}]}); save(); render(); }
+  else if(a === "rdel"){ const r = routineOf(b.dataset.id); if(r && confirm(`Delete the "${r.name}" checklist?`)){ state.routines = state.routines.filter(x => x !== r); save(); render(); } }
+  else if(a === "raddi"){ const r = routineOf(b.dataset.id); if(r){ r.items.push({id:newId("ri"), text:""}); save(); render();
+    const all = app.querySelectorAll(`input[data-set="ritem"][data-id="${r.id}"]`); if(all.length) try{ all[all.length - 1].focus(); }catch(e){} } }
+  else if(a === "rdelitem"){ const r = routineOf(b.dataset.id); if(r){ r.items = r.items.filter(i => i.id !== b.dataset.i); save(); render(); } }
+  else if(a === "rrestore"){ for(const sr of starterRoutines()) if(!routineOf(sr.id)) state.routines.push(sr); save(); render(); }
+  /* water */
+  else if(a === "water"){ const r = dayRec(b.dataset.d); r.water = Math.max(0, (Number(r.water) || 0) + Number(b.dataset.n)); save(); render(); }
+  /* tips */
+  else if(a === "tipsave"){ state.tips.saved[b.dataset.k] = new Date(clock()).toISOString(); save(); render(); toast("Saved. It's on Progress."); }
+  else if(a === "tipunsave"){ delete state.tips.saved[b.dataset.k]; save(); render(); }
+  else if(a === "tiphide"){ state.tips.hidden[b.dataset.k] = new Date(clock()).toISOString(); delete state.tips.saved[b.dataset.k]; save(); render(); toast("Hidden. Settings can bring it back."); }
+  else if(a === "tipsunhide"){ state.tips.hidden = {}; save(); render(); }
+  /* fuel and groceries */
+  else if(a === "fcat"){ view.cat = b.dataset.v; render(); }
+  else if(a === "recipe"){ sheet = {type:"recipe", rid:b.dataset.id}; render(); }
+  else if(a === "mealsheet"){ sheet = {type:"meal", rid:b.dataset.id, d:view.fd || (view.s === "today" ? view.d : todayKey())}; render(); }
+  else if(a === "savemeal"){
+    const d = val("sh-day"), slot = val("sh-slot"), groc = (document.getElementById("sh-groc") || {}).checked, r = recipeOf(sheet.rid);
+    if(!r || !/^\d{4}-\d\d-\d\d$/.test(d)) return;
+    dateRec(d).meals.push({id:newId("m"), rid:r.id, slot:SLOTS[slot] ? slot : "snack"});
+    const n = groc ? toGroceries(r.ing) : 0;
+    save(); sheet = null; render(); toast(`Added to ${shortDate(d)}${n ? ", and " + n + " thing" + (n === 1 ? "" : "s") + " to the grocery list" : ""}`);
+  }
+  else if(a === "delmeal"){ const r = dateRec(b.dataset.d); r.meals = r.meals.filter(m => m.id !== b.dataset.id); save(); render(); }
+  else if(a === "togroc"){ const r = recipeOf(b.dataset.id); if(r){ const n = toGroceries(r.ing); save(); render(); toast(n ? `${n} thing${n === 1 ? "" : "s"} added to the grocery list` : "It's all on the list already"); } }
+  else if(a === "newrecipe"){ fdraft = {isNew:true, id:"", name:"", cat:"mine", mins:10, serves:1, ing:[], steps:[], note:"", starter:false}; sheet = null; view = {s:"fedit"}; render(); }
+  else if(a === "editrecipe"){ const r = recipeOf(b.dataset.id); if(r){ fdraft = {...r, ing:r.ing.slice(), steps:r.steps.slice(), isNew:false}; sheet = null; view = {s:"fedit"}; render(); } }
+  else if(a === "saverecipe"){
+    readFDraft();
+    if(!fdraft.name){ toast("Give it a name"); return; }
+    const r = {id:fdraft.id || newId("f"), name:fdraft.name, cat:fdraft.cat, mins:fdraft.mins, serves:fdraft.serves, ing:fdraft.ing, steps:fdraft.steps, note:fdraft.note, starter:!!fdraft.starter};
+    const i = state.recipes.findIndex(x => x.id === r.id);
+    if(i >= 0) state.recipes[i] = r; else state.recipes.push(r);
+    fdraft = null; save(); go({s:"fuel"}); toast("Saved");
+  }
+  else if(a === "delrecipe"){
+    if(fdraft && confirm(`Remove "${fdraft.name}"?`)){ state.recipes = state.recipes.filter(x => x.id !== fdraft.id); fdraft = null; save(); go({s:"fuel"}); }
+  }
+  else if(a === "restorerecipes"){ for(const sr of starterRecipes()) if(!recipeOf(sr.id)) state.recipes.push(sr); save(); render(); }
+  else if(a === "gadd"){
+    const el = document.getElementById("gnew"), t = el ? el.value.trim() : "";
+    if(!t) return;
+    state.groceries.push({id:newId("g"), text:t.slice(0, 80), done:false}); save(); render();
+    const f = document.getElementById("gnew"); if(f) try{ f.focus(); }catch(e){}
+  }
+  else if(a === "gdel"){ state.groceries = state.groceries.filter(g => g.id !== b.dataset.id); save(); render(); }
+  else if(a === "greset"){ state.groceries.forEach(g => { g.done = false; }); save(); render(); toast("Everything unticked"); }
+  else if(a === "gclear"){ if(confirm("Clear the whole grocery list?")){ state.groceries = []; save(); render(); } }
+  /* workouts: hide a starter, bring it back */
+  else if(a === "hidew"){ if(!state.hiddenStarters.includes(b.dataset.id)) state.hiddenStarters.push(b.dataset.id); save(); render(); }
+  else if(a === "unhidew"){ state.hiddenStarters = []; save(); render(); }
   else if(a === "editextra"){ sheet = {type:"extra", d:b.dataset.d, id:b.dataset.id}; render(); }
   else if(a === "closesheet"){ sheet = null; render(); }
   else if(a === "savepractice"){
@@ -2033,6 +2551,20 @@ app.addEventListener("click", ev => {
     }
     if(kind === "workout"){
       if(isTime(st) && workoutOf(val("sh-w"))){ r.planned.push({id:newId("p"), wid:val("sh-w"), at:st}); save(); sheet = null; render(); }
+      return;
+    }
+    if(kind === "run"){
+      const style = s.style || "easy", hi = val("sh-hi").trim() ? parseRunTime(val("sh-hi")) : 0, lo = val("sh-lo").trim() ? parseRunTime(val("sh-lo")) : 0;
+      if(!isTime(st)){ toast("Pick a time"); return; }
+      if(!Number.isFinite(hi) || !Number.isFinite(lo)){ toast("Write times like 16:30"); return; }
+      const run = {id:newId("p"), wid:"run", kind:"run", at:st, style, miles:1, lo:0, hi:0};
+      if(style === "mile") run.hi = hi;
+      else{
+        const m = Number(val("sh-miles"));
+        if(!(m >= 0.1 && m <= 30)){ toast("Put in the miles"); return; }
+        run.miles = Math.round(m * 10) / 10; run.lo = lo && hi ? Math.min(lo, hi) : lo || hi; run.hi = lo && hi ? Math.max(lo, hi) : lo || hi;
+      }
+      r.planned.push(run); r.dropped = r.dropped.filter(k => k !== s.d + ":run"); save(); sheet = null; render(); toast("Run added");
       return;
     }
     const en = val("sh-end");
@@ -2073,6 +2605,7 @@ app.addEventListener("click", ev => {
   else if(a === "ics"){
     const ws = view.ws || weekStart(todayKey());
     const how = shareFile(`sunday-ribbons-week-${ws}.ics`, "text/calendar", weekIcs(ws));
+    if(how){ dateRec(ws).sent = true; save(); render(); }
     toast(how === "share" ? "Pick Calendar to add the week" : how ? "Open the file to add it to Calendar" : "Couldn't make the file");
   }
   /* workouts */
@@ -2175,7 +2708,7 @@ app.addEventListener("click", ev => {
     else toast("Couldn't make the file");
   }
   else if(a === "addact"){
-    state.acts.push({id:newId("a"), name:"New activity", kind:"whole", strength:false, exercises:[]}); save(); render();
+    state.acts.push({id:newId("a"), name:"New activity", kind:"whole", strength:false, exercises:[], buf:20}); save(); render();
     const inputs = app.querySelectorAll('[data-set="actname"]'); const last = inputs[inputs.length - 1];
     if(last){ try{ last.focus(); last.select(); }catch(e){} }
   }
@@ -2204,6 +2737,8 @@ app.addEventListener("change", ev => {
   }
   if(t.dataset && t.dataset.act === "recovery"){ const r = dateRec(t.dataset.d); r.recovery = !!t.checked; save(); render(); return; }
   if(t.dataset && t.dataset.act === "lightweek"){ dateRec(t.dataset.ws).light = !!t.checked; save(); render(); return; }
+  if(t.dataset && t.dataset.act === "rcheck"){ const r = dayRec(t.dataset.d); r.checks = r.checks || {}; if(t.checked) r.checks[t.dataset.id] = new Date(clock()).toISOString(); else delete r.checks[t.dataset.id]; save(); render(); return; }
+  if(t.dataset && t.dataset.act === "gcheck"){ const g = state.groceries.find(x => x.id === t.dataset.id); if(g){ g.done = !!t.checked; save(); render(); } return; }
   if(t.dataset && t.dataset.act === "schoolweek"){
     for(const d of schoolWeekDays(t.dataset.ws)) dateRec(d).school = t.checked ? {off:true} : null;
     save(); render(); toast(t.checked ? "No school this week" : "School is back this week"); return;
@@ -2211,6 +2746,7 @@ app.addEventListener("change", ev => {
   if(t.dataset && t.dataset.set) setting(t);
 });
 app.addEventListener("focusout", ev => settleField(ev.target));
+app.addEventListener("keydown", ev => { if(ev.key === "Enter" && ev.target.id === "gnew"){ ev.preventDefault(); const b = app.querySelector('[data-act="gadd"]'); if(b) b.click(); } });
 app.addEventListener("input", ev => {
   if(ev.target.id === "effort"){ const p = $("#pct"); if(p) p.textContent = ev.target.value + "%"; if(draft) draft.effort = Number(ev.target.value); }
 });
