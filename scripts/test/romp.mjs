@@ -88,6 +88,8 @@ ok(kinds.worm.t.w > 220, "a long doodle is longer than the Gap: " + kinds.worm.t
 /* ---- the drawing card: Apple Pencil, and no marks from a resting palm ---- */
 await g.ev("openCard()");
 ok(await g.ev("cardOpen && !document.getElementById('card').hidden"), "the pencil button opens the drawing card");
+ok(await g.ev("guideShows()"), "drawing for a place, the pad shows its size guide");
+ok(await g.ev("(() => { tracePic = {width: 10, height: 10}; const on = guideShows(); tracePic = null; return !on; })()"), "but not over a photo being traced");
 ok(await g.ev("document.getElementById('done').disabled"), "nothing drawn yet: 'Let it go!' waits");
 await g.ev(`(() => { const r = pad.getBoundingClientRect();
   padDown({pointerId: 1, pointerType: "touch", clientX: r.left + 10, clientY: r.top + 10});
@@ -1087,6 +1089,7 @@ eq(await g.ev("[curPanel().cast[1].facing, curPanel().cast[1].size]"), [-1, 1.25
 // Draw someone: the drawing card, kept in the book and put in the panel
 await g.click("#cDraw");
 eq(await g.ev("[cardOpen, document.getElementById('done').textContent]"), [true, "Put it in"], "+ Draw someone opens the drawing card");
+eq(await g.ev("[guideShows(), document.getElementById('card').classList.contains('set')]"), [false, false], "drawing someone for a comic: no place guide, Tinker still there");
 await g.ev(`(() => { strokes = ${J(D.mouse)}; syncCard(); letItGo(); })()`);
 eq(await g.ev("[cardOpen, book.length, chars.length, curPanel().cast.length, curPanel().cast[2].doodle === book[2].id]"), [false, 3, 0, 3, true],
    "a doodle drawn for a comic goes in the book and the panel, and not into the world");
@@ -1181,10 +1184,43 @@ eq(await g.ev("[...document.querySelectorAll('#cBeats .what')].map(e => e.textCo
    ["1. Bob walks →", "2. Bob says “Hi Ann!”", "3. Ann says “Not now”"], "the script reads as a list");
 await g.ev(`(() => { const sel = document.querySelectorAll("#cBeats select")[2]; sel.value = "with"; sel.dispatchEvent(new Event("change")); return true; })()`);
 eq(await g.ev("curPanel().beats[2].when"), "with", "a step's timing is picked from its list");
-await g.ev(`document.querySelectorAll("#cBeats .tool")[4].click()`);   // step 3's ↑
+await g.ev(`document.querySelectorAll("#cBeats [aria-label=Earlier]")[2].click()`);   // step 3's ↑
 eq(await g.ev("curPanel().beats.map(b => b.who)"), [0, 1, 0], "↑ moves a step earlier");
-await g.ev(`document.querySelectorAll("#cBeats .tool")[4].click()`);
+await g.ev(`document.querySelectorAll("#cBeats [aria-label=Earlier]")[2].click()`);
 eq(await g.ev("curPanel().beats.map(b => b.who)"), [0, 0, 1], "and back");
+// changing a step in place: where a walk goes, what a bubble says
+const edStep = i => `document.querySelectorAll("#cBeats li")[${i}].querySelector("[aria-label^=Change]").click()`;
+const tapScene = f => `(() => { const cv = document.getElementById("cSceneCv"), r = cv.getBoundingClientRect(), R = cSceneRect;
+  sceneDown({currentTarget: cv, pointerId: 1, clientX: r.left + R.x + R.w * ${f}, clientY: r.top + R.y + R.h * .9}); return true; })()`;
+await g.ev(edStep(0));
+ok(await g.ev("cAim && cRedo === 0 && document.getElementById('cAim').textContent === 'Tap where Bob walks to now' && document.querySelectorAll('#cBeats li')[0].classList.contains('on')"),
+   "✎ on a walk asks where to now, and marks that step");
+await g.ev(tapScene(.3));
+eq(await g.ev("[cAim, cRedo, curPanel().beats.length, Math.round(curPanel().beats[0].to * 10), curPanel().beats[0].when]"), [false, -1, 3, 3, "open"],
+   "a tap moves where that walk goes: nothing is added, and its timing stays");
+await g.ev(edStep(0)); await g.ev(tapScene(.8));
+eq(await g.ev("Math.round(curPanel().beats[0].to * 10)"), 8, "and back");
+await g.ev(edStep(1));
+eq(await g.ev("[document.getElementById('cSayRow').hidden, document.getElementById('cSayIn').value, document.getElementById('cSayOk').textContent, cSel]"),
+   [false, "Hi Ann!", "Change", 0], "✎ on a bubble gives its words back to change, and picks who says them");
+await g.ev(`document.getElementById("cSayIn").value = "Hello   Ann"`);
+await g.click("#cSayOk");
+eq(await g.ev("[curPanel().beats.map(b => b.text || ''), curPanel().beats[1].when, document.getElementById('cSayOk').textContent, cRedo]"),
+   [["", "Hello Ann", "Not now"], "after", "Add", -1], "Change keeps the step in its place, with its timing");
+await g.ev(edStep(1));
+await g.ev(`document.getElementById("cSayIn").value = "   "`);
+await g.click("#cSayOk");
+eq(await g.ev("curPanel().beats[1].text"), "Hello Ann", "emptied words leave the old ones");
+await g.ev(edStep(2));
+await g.click("#cSayNo");
+eq(await g.ev("[cRedo, document.getElementById('cSayOk').textContent, curPanel().beats[2].text]"), [-1, "Add", "Not now"], "Not now changes nothing");
+await g.ev(edStep(0)); await g.ev(edStep(0));
+eq(await g.ev("[cAim, cRedo]"), [false, -1], "✎ tapped twice: never mind");
+await g.ev(edStep(1));
+await g.ev(`document.getElementById("cSayIn").value = "Hi Ann!"`);
+await g.click("#cSayOk");
+eq(await g.ev("curPanel().beats.map(b => [b.who, b.do, b.text || '', b.when])"),
+   [[0, "walk", "", "open"], [0, "say", "Hi Ann!", "after"], [1, "say", "Not now", "with"]], "the script is as it was");
 // playing it out, in order
 const steps = await g.ev(`(() => { startPlay([[0, 0]], 0, "scene"); const at = [];
   for(let i = 0; i < 60 * 20; i++){ sceneTick(STEP); const st = scene.beats.map(s => s.state).join("");
@@ -1423,15 +1459,64 @@ ok(onHill < 720 * .75, "the set's lines are solid: someone dropped over the hill
 await g.click("#cSetBtn");
 await g.ev(`document.querySelector('#cNewSet .thumb').click()`);
 eq(await g.ev("[cardOpen, document.getElementById('done').textContent]"), [true, "Use this set"], "+ Draw a set opens the drawing card");
+eq(await g.ev("[guideShows(), document.getElementById('card').classList.contains('set'), getComputedStyle(document.getElementById('tinkerBtn')).display]"), [false, true, "none"],
+   "a set's card: no place guide and no Tinker");
+ok(await g.ev(`document.getElementById("padHint").textContent.startsWith("Draw the set!")`), "and its empty pad asks for a set, not someone");
 await g.ev(`(() => { strokes = ${J(D.worm)}; document.getElementById("nameIn").value = "Castle"; syncCard(); letItGo(); return true; })()`);
 const setSaved = await g.ev(`(() => { const d = JSON.parse(localStorage.getItem("romp:sets:v1")); return [d.v, d.sets.map(t => t.name), curPanel().set === d.sets[0].id, book.length]; })()`);
 eq(setSaved, [1, ["Castle"], true, 2], "a drawn set is kept on the set shelf (not in the book) and used in the panel");
+// changing a set after it's made, in place
+await g.click("#cSetBtn");
+eq(await g.ev(`[...document.querySelectorAll("#cSetList .dcard")].map(c => !!c.querySelector(".edit"))`), [false, false, false, false, true, false],
+   "only your own sets have Change");
+await g.ev(`document.querySelector("#cSetList .edit").click()`);
+eq(await g.ev(`[cardOpen, document.getElementById("cSetSheet").hidden, document.getElementById("done").textContent, document.getElementById("nameIn").value, strokes.length,
+  /^Changing Castle/.test(document.getElementById("cardTitle").textContent), document.getElementById("showBtn").hidden]`),
+   [true, true, "Save the set", "Castle", 1, true, false], "Change opens the set on the drawing card, with its name, and Just for show");
+const set0 = await g.ev("sets[0].id");
+await g.ev(`(() => { strokes.push(${J(D.box[0])}); document.getElementById("nameIn").value = "Big castle"; syncCard(); letItGo(); return true; })()`);
+eq(await g.ev(`(() => { const d = JSON.parse(localStorage.getItem("romp:sets:v1")); const t = d.sets[0];
+  return [d.sets.length, t.id === "${set0}", t.name, t.strokes.length, t.edited > 0, curPanel().set === "${set0}", cardOpen, book.length]; })()`),
+   [1, true, "Big castle", 2, true, true, false, 2], "Save the set changes it in place: the same set, so every panel with it changes; nothing goes in the book");
 await g.click("#cSetBtn");
 await g.ev(`(() => { const rm = document.querySelector("#cSetList .remove"); rm.click(); rm.click(); return true; })()`);
 eq(await g.ev(`[sets.length, setById(curPanel().set), JSON.parse(localStorage.getItem("romp:sets:v1")).sets.length]`), [0, null, 0],
    "removing a set: panels that used it just have none");
 await g.ev(`document.getElementById("cSetClose").click(); startPlay([[0, 2]], 0, "scene"); for(let i = 0; i < 30; i++) sceneTick(STEP); stopPlay()`);
 ok(true, "and they still play");
+// Just for show: a line that's only part of the picture
+await g.ev("openCard()");
+ok(await g.ev(`document.getElementById("showBtn").hidden && !document.getElementById("card").classList.contains("set") && guideShows()`),
+   "Just for show isn't on a doodle's card; Tinker and the guide are back");
+ok(await g.ev(`document.getElementById("padHint").textContent.startsWith("Draw someone!")`), "and the pad asks for someone again");
+await g.ev("closeCard()");
+await g.click("#cSetBtn");
+await g.ev(`document.querySelector('#cNewSet .thumb').click()`);
+ok(await g.ev(`!document.getElementById("showBtn").hidden`), "it is on a set's card");
+await g.ev(`(() => { strokes = [${J(stroke(line(0, 800, 1000, 800, 40)))}]; history = []; syncCard(); redrawPad(); return true; })()`);
+await g.click("#showBtn");
+ok(await g.ev("marking && document.getElementById('showBtn').getAttribute('aria-pressed') === 'true'"), "Just for show is on");
+await g.ev(drag(30, "pen", [[500, 800], [520, 800]]));
+eq(await g.ev("[strokes.length, strokes[0].deco, history.length]"), [1, 1, 1], "a swipe over a line makes it just for show, as one step");
+await g.ev(drag(31, "pen", [[500, 300], [520, 300]]));
+eq(await g.ev("history.length"), 1, "a swipe that touches no line isn't a step");
+await g.ev(drag(32, "pen", line(150, 800, 850, 800, 20)));
+eq(await g.ev("[strokes[0].deco, history.length]"), [undefined, 2], "a second swipe switches it back, once, however long the swipe");
+await g.click("#undo");
+eq(await g.ev("strokes[0].deco"), 1, "Undo brings it back");
+await g.click("#eraser");
+ok(await g.ev("erasing && !marking && document.getElementById('showBtn').getAttribute('aria-pressed') === 'false'"), "the eraser and Just for show take turns");
+await g.ev(drag(33, "pen", line(150, 700, 150, 900, 10)));
+eq(await g.ev("[strokes.length, strokes.every(s => s.deco === 1)]"), [2, true], "rubbing through it leaves two pieces, still just for show");
+await g.ev(`(() => { document.getElementById("nameIn").value = "Splash"; letItGo(); return true; })()`);
+eq(await g.ev(`JSON.parse(localStorage.getItem("romp:sets:v1")).sets[0].strokes.map(s => s.deco)`), [1, 1], "kept with the set");
+const dropIn = `(() => { const p = curPanel(); p.cast.length = 1; p.beats = []; p.cast[0].x = .5; p.cast[0].y = .1;
+  startPlay([[0, 2]], 0, "scene"); for(let i = 0; i < 60 * 4; i++) sceneTick(STEP);
+  const y = toU(scene.cast[0].body.getPosition().y); stopPlay(); return Math.round(y); })()`;
+const through = await g.ev(dropIn);
+await g.ev(`(() => { for(const s of sets[0].strokes) delete s.deco; saveSets(); return true; })()`);
+const held = await g.ev(dropIn);
+ok(through > held + 60 && through > 720 * .8, "someone dropped falls through a line just for show to the floor (" + through + "); the same line solid holds them (" + held + ")");
 g.close();
 g = await boot(FILE, {storage: {"romp:sets:v1": JSON.stringify({v: 7, sets: []})}});
 eq(await g.ev("setsReadOnly"), true, "sets saved by a newer build are left alone");
