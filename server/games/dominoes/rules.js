@@ -2,7 +2,7 @@
 // double-six set dealt out in full (no boneyard), first team to 200.
 //
 // Sources (read 7 Dec 2026):
-//   https://www.dobleseis.com/guides/dominican-dominoes-rules  (Mario's pick)
+//   https://www.dobleseis.com/guides/dominican-dominoes-rules  (the family's pick)
 //   https://rdomino.com/reglas  (for the details the first page leaves open)
 //
 // Where the two differ, the house options below choose, and the defaults

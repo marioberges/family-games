@@ -3,7 +3,7 @@
 Status: **skeleton built, not yet proven** (7 Dec 2026). `server/` runs rooms
 over WebSockets with Dominican dominoes as the first game, and `pi/` has the
 kiosk script. It has only run on a laptop and in tests: not on Fly.io, a real
-Pi or a real phone, and nobody has played a game on it yet. Decided with Mario on
+Pi or a real phone, and nobody has played a game on it yet. Decided with a parent on
 7 Dec 2026.
 Full setup and design: "Family game server — setup and design" (Claude doc),
 <https://claude.ai/artifact/2XNM3zdRExXnvvZ9NktmJK>. This note is the repo's
@@ -39,7 +39,7 @@ anywhere.
 - **Host and lobby**: the first phone to join a room is host (picks the game,
   starts, ends, can pass host). The lobby closes when the host taps Start, not
   on a timer. Host gone 60 s promotes the earliest player.
-- **Every game is also served from `play.funfamily.games`** (Mario,
+- **Every game is also served from `play.funfamily.games`** (decided
   7–8 Dec 2026), by the same server, so the games, their table and couch
   modes, and the server's pages share one address. GitHub Pages keeps
   serving the same games as before (see "Two addresses" below).
@@ -48,7 +48,7 @@ anywhere.
 ## Modes, not copies
 
 An existing game is never forked to reach the TV. Squiggle, Romp, Lark and the
-rest each **gain a table mode, a couch mode, or both** (Mario, 7 Dec 2026).
+rest each **gain a table mode, a couch mode, or both** (7 Dec 2026).
 The point is code reuse: a fix to a game must reach every mode of it, so the
 modes can never drift apart and need merging later.
 
@@ -103,11 +103,11 @@ What that asks of the games and the server:
 
 Every game will be served from `play.funfamily.games/games/<name>/` by the
 same server, and GitHub Pages keeps serving it at `marioberges.github.io`
-too (Mario, 7–8 Dec 2026). Both come from the same files in `games/` on
+too (7–8 Dec 2026). Both come from the same files in `games/` on
 `main`; the repo's "everything relative" rule means nothing in a game changes
 to live at either address.
 
-- **No transfer of saved progress.** Mario does not need what is saved at
+- **No transfer of saved progress.** The family does not need what is saved at
   the old address carried over. A browser keeps each address's saved data
   and home-screen install separately, so progress made at one never shows at
   the other; the family should pick one icon per game, the new address for
@@ -202,14 +202,14 @@ and it stays inside `server/`:
    page, seats that survive a reconnect, the host rules, and both links
    working side by side in one browser. Built with four-player Dominican
    dominoes in place of a throwaway game (7 Dec 2026). **Proven only once the
-   family has played it**; Mario is trying it first.
+   family has played it**; a parent is trying it first.
 2. **Deploy to Fly.io** and attach `play.funfamily.games`. Check from a phone on mobile data.
 3. **The Pi**: flash, kiosk script, read-only card. Check the power-cut path.
 4. **Deploy on push, and serve the games from `play.funfamily.games` too**
    (see "Two addresses"). Check a few games install and play offline from the
    new address on the iPad. Comes before Squiggle, so table modes are built
    for the address they will run at.
-5. **Next game: a table mode for Squiggle, inside Romp** (chosen by Mario,
+5. **Next game: a table mode for Squiggle, inside Romp** (chosen by a parent,
    7 Dec 2026; not started). **Waits until #24 and #25 are merged** and
    dominoes has been played on the server, and step 4 is done. Everyone finishes the same
    squiggle on their own device at once, and the TV reveals them all
@@ -217,13 +217,13 @@ and it stays inside `server/`:
    moves Squiggle's shared code out of Romp's page into a file both modes
    load, and brings the generic room type and the shared client block. Later
    candidates follow.
-6. **Then: Lark's Studio at the table** (Mario, 9 Dec 2026; an idea, not
+6. **Then: Lark's Studio at the table** (9 Dec 2026; an idea, not
    started). One beat built together: the TV plays it, the host sets tempo
    and song sections, each player adds and edits their own instruments, and
    players either play along live or record onto the song. It also tests
    song sections and keeping time across devices; see
    `notes/lark-studio-together-plan.md`. Song mode in solo Studio comes
-   first, as its own PR that needs no server (Mario, 9 Dec 2026). Other candidates, roughly in order:
+   first, as its own PR that needs no server (9 Dec 2026). Other candidates, roughly in order:
    Lark's Play together (Telephone and Copy the leader), quiz-show modes for
    Oath and Hoist, and Hopper's "You be the machine". Romp is the one
    candidate for a couch mode.

@@ -1,6 +1,6 @@
 # Controller games on the TV — planned affordance
 
-Status: **an idea to design for, nothing built.** Raised by Mario on 7 Dec 2026,
+Status: **an idea to design for, nothing built.** Raised by a parent on 7 Dec 2026,
 alongside the game server (`notes/game-server-plan.md`, PR #22). No game is
 planned for it yet; this note is here so the infrastructure is built with it
 in mind.
@@ -23,7 +23,7 @@ everything is on the one screen.
 | Lives in | `games/` | a mode inside a game in `games/`, or a new game in `server/` | a mode inside a game in `games/` |
 
 Table and couch are **modes of existing games that reuse the game's own
-code, never copies of it** (Mario, 7 Dec 2026; see "Modes, not copies" in
+code, never copies of it** (7 Dec 2026; see "Modes, not copies" in
 `notes/game-server-plan.md`). Romp's couch mode may be its own file, but it
 runs the same physics, characters and places as the iPad's Romp, so a fix
 reaches both.

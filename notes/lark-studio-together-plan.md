@@ -1,6 +1,6 @@
 # Lark's Studio at the table — idea
 
-Status: **an idea, nothing built.** Raised by Mario on 9 Dec 2026 as the third
+Status: **an idea, nothing built.** Raised by a parent on 9 Dec 2026 as the third
 candidate for the game server, after dominoes and Squiggle's table mode. It
 follows "Modes, not copies" in `notes/game-server-plan.md`: a table mode for
 Lark's Studio that reuses Studio's own code, not a second beat game.
@@ -35,7 +35,7 @@ to it.
 
 ## Keeping time across devices
 
-Mario's idea (9 Dec 2026): when a session starts, the TV plays a timing
+A parent's idea (9 Dec 2026): when a session starts, the TV plays a timing
 signal; each device listens for it with its microphone, works out where the
 beat is, and starts its own timer in step. From then on a device sends only
 *where its notes fall on its own beat* (bar, step, a fraction of a step), and
@@ -102,7 +102,7 @@ of the song.
 - **The server's part.** This needs more than Squiggle's "submit privately,
   reveal together": a shared document that several seats edit live. It is a
   second generic room type, still not a server module per game.
-- **Order** (Mario, 9 Dec 2026): **song mode in solo Studio comes first, as
+- **Order** (9 Dec 2026): **song mode in solo Studio comes first, as
   its own PR**, with no server involved: sections and a song built from them
   in Lark's Studio on the iPad. It helps the solo game now and settles the
   song format before anyone shares it. The table version comes after
