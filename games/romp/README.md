@@ -348,6 +348,18 @@ screen. Design: the "Romp Comics" design doc.
   point, capped so a wall in the way can't fling them. At the spot the
   physics takes over with a little of the arc's speed, so a spot in the air
   means a drop from there. A tap mid-flight puts them at the spot.
+- **Holding** (21 Dec 2026), in *More steps*: *🤲 Held by…* with someone
+  picked, then a tap on who holds them (never round in a circle; *🤲 Not
+  held* undoes it). A gold dotted line joins them in the editor. Playing,
+  the held one is welded to the holder where it was put, carried with its
+  brain resting; a flight takes it along. *👐 Let go* drops it; *🎯 Throw*
+  (tap the spot; an orange arc in the editor; ✎ changes it) lets go and
+  sends it on the arc that lands on the spot under gravity, in 0.35 to
+  1.4 s. The two don't bump into each other while held, nor after, until
+  they've come apart (or 3 s), so letting go never pops them apart.
+  Someone who comes in later, or goes away, isn't held; Let go or Throw for
+  someone not held is skipped. Taking out a cast member frees whoever it
+  held.
 - **From a photo.** *📷 From a photo* on a comic's page reads a picture of
   a page drawn on paper, and asks first whether it's a whole page or one
   panel. Then:
@@ -436,11 +448,12 @@ on the 4-unit grid. A build from before fills meets a newer version number
 and goes read-only, rather than dropping a drawing it can't read.
 Sprites and colliders are rebuilt from strokes on load.
 
-`romp:comics:v1` holds the comics: `{v: 3, comics: [{id, name, made, pages:
-[{aspect, panels: [{x, y, w, h, seed, cast: [{doodle, x, y, size, facing, tilt}],
+`romp:comics:v1` holds the comics: `{v: 4, comics: [{id, name, made, pages:
+[{aspect, panels: [{x, y, w, h, seed, cast: [{doodle, x, y, size, facing, tilt, heldBy?}],
 beats: [{who, do: "walk", to} | {who, do: "say", text} | {who, do: "drawin" |
-"popin" | "rubout" | "vanish"} | {who, do: "fly", x, y}, when]}]}]}]}` (v2
-adds coming and going, v3 Fly; older ones load as they are); `who`
+"popin" | "rubout" | "vanish"} | {who, do: "fly" | "throw", x, y} | {who, do:
+"letgo"}, when]}]}]}]}` (v2 adds coming and going, v3 Fly, v4 holding; older
+ones load as they are); `heldBy` is the holder's place in the cast; `who`
 is a cast member's place in the cast, `when` is open, tap, with or after. Page and panel positions are fractions; `doodle` is a book
 page's id. A doodle removed from the book leaves an empty place in its panels
 (the book's Remove names the comic first). Newer data: read-only.

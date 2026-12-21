@@ -1094,7 +1094,7 @@ await g.ev(`(() => { strokes = ${J(D.mouse)}; syncCard(); letItGo(); })()`);
 eq(await g.ev("[cardOpen, book.length, chars.length, curPanel().cast.length, curPanel().cast[2].doodle === book[2].id]"), [false, 3, 0, 3, true],
    "a doodle drawn for a comic goes in the book and the panel, and not into the world");
 const cSaved = await g.ev(`JSON.parse(localStorage.getItem("${COMICS}"))`);
-eq([cSaved.v, cSaved.comics.length, cSaved.comics[0].pages[0].panels[0].cast.length], [3, 1, 3], "the comic is saved under its own key, versioned");
+eq([cSaved.v, cSaved.comics.length, cSaved.comics[0].pages[0].panels[0].cast.length], [await g.ev("COMICS_V"), 1, 3], "the comic is saved under its own key, versioned");
 // mirroring: twice is no change; fills stay on the grid
 eq(await g.ev(`(() => { const f = {c: 2, f: [10, 3, 40, 11, 0, 249]}, s = ${J(D.stick)}.concat([f]), h = [[300, 400], [600, 500, 1]];
   const a = mirrorDoodle(s, h), b = mirrorDoodle(a.strokes, a.hinges);
@@ -1629,7 +1629,7 @@ await g.ev("cSel = 1; renderSceneView()");
 await g.click("#cMore");
 eq(await g.ev(`[document.getElementById("cMoreRow").hidden, document.getElementById("cMore").getAttribute("aria-expanded"), document.getElementById("cSayRow").hidden,
   [...document.querySelectorAll("#cMoreRow [data-step]")].map(b => b.dataset.step)]`),
-   [false, "true", true, ["drawin", "popin", "rubout", "vanish", "fly"]], "More steps opens a row of other steps");
+   [false, "true", true, ["drawin", "popin", "rubout", "vanish", "fly", "letgo", "throw"]], "More steps opens a row of other steps");
 await g.ev(`document.querySelector('#cMoreRow [data-step=drawin]').click()`);
 eq(await g.ev(`[curPanel().beats.map(b => [b.who, b.do, b.when]), document.getElementById("cMoreRow").hidden,
   document.querySelector("#cBeats li .what").textContent, document.querySelector("#cBeats li [aria-label='Nothing to change']").disabled]`),
@@ -1673,7 +1673,7 @@ const endAt = () => g.ev(`(() => { startPlay([[0, 0]], 0, "scene"); for(let i = 
   const p = scene.cast[0].body.getPosition(); const r = [Math.round(toU(p.x)), Math.round(toU(p.y))]; stopPlay(); return r; })()`);
 eq(await endAt(), await endAt(), "plays out the same way every time");
 const kept2 = await g.ev(`JSON.parse(localStorage.getItem("${COMICS}"))`);
-eq([kept2.v, kept2.comics[0].pages[0].panels[0].beats.map(b => b.do)], [3, ["drawin", "vanish", "rubout", "popin", "rubout"]], "saved as the current comics version, steps and all");
+eq([kept2.v, kept2.comics[0].pages[0].panels[0].beats.map(b => b.do)], [await g.ev("COMICS_V"), ["drawin", "vanish", "rubout", "popin", "rubout"]], "saved as the current comics version, steps and all");
 g.close();
 g = await boot(FILE, {storage: {[COMICS]: JSON.stringify({v: 1, comics: [{id: "c1", name: "Old", pages: [{panels: [{x: .1, y: .1, w: .8, h: .8,
   cast: [{doodle: "x", x: .5, y: .5}], beats: [{who: 0, do: "say", text: "hi", when: "open"}]}]}]}]})}});
@@ -1742,7 +1742,91 @@ await g.ev(`(() => { const p = curPanel(); p.beats = [{who: 0, do: "vanish", whe
   startPlay([[0, 0]], 0, "scene"); for(let i = 0; i < 60 * 2; i++) sceneTick(STEP); return true; })()`);
 eq(await g.ev("[scene.beats.map(s => s.state).join(''), !!scene.cast[0].body, !!scene.cast[0].flying]"), ["22", false, false], "a flight for someone who's gone is skipped");
 await g.ev("stopPlay()");
-eq(await g.ev(`JSON.parse(localStorage.getItem("${COMICS}")).v`), 3, "saved as comics v3");
+ok(await g.ev(`JSON.parse(localStorage.getItem("${COMICS}")).v >= 3`), "saved as comics v3 or later");
+g.close();
+
+/* ---- Comics: Holding, Let go, Throw ---- */
+g = await boot(FILE);
+await g.ev("paused = true");
+await g.ev(`(() => { book = []; window.__bob = keepInBook(${J(D.stick)}, "Bob"); window.__ann = keepInBook(${J(D.ball)}, "Ann"); window.__cat = keepInBook(${J(D.mouse)}, "Cat");
+  openComics(); newComic(); setLayout(1); openScene(0); addCast(__bob); addCast(__ann); return true; })()`);
+eq(await g.ev(`cleanPanel({x: .1, y: .1, w: .5, h: .5, cast: [{doodle: "a", x: .2, y: .7, heldBy: 1}, {doodle: "b", x: .4, y: .7, heldBy: 0},
+  {doodle: "c", x: .6, y: .7, heldBy: 2}, {doodle: "d", x: .8, y: .7, heldBy: 9}, {doodle: "e", x: .9, y: .7, heldBy: 0}],
+  beats: [{who: 4, do: "letgo"}, {who: 4, do: "throw", x: .5, y: 2}, {who: 4, do: "throw", x: .5}]}).cast.map(m => m.heldBy === undefined ? -1 : m.heldBy)`),
+   [-1, 0, -1, -1, 0], "held by someone else in the panel only: not by themselves or someone missing, and a circle is broken (one link dropped)");
+eq(await g.ev(`cleanPanel({x: .1, y: .1, w: .5, h: .5, cast: [{doodle: "a", x: .2, y: .7}],
+  beats: [{who: 0, do: "letgo"}, {who: 0, do: "throw", x: .5, y: 2}, {who: 0, do: "throw", x: .5}]}).beats`),
+   [{who: 0, do: "letgo", when: "after"}, {who: 0, do: "throw", x: .5, y: 1, when: "after"}], "Let go and Throw are kept; a throw needs a spot");
+// the editor: Ann held by Bob
+const tapXY = (fx, fy) => `(() => { const cv = document.getElementById("cSceneCv"), r = cv.getBoundingClientRect(), R = cSceneRect;
+  sceneDown({currentTarget: cv, pointerId: 1, clientX: r.left + R.x + R.w * fx(${fx}), clientY: r.top + R.y + R.h * ${fy}}); return true; })()`.replace("fx(", "(");
+await g.ev(`(() => { const p = curPanel(); p.cast[0].x = .3; p.cast[1].x = .42; p.cast[1].y = p.cast[0].y - .08; saveComics(); cSel = 1; renderSceneView(); return true; })()`);
+await g.click("#cMore");
+eq(await g.ev(`[document.getElementById("cHeldBy").textContent, document.querySelector("#cMoreRow [data-step=letgo]").disabled, document.querySelector("#cMoreRow [data-step=throw]").disabled]`),
+   ["🤲 Held by…", true, true], "Let go and Throw wait until someone is held");
+await g.click("#cHeldBy");
+eq(await g.ev("[cAim, cAimKind, document.getElementById('cAim').textContent]"), [true, "holder", "Tap who holds Ann"], "Held by… asks who holds them");
+const bobAt = await g.ev("[curPanel().cast[0].x, curPanel().cast[0].y]");
+await g.ev(tapXY(bobAt[0], bobAt[1]));
+eq(await g.ev("[curPanel().cast[1].heldBy, cAim]"), [0, false], "a tap on Bob: Ann is held by Bob");
+await g.click("#cMore");
+eq(await g.ev(`[document.getElementById("cHeldBy").textContent, document.querySelector("#cMoreRow [data-step=letgo]").disabled]`), ["🤲 Not held", false], "now Let go and Throw are there");
+await g.ev(`document.querySelector('#cMoreRow [data-step=letgo]').click()`);
+eq(await g.ev(`[curPanel().beats.map(b => b.do), document.querySelector("#cBeats li .what").textContent]`), [["letgo"], "1. Bob lets go of Ann"], "Let go, said the holder's way");
+await g.ev("cSel = 0; renderSceneView()");
+await g.click("#cMore");
+await g.click("#cHeldBy");
+const annAt = await g.ev("[curPanel().cast[1].x, curPanel().cast[1].y]");
+await g.ev(tapXY(annAt[0], annAt[1]));
+eq(await g.ev("curPanel().cast[0].heldBy"), undefined, "Bob can't be held by Ann while she's held by him");
+// playing: carried along as Bob walks, then let go
+await g.ev(`(() => { const p = curPanel(); p.beats = [{who: 0, do: "walk", to: .7, when: "open"}, {who: 1, do: "letgo", when: "after"}]; saveComics(); return true; })()`);
+const hrun = sec => `(() => { for(let i = 0; i < Math.round(${sec} * 60); i++) sceneTick(STEP); return true; })()`;
+const gap = `(() => { const a = scene.cast[0].body.getPosition(), b = scene.cast[1].body.getPosition(); return Math.round(toU(Math.hypot(a.x - b.x, a.y - b.y))); })()`;
+await g.ev(`(() => { startPlay([[0, 0]], 0, "scene"); return true; })()`);
+await g.ev(hrun(.3));
+const g0 = await g.ev(gap);
+eq(await g.ev("[!!scene.cast[1].holdJoint, scene.cast[1].carried === scene.cast[0], scene.cast[0].holding === scene.cast[1]]"), [true, true, true], "playing, Ann is welded to Bob");
+await g.ev(hrun(1.5));
+const moved = await g.ev("Math.round(toU(scene.cast[0].body.getPosition().x)) - Math.round(scene.cast[0].place[0])");
+ok(moved > 60 && Math.abs((await g.ev(gap)) - g0) < 8, "Bob walks and carries her the same distance from him (moved " + moved + ", gap " + g0 + ")");
+for (let i = 0; i < 15 && !(await g.ev("scene.beats[1].state === 2")); i++) await g.ev(hrun(1));
+eq(await g.ev("[scene.beats.map(s => s.state).join(''), !!scene.cast[1].holdJoint, !!scene.cast[1].carried, scene.cast[0].holding]"), ["22", false, false, null], "Let go: she's free");
+await g.ev(hrun(4));
+ok(await g.ev("scene.unpair.length === 0 && scene.cast[1].body.getFixtureList().getFilterGroupIndex() === 0"), "once apart, they bump into each other again");
+await g.ev("stopPlay()");
+// a throw: on the arc that lands on the spot
+await g.ev(`(() => { const p = curPanel(); p.beats = [{who: 1, do: "throw", x: .85, y: .45, when: "open"}]; saveComics(); return true; })()`);
+await g.ev(`(() => { startPlay([[0, 0]], 0, "scene"); return true; })()`);
+await g.ev(hrun(.62));
+const th = await g.ev("[scene.beats[0].state, scene.beats[0].flyT, scene.beats[0].dest, !!scene.cast[1].holdJoint, !!scene.cast[1].flying]");
+eq([th[0], th[3], th[4]], [1, false, true], "Throw lets go and sends her off, her brain resting while she flies");
+await g.ev(hrun(th[1] + .02));
+const tl = await g.ev(`(() => { const p = scene.cast[1].body.getPosition(); return [Math.round(toU(p.x)), Math.round(toU(p.y)), scene.beats[0].state, !!scene.cast[1].flying]; })()`);
+ok(Math.hypot(tl[0] - th[2][0], tl[1] - th[2][1]) < 70 && tl[2] === 2 && !tl[3],
+   "she comes down on the spot (" + tl.slice(0, 2) + " vs " + th[2].map(Math.round) + ")");
+await g.ev("stopPlay()");
+const thEnd = () => g.ev(`(() => { startPlay([[0, 0]], 0, "scene"); for(let i = 0; i < 60 * 3; i++) sceneTick(STEP);
+  const p = scene.cast[1].body.getPosition(); const r = [Math.round(toU(p.x)), Math.round(toU(p.y))]; stopPlay(); return r; })()`);
+eq(await thEnd(), await thEnd(), "a throw plays out the same way every time");
+// flying takes along what's held; vanishing lets go
+await g.ev(`(() => { const p = curPanel(); p.beats = [{who: 0, do: "fly", x: .6, y: .3, when: "open"}]; saveComics(); startPlay([[0, 0]], 0, "scene"); return true; })()`);
+await g.ev(hrun(.3)); const hg0 = await g.ev(gap);
+await g.ev(hrun(1.2));
+ok(await g.ev("scene.cast[1].body.getGravityScale() === 0 || scene.beats[0].state === 2") && Math.abs((await g.ev(gap)) - hg0) < 10, "Bob flies and takes her with him");
+await g.ev(hrun(2));
+ok(await g.ev("scene.beats[0].state === 2 && scene.cast[1].body.getGravityScale() === 1 && scene.cast[0].body.getGravityScale() === 1"), "and both land with gravity back");
+await g.ev("stopPlay()");
+await g.ev(`(() => { const p = curPanel(); p.beats = [{who: 0, do: "vanish", when: "open"}, {who: 1, do: "letgo", when: "after"}, {who: 1, do: "throw", x: .5, y: .5, when: "after"}]; saveComics();
+  startPlay([[0, 0]], 0, "scene"); for(let i = 0; i < 60 * 2; i++) sceneTick(STEP); return true; })()`);
+eq(await g.ev("[scene.beats.map(s => s.state).join(''), !!scene.cast[0].body, !!scene.cast[1].body, !!scene.cast[1].holdJoint]"), ["222", false, true, false],
+   "Bob vanishes: Ann drops free, and Let go or Throw after that are skipped");
+await g.ev("stopPlay()");
+// taking someone out keeps the holds pointing at the right people
+await g.ev(`(() => { addCast(__cat); const p = curPanel(); p.cast[2].heldBy = 1; delete p.cast[1].heldBy; p.cast[1].heldBy = 0; saveComics(); return true; })()`);
+await g.ev("cSel = 0; renderSceneView()"); await g.click("#cOut");
+eq(await g.ev("curPanel().cast.map(m => m.heldBy === undefined ? -1 : m.heldBy)"), [-1, 0], "Take out: who they held is free, and the rest still point at the right holder");
+eq(await g.ev(`JSON.parse(localStorage.getItem("${COMICS}")).v`), 4, "saved as comics v4");
 g.close();
 
 process.exit(report("romp") ? 0 : 1);
