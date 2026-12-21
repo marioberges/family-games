@@ -156,6 +156,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #comics[hidden], #comics [hidden]{display:none !important}
 #cSel.off{visibility:hidden}
+#cMore[aria-expanded="true"]{background:var(--ink);color:#fff}
 .cview{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;padding:14px}
 .chead{display:flex;align-items:center;gap:10px}
 .chead h2{margin:0;font-size:26px}
@@ -283,7 +284,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
 #card.sq .btn.ghost{flex:0 0 30%}
 #card:not(.sq) #sqNew{display:none}
 /* Tinker: the same card, with hinge tools in place of the pens */
-#card.sq #tinkerBtn, #card.set #tinkerBtn{display:none}
+#card.sq #tinkerBtn, #card.set #tinkerBtn, #card.sq #thingBtn, #card.set #thingBtn{display:none}
 .tool.lock#tinkerBtn svg{width:18px;height:18px}
 #tinkerTools{display:none;align-items:center;gap:8px;flex:1 1 auto;min-width:0}
 #tinkerSay{display:none;flex:1 1 100%;order:9;font-size:15px;color:var(--soft);line-height:1.3;margin:0 2px}
@@ -429,7 +430,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
     <div class="cscene">
       <div class="cbody" id="cSceneBody"><canvas id="cSceneCv" aria-label="The panel: drag someone to move them"></canvas>
         <p id="cAim" hidden></p></div>
-      <div class="cscript"><b>What happens</b><ol id="cBeats"></ol><p class="csay" id="cNoBeats">Pick someone in the panel, then <b>Walk</b>, <b>Say</b> or <b>More steps</b>.</p></div>
+      <div class="cscript"><b>What happens</b><ol id="cBeats"></ol><p class="csay" id="cNoBeats">Pick someone in the panel, then <b>Walk</b>, <b>Say</b>, or <b>More ▾</b> for the rest.</p></div>
     </div>
     <div class="crow" id="cSayRow" hidden><input id="cSayIn" class="name" maxlength="80" autocomplete="off" placeholder="What do they say?">
       <button class="tool go" id="cSayOk">Add</button><button class="tool" id="cSayNo">Not now</button></div>
@@ -448,7 +449,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
       <button class="tool" id="cSetBtn">🏞 Set</button>
       <span class="spacer"></span>
       <span class="crow off" id="cSel"><button class="tool go" id="cWalk">Walk</button><button class="tool go" id="cSay">Say</button>
-        <button class="tool go" id="cMore" aria-expanded="false">More steps</button>
+        <button class="tool more" id="cMore" aria-expanded="false" aria-label="More steps">More ▾</button>
         <button class="tool" id="cFlip">Flip</button>
         <button class="tool" id="cTiltL" aria-label="Tilt left">↺</button><button class="tool" id="cTiltR" aria-label="Tilt right">↻</button><button class="tool" id="cSmaller">Smaller</button>
         <button class="tool" id="cBigger">Bigger</button><button class="tool" id="cOut">Take out</button></span>
@@ -505,6 +506,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
       <button class="tool" id="eraser" aria-pressed="false">Eraser</button>
       <button class="tool" id="fillBtn" aria-pressed="false">Fill</button>
       <button class="tool" id="showBtn" aria-pressed="false" hidden>Just for show</button>
+      <button class="tool" id="thingBtn" aria-pressed="false">🪨 Just a thing</button>
       <button class="tool" id="photoBtn" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3.5 8.5h3.5l2-3h6l2 3h3.5v11h-17z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>Photo</span></button>
       <div id="tinkerTools"><div class="seg tseg" role="group" aria-label="Tinker tools">
           <button data-tt="hinge" aria-pressed="true">Hinge</button><button data-tt="muscle" aria-pressed="false">Muscle</button><button data-tt="spring" aria-pressed="false">Springy ink</button></div>
@@ -547,6 +549,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
     <div class="row">
       <button class="tool" id="whoEdit">Change drawing</button>
       <button class="tool" id="whoHome">Send home</button>
+      <button class="tool" id="whoThing" aria-pressed="false">🪨 Just a thing</button>
     </div>
     <button class="tool" id="whoClose">Done</button>
   </div>
@@ -614,9 +617,9 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
    =================================================================== */
 
 const KEY = "romp:world:v1";   // never changes; `v` inside the blob does
-const DATA_V = 5;              // v2: a character may point at its page in the book; v3: drawings may hold fills; v4: hinges; v5: muscles, springy ink
+const DATA_V = 6;              // v2: a character may point at its page in the book; v3: drawings may hold fills; v4: hinges; v5: muscles, springy ink; v6: Just a thing
 const BOOK_KEY = "romp:book:v1";  // the doodles a family keeps, apart from any one world
-const BOOK_V = 4;              // v2: drawings may hold fills; v3: `hinges` beside the lines (Tinker); v4: muscle hinges, springy ink
+const BOOK_V = 5;              // v2: drawings may hold fills; v3: `hinges` beside the lines (Tinker); v4: muscle hinges, springy ink; v5: Just a thing
 const MAX_BOOK = 60;
 let W = 1600, H = 1000;            // the world, in world units; a comic panel sets its own while it plays
 const PPM = 50;
@@ -1227,6 +1230,7 @@ function movesFor(t){
    ================================================================= */
 
 function makeChar(strokes, opts = {}){
+  // opts.thing: Just a thing, physics with no brain (think() leaves it alone)
   const shape = analyse(strokes, opts.scale || 1);
   const hinges = cleanHinges(opts.hinges);
   const c = {
@@ -1414,6 +1418,7 @@ function addFillWeight(body, strokes, shape, density, keep){
 
 function spawn(strokes, opts = {}){
   const c = makeChar(strokes, {bookId: opts.bookId, hinges: opts.hinges});
+  c.thing = !!opts.thing;
   const L = LAYOUTS[layoutId];
   const x = opts.at ? clamp(opts.at[0], 60, W - 60) : clamp(L.spawn[0] + rand(-90, 90), 60, W - 60);
   const y = opts.at ? Math.min(opts.at[1], H - 120) : L.spawn[1] - rand(0, 80);
@@ -2810,6 +2815,12 @@ function setFill(on){
   $("fillBtn").setAttribute("aria-pressed", String(filling));
 }
 $("fillBtn").addEventListener("click", () => setFill(!filling));
+/* Just a thing, on the drawing card: what's drawn keeps its physics but gets
+   no brain (a ball, a box, a phone). It's kept with the doodle: in the book,
+   in the world, and as the start for a comic's cast member. */
+let cardThing = false;
+function setThing(on){ cardThing = !!on; $("thingBtn").setAttribute("aria-pressed", String(cardThing)); }
+$("thingBtn").addEventListener("click", () => setThing(!cardThing));
 
 /* Just for show (sets only): a line marked this way stays in the picture, but
    nothing bumps into it or stands on it, for speed lines, splashes, water and
@@ -3346,6 +3357,7 @@ function openCard(edit){
   if(grab) letGo(null);
   cardFor = null;
   editing = edit && edit.strokes ? edit : null;
+  setThing(!!(edit && edit.thing));
   sqMode = false; sqBase = []; endMake();
   $("card").classList.remove("sq", "set"); syncLock();
   $("cancel").textContent = "Not now"; $("done").textContent = "Let it go!";
@@ -3416,11 +3428,11 @@ function letItGo(){
     closeCard();
     strokes = []; hinges = [];
     if(cb.isSet){ if(s.length) cb(s, name); return; }
-    const page = keepInBook(s, name, hs);
+    const page = keepInBook(s, name, hs, cardThing);
     if(page) cb(page);
     return;
   }
-  const s = strokes, hs = cleanHinges(hinges), name = cleanName($("nameIn").value), ed = editing;
+  const s = strokes, hs = cleanHinges(hinges), name = cleanName($("nameIn").value), ed = editing, thing = cardThing;
   closeCard();
   strokes = []; hinges = [];
   // a kept doodle being changed: its page in the book gets the new drawing
@@ -3429,10 +3441,11 @@ function letItGo(){
     page.strokes = clone(s);
     page.hinges = clone(hs);
     if(name) page.name = name;
+    if(thing) page.thing = true; else delete page.thing;
     page.edited = Date.now();
     saveBook();
   }
-  else if(name) page = keepInBook(s, name, hs);
+  else if(name) page = keepInBook(s, name, hs, thing);
   // a character from the world being changed: the new one takes its place
   let at = null;
   const old = ed && ed.charId && chars.find(c => c.id === ed.charId);
@@ -3441,7 +3454,7 @@ function letItGo(){
     at = [toU(p.x), toU(p.y) - 20];
     removeChar(old);
   }
-  spawn(s, {bookId: page ? page.id : null, at, hinges: hs});
+  spawn(s, {bookId: page ? page.id : null, at, hinges: hs, thing});
 }
 
 for(const b of document.querySelectorAll("[data-layout]")){
@@ -3647,7 +3660,7 @@ const fontFamily = (() => { try{ return getComputedStyle(document.body).fontFami
 function bookEntry(id){ return id ? book.find(d => d.id === id) || null : null; }
 function newBookId(){ return "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
-function keepInBook(strokes, name, hs){
+function keepInBook(strokes, name, hs, thing){
   if(bookReadOnly) return null;
   if(book.length >= MAX_BOOK){
     showHint("Your book is full. Remove a doodle from it to keep a new one.");
@@ -3655,6 +3668,7 @@ function keepInBook(strokes, name, hs){
   }
   const page = {id: newBookId(), name: cleanName(name) || "Doodle " + (book.length + 1),
     strokes: clone(strokes), hinges: cleanHinges(hs), stars: 0, made: Date.now()};
+  if(thing) page.thing = true;
   book.push(page);
   saveBook();
   return page;
@@ -3673,7 +3687,7 @@ function loadBook(){
   if((d.v | 0) > BOOK_V) bookReadOnly = true;   // from a newer build: look, don't touch
   // v2 → v3: every page gets its (empty) list of hinges
   return d.doodles.filter(p => p && typeof p.id === "string" && validStrokes(p.strokes))
-    .map(p => ({...p, name: cleanName(p.name) || "Doodle", stars: p.stars | 0, hinges: cleanHinges(p.hinges)}));
+    .map(p => { const q = {...p, name: cleanName(p.name) || "Doodle", stars: p.stars | 0, hinges: cleanHinges(p.hinges)}; if(q.thing !== true) delete q.thing; return q; });
 }
 
 /* A doodle's sticker, fitted into a square canvas. */
@@ -3748,13 +3762,13 @@ function renderShelf(){
       const pick = bookPick;
       closeBook();
       if(pick) pick(page);
-      else spawn(clone(page.strokes), {bookId: page.id, hinges: page.hinges});
+      else spawn(clone(page.strokes), {bookId: page.id, hinges: page.hinges, thing: page.thing});
     };
     thumb.addEventListener("click", dropIn);
     drop.addEventListener("click", dropIn);
     edit.addEventListener("click", () => {
       closeBook();
-      openCard({strokes: page.strokes, hinges: page.hinges, name: page.name, bookId: page.id});
+      openCard({strokes: page.strokes, hinges: page.hinges, name: page.name, bookId: page.id, thing: page.thing});
     });
     let armed = 0;
     rm.addEventListener("click", () => {
@@ -3796,6 +3810,7 @@ function syncWho(){
   keep.textContent = page ? "In your book ✓" : "Keep in my book";
   keep.classList.toggle("kept", !!page);
   keep.disabled = !!page || bookReadOnly;
+  $("whoThing").setAttribute("aria-pressed", String(!!(whoChar && whoChar.thing)));
 }
 function closeWho(){
   try{ $("whoName").blur(); }catch(e){}
@@ -3811,10 +3826,21 @@ $("whoName").addEventListener("input", () => {
 });
 $("whoKeep").addEventListener("click", () => {
   if(!whoChar || whoChar.bookId) return;
-  const page = keepInBook(whoChar.strokes, $("whoName").value, whoChar.hinges);
+  const page = keepInBook(whoChar.strokes, $("whoName").value, whoChar.hinges, whoChar.thing);
   if(!page) return;
   whoChar.bookId = page.id;
   $("whoName").value = page.name;
+  dirty = true; save();
+  syncWho();
+});
+// Just a thing: its brain off (or on again); a kept doodle's page follows, so it comes out of the book the same way
+$("whoThing").addEventListener("click", () => {
+  const c = whoChar;
+  if(!c) return;
+  c.thing = !c.thing;
+  if(!c.thing) c.mood = {kind: "wander", t: 0};
+  const page = bookEntry(c.bookId);
+  if(page && !bookReadOnly){ if(c.thing) page.thing = true; else delete page.thing; saveBook(); }
   dirty = true; save();
   syncWho();
 });
@@ -3823,7 +3849,7 @@ $("whoEdit").addEventListener("click", () => {
   if(!c) return;
   const page = bookEntry(c.bookId);
   closeWho();
-  openCard({strokes: c.strokes, hinges: c.hinges, name: page ? page.name : cleanName($("whoName").value), bookId: c.bookId, charId: c.id});
+  openCard({strokes: c.strokes, hinges: c.hinges, name: page ? page.name : cleanName($("whoName").value), bookId: c.bookId, charId: c.id, thing: c.thing});
 });
 $("whoHome").addEventListener("click", () => {
   const c = whoChar;
@@ -4495,7 +4521,7 @@ $("sqPlay").addEventListener("click", () => {
   const d = sqEntry(sqViewId), page = d && bookEntry(d.book);
   if(!page) return;
   closeSqView(); closeSqShelf(true);
-  spawn(clone(page.strokes), {bookId: page.id, hinges: page.hinges});
+  spawn(clone(page.strokes), {bookId: page.id, hinges: page.hinges, thing: page.thing});
 });
 $("sqRemove").addEventListener("click", () => {
   const b = $("sqRemove");
@@ -4531,6 +4557,7 @@ function snapshot(){
         a: Math.round(normAngle(c.body.getAngle()) * 100) / 100, stars: c.stars};
       if(c.bookId) out.book = c.bookId;
       if(c.hinges && c.hinges.length) out.hinges = c.hinges;
+      if(c.thing) out.thing = true;
       return out;
     })
   };
@@ -4565,6 +4592,7 @@ function restore(d){
     try{
       const c = makeChar(s.strokes, {id: s.id | 0 || undefined, stars: s.stars | 0,
         bookId: typeof s.book === "string" ? s.book : null, hinges: s.hinges});
+      c.thing = s.thing === true;
       c.nameT = 0;
       const x = Number.isFinite(s.x) ? clamp(s.x, 40, W - 40) : LAYOUTS[layoutId].spawn[0];
       const y = Number.isFinite(s.y) ? Math.min(s.y, H - 120) : LAYOUTS[layoutId].spawn[1];
@@ -5752,6 +5780,7 @@ function renderSceneView(){
   }
   if(cSel < 0){ cAim = false; endRedo(); $("cSayRow").hidden = true; $("cMoreRow").hidden = true; }
   $("cMore").setAttribute("aria-expanded", String(!$("cMoreRow").hidden));
+  $("cMore").textContent = $("cMoreRow").hidden ? "More ▾" : "More ▴";      // a menu that opens and closes, not a step
   const aimName = cSel >= 0 ? castName(p.cast[cSel]) : "";
   $("cAim").hidden = !cAim;
   $("cAim").textContent = cAimKind === "holder" ? "Tap who holds " + aimName
@@ -5885,6 +5914,7 @@ function addCast(page){
   // the next one stands a little to the right of the last
   const x = p.cast.length ? clamp(p.cast[p.cast.length - 1].x + .25, .12, .88) : .3;
   const m = {doodle: page.id, x, y: .7, size: 1, facing: 1, tilt: 0};
+  if(page.thing || page.stock) m.thing = true;     // things come in as things; the panel can still change its mind
   m.y = p.set ? .18 : restY(m);      // with a set, they start up high and drop onto it
   p.cast.push(m);
   cSel = p.cast.length - 1;
@@ -6227,6 +6257,7 @@ function makeImportPage(){
     const p = pg.panels[s.panel];
     if(s.kind !== "cast" || !p || p.cast.length >= MAX_CAST || !bookEntry(s.doodle)) continue;
     const m = {doodle: s.doodle, x: clamp((s.x + s.w / 2 - p.x) / p.w, 0, 1), y: .7, size: 1, facing: 1, tilt: 0};
+    if(bookEntry(s.doodle).thing) m.thing = true;
     const v = castLook(m), base = v ? v.shape.traits.h : 0;
     if(base > 0){
       const want = s.h / p.h * PANEL_H;

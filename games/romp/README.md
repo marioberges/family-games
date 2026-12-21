@@ -202,6 +202,14 @@ wander, rest, follow a friend, and head for the star; touching it earns a star
 over their head, and it comes back a few seconds later. Twelve at most; the
 oldest leaves to make room. **Clear** asks twice, without a dialog.
 
+**Just a thing** (21 Dec 2026): a toggle on the drawing card, and on a
+character's sheet (press and hold it), that turns its brain off. It keeps
+its physics, so it rolls, falls, tumbles and can be grabbed and tossed (a
+tap bounces it), but it never hops, wanders, rights itself or heads for the
+star: a ball, a box, a rock. It's kept with the doodle: on its page in the
+book (so it comes out of the book as a thing, and into a comic as one) and
+in the world's save. Not on a set's card or in Squiggle.
+
 ## Tilt and shake
 
 **Tilt** (added 2 Dec 2026) sits in the top bar on a device with motion to
@@ -327,7 +335,8 @@ screen. Design: the "Romp Comics" design doc.
   finishes the steps already going; once it's all done, a tap turns to the
   next panel. *Shake it up* gives the panel a new seed and plays it.
 - **Coming and going** (21 Dec 2026, after Manim's Create and Uncreate).
-  *More steps* opens a row of other steps for whoever is picked: *Draw in*,
+  *More ▾* (grey, not gold like the steps themselves: it opens a row, and
+  reads *More ▴* while open) opens a row of other steps for whoever is picked: *Draw in*,
   *Pop in*, *Rub out*, *Vanish*. Someone whose first coming-or-going step
   brings them in starts offstage (drawn faint in the editor), out of the
   physics. *Draw in* draws their strokes in the order they were drawn (a
@@ -339,7 +348,7 @@ screen. Design: the "Romp Comics" design doc.
   put. A step that would bring in someone already there, or take away
   someone already gone, is skipped. A tap that starts the next step first
   finishes any coming or going still under way.
-- **Fly** (21 Dec 2026), in *More steps*: tap where someone flies to,
+- **Fly** (21 Dec 2026), in *More ▾*: tap where someone flies to,
   anywhere in the panel, air included (a purple dashed arc in the editor;
   ✎ changes where). Playing, gravity is off for them and their brain
   rests while they're steered along an arc that rises 0.3 of the way's
@@ -348,7 +357,7 @@ screen. Design: the "Romp Comics" design doc.
   point, capped so a wall in the way can't fling them. At the spot the
   physics takes over with a little of the arc's speed, so a spot in the air
   means a drop from there. A tap mid-flight puts them at the spot.
-- **Holding** (21 Dec 2026), in *More steps*: *🤲 Held by…* with someone
+- **Holding** (21 Dec 2026), in *More ▾*: *🤲 Held by…* with someone
   picked, then a tap on who holds them (never round in a circle; *🤲 Not
   held* undoes it). A gold dotted line joins them in the editor. Playing,
   the held one is welded to the holder where it was put, carried with its
@@ -361,7 +370,7 @@ screen. Design: the "Romp Comics" design doc.
   someone not held is skipped. Taking out a cast member frees whoever it
   held.
 - **Camera steps** (21 Dec 2026, after Manim's moving camera frame), in
-  *More steps*: *🔍 Close-up* on whoever is picked frames them with room for
+  *More ▾*: *🔍 Close-up* on whoever is picked frames them with room for
   their bubble (zoomed so they're 1/2.6 of the panel's height, 1.4x to 3x)
   and keeps them framed; *🎥 Follow* keeps them in view at 1.6x or closer
   as they move; *🖼️ Zoom out* shows the whole panel again. The camera eases
@@ -371,7 +380,7 @@ screen. Design: the "Romp Comics" design doc.
   skipped; a tap goes straight to the shot. Every panel starts on the whole
   panel.
 - **Just a thing, and stock props** (21 Dec 2026). *🪨 Just a thing* in
-  *More steps* turns any cast member's brain off: it keeps its physics (it
+  *More ▾* turns any cast member's brain off: it keeps its physics (it
   rolls, falls, tumbles, can be held, thrown or flown) but never hops,
   wanders or rights itself, and it can't Walk (Walk is greyed out; a walk
   step already there says "(a thing can't walk)" and is skipped). *+ Prop*
@@ -444,16 +453,17 @@ screen. Design: the "Romp Comics" design doc.
 Four keys, each with a `v` inside and each going read-only when it meets data
 from a newer build:
 
-- `localStorage["romp:world:v1"]` — the world: `{v: 5, layout, chars: [{id,
-  strokes, x, y, a, stars, book?, hinges?}]}`. v2 added `book`, the page a
+- `localStorage["romp:world:v1"]` — the world: `{v: 6, layout, chars: [{id,
+  strokes, x, y, a, stars, book?, hinges?, thing?}]}`. v2 added `book`, the page a
   character came from; v3, fills in `strokes`; v4, `hinges`; v5, muscle
-  hinges and springy ink. Older worlds load
+  hinges and springy ink; v6, `thing: true` (Just a thing). Older worlds load
   unchanged and are saved back as the current version. A character in parts
   is saved by its main part's place; the rest are rebuilt where they were drawn.
-- `localStorage["romp:book:v1"]` — the book: `{v: 4, doodles: [{id, name,
-  strokes, hinges, stars, made, edited?}]}`. v2: fills in `strokes`; v3:
+- `localStorage["romp:book:v1"]` — the book: `{v: 5, doodles: [{id, name,
+  strokes, hinges, stars, made, edited?, thing?}]}`. v2: fills in `strokes`; v3:
   `hinges`, `[[x, y], ...]` in pad units (older pages migrate to `[]`); v4:
-  `[x, y, 1]` is a muscle hinge, and springy ink is a colour index of its own.
+  `[x, y, 1]` is a muscle hinge, and springy ink is a colour index of its own;
+  v5: `thing: true` (Just a thing; any other value is dropped).
 - `localStorage["romp:squiggle:v1"]` — Squiggle: `{v: 3, count, drawings:
   [{id, name, seed, base, strokes, made, book, by}], current: {seed, base,
   strokes, name, by} | null}`. `base` is the squiggle's lines, kept as drawn so a
