@@ -360,6 +360,16 @@ screen. Design: the "Romp Comics" design doc.
   Someone who comes in later, or goes away, isn't held; Let go or Throw for
   someone not held is skipped. Taking out a cast member frees whoever it
   held.
+- **Camera steps** (21 Dec 2026, after Manim's moving camera frame), in
+  *More steps*: *🔍 Close-up* on whoever is picked frames them with room for
+  their bubble (zoomed so they're 1/2.6 of the panel's height, 1.4x to 3x)
+  and keeps them framed; *🎥 Follow* keeps them in view at 1.6x or closer
+  as they move; *🖼️ Zoom out* shows the whole panel again. The camera eases
+  between shots (each step counts as done after 0.7 s, so "after the one
+  before" waits for the shot) and never shows past the panel's edges; the
+  shot stays until another camera step. A close-up on someone gone is
+  skipped; a tap goes straight to the shot. Every panel starts on the whole
+  panel.
 - **From a photo.** *📷 From a photo* on a comic's page reads a picture of
   a page drawn on paper, and asks first whether it's a whole page or one
   panel. Then:
@@ -448,12 +458,13 @@ on the 4-unit grid. A build from before fills meets a newer version number
 and goes read-only, rather than dropping a drawing it can't read.
 Sprites and colliders are rebuilt from strokes on load.
 
-`romp:comics:v1` holds the comics: `{v: 4, comics: [{id, name, made, pages:
+`romp:comics:v1` holds the comics: `{v: 5, comics: [{id, name, made, pages:
 [{aspect, panels: [{x, y, w, h, seed, cast: [{doodle, x, y, size, facing, tilt, heldBy?}],
 beats: [{who, do: "walk", to} | {who, do: "say", text} | {who, do: "drawin" |
 "popin" | "rubout" | "vanish"} | {who, do: "fly" | "throw", x, y} | {who, do:
-"letgo"}, when]}]}]}]}` (v2 adds coming and going, v3 Fly, v4 holding; older
-ones load as they are); `heldBy` is the holder's place in the cast; `who`
+"letgo"} | {who, do: "closeup" | "follow" | "zoomout"}, when]}]}]}]}` (v2
+adds coming and going, v3 Fly, v4 holding, v5 camera steps; older ones load
+as they are); `heldBy` is the holder's place in the cast; `who`
 is a cast member's place in the cast, `when` is open, tap, with or after. Page and panel positions are fractions; `doodle` is a book
 page's id. A doodle removed from the book leaves an empty place in its panels
 (the book's Remove names the comic first). Newer data: read-only.
