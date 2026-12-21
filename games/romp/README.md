@@ -377,7 +377,7 @@ screen. Design: the "Romp Comics" design doc.
   step already there says "(a thing can't walk)" and is skipped). *+ Prop*
   opens a shelf of stock props (a ball, a box, a drum), drawn by code with a
   pencil's wobble, that come into the panel as things. Props are Romp's,
-  not the kid's: they live in `STOCK_PROPS` (ids starting `prop:`), never
+  not the player's: they live in `STOCK_PROPS` (ids starting `prop:`), never
   in the book; `castPage(id)` finds a cast member's drawing among them first,
   then in the book. A new prop is one more entry there. The selected cast
   member's buttons keep their room when nobody is picked, so the panel never

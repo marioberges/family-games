@@ -4693,7 +4693,7 @@ function mirrorDoodle(strokes, hinges){
   return {strokes: strokes.map(ms), hinges: (hinges || []).map(h => [PAD - h[0], ...h.slice(1)])};
 }
 /* Stock props: things that come ready to place, as the stock sets do. They're
-   Romp's, not the kid's, so they live here and never in the book; they come
+   Romp's, not the player's, so they live here and never in the book; they come
    into a panel as Just a thing. Drawn by code, with a pencil's wobble. A new
    one is one more entry: an id starting "prop:", a name, and its strokes. */
 const STOCK_PROPS = (() => {
