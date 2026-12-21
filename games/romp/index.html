@@ -435,6 +435,7 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
     <div class="crow" id="cMoreRow" hidden><span class="csay">Come and go:</span>
       <button class="tool go" data-step="drawin">✏️ Draw in</button><button class="tool go" data-step="popin">✨ Pop in</button>
       <button class="tool go" data-step="rubout">🧽 Rub out</button><button class="tool go" data-step="vanish">💨 Vanish</button>
+      <span class="csay">Move:</span><button class="tool go" data-step="fly">🪽 Fly</button>
       <button class="tool" id="cMoreNo">Not now</button></div>
     <div class="crow" id="cTools">
       <button class="tool" id="cAdd">+ From my book</button><button class="tool" id="cDraw">+ Draw someone</button>
@@ -1587,7 +1588,7 @@ function jump(c, vy, vx){
 
 function think(c, dt){
   const b = c.body;
-  if(!b || c.held) return;
+  if(!b || c.held || c.flying) return;      // a comic's Fly steers it instead
   const pos = b.getPosition(), vel = b.getLinearVelocity(), va = along(vel);
   const ang = normAngle(b.getAngle() - frameAngle() - (c.rest || 0));
   const at = (a, f) => { const d = inFrame(a, f); return V(pos.x + d.x, pos.y + d.y); };   // a point near me, in gravity's frame
@@ -4574,7 +4575,7 @@ function restore(d){
    character drawn once can be in every panel.
    ================================================================= */
 const COMICS_KEY = "romp:comics:v1";   // never changes; `v` inside does
-const COMICS_V = 2;                    // 2: steps that bring someone in or take them away
+const COMICS_V = 3;                    // 2: steps that bring someone in or take them away; 3: fly
 const MAX_COMICS = 40, MAX_PAGES = 24, MAX_CAST = 6, MAX_BEATS = 12;
 const PANEL_H = 720;                   // every panel is this many world units tall (a doodle that fills the pad: 45%); its width follows its shape
 const PAGE_ASPECT = .75;               // a new page: upright, like paper
@@ -4609,7 +4610,8 @@ function cleanPanel(p){
 }
 /* A beat: one step of a panel's script. `who` is a cast member by its place
    in the cast; it walks to `to` (a share of the panel's width) or says `text`,
-   or comes in or goes away (no more to it than that).
+   flies to (`x`, `y`) (shares of the panel's width and height), or comes in
+   or goes away (no more to it than that).
    `when`: open (as the panel opens), tap, with (the beat before), after (it). */
 const WHENS = ["open", "tap", "with", "after"];
 const COMES = ["drawin", "popin"], GOES = ["rubout", "vanish"];
@@ -4618,6 +4620,7 @@ function cleanBeat(b){
   if(!b || !Number.isInteger(b.who) || b.who < 0) return null;
   const when = WHENS.includes(b.when) ? b.when : "after";
   if(COMES.includes(b.do) || GOES.includes(b.do)) return {...b, when};
+  if(b.do === "fly" && Number.isFinite(b.x) && Number.isFinite(b.y)) return {...b, x: clamp(b.x, 0, 1), y: clamp(b.y, 0, 1), when};
   if(b.do === "walk" && Number.isFinite(b.to)) return {...b, to: clamp(b.to, 0, 1), when};
   if(b.do === "say" && typeof b.text === "string" && b.text.trim()) return {...b, text: b.text.trim().slice(0, 80), when};
   return null;
@@ -4953,6 +4956,18 @@ function sceneTick(dt){
     const c = scene.cast[s.b.who];
     if(s.dur){ if(s.t >= s.dur) endBeat(s); continue; }        // coming and going: done when drawn, popped, rubbed or gone
     if(!c || !c.body){ s.state = 2; continue; }
+    if(s.b.do === "fly"){
+      // steered along its arc: each tick, the speed that reaches the next point on it
+      // (no faster than a few times the arc's own speed, so a wall in the way doesn't fling it)
+      const [qx, qy] = flyPath(s, Math.min(1, s.t / s.flyT)), p = c.body.getPosition();
+      let vx = (qx - toU(p.x)) / dt, vy = (qy - toU(p.y)) / dt;
+      const top = 3 * (Math.hypot(s.dest[0] - s.from[0], s.dest[1] - s.from[1]) + s.arc) / s.flyT + 200, v = Math.hypot(vx, vy);
+      if(v > top){ vx *= top / v; vy *= top / v; }
+      for(const b of bodiesOf(c)) b.setLinearVelocity(V(toM(vx), toM(vy)));
+      c.body.setAngularVelocity(normAngle(s.a0 - c.body.getAngle()) * 8);
+      if(s.t >= s.flyT) endBeat(s);
+      continue;
+    }
     if(s.b.do === "walk"){
       // arrived; or someone's in the way and it has stopped getting closer
       const d = Math.abs(c.home[0] - toU(c.body.getPosition().x));
@@ -4984,6 +4999,17 @@ function startBeat(s){
     return;
   }
   if(!c || !c.body){ s.state = 2; return; }
+  if(s.b.do === "fly"){
+    const p = c.body.getPosition(), x0 = toU(p.x), y0 = toU(p.y);
+    const x1 = clamp(s.b.x * scene.Ws, c.traits.w / 2, scene.Ws - c.traits.w / 2);
+    const y1 = clamp(s.b.y * PANEL_H, c.traits.h / 2, PANEL_H - c.traits.h / 2 - 4);
+    const d = Math.hypot(x1 - x0, y1 - y0);
+    s.from = [x0, y0]; s.dest = [x1, y1]; s.arc = clamp(d * .3, 40, 260); s.a0 = c.body.getAngle();
+    s.flyT = clamp((d + s.arc) / FLY_SPEED, .45, 2);
+    c.flying = true; c.home = [x1, y1];
+    for(const b of bodiesOf(c)) b.setGravityScale(0);
+    return;
+  }
   if(s.b.do === "walk"){
     c.home = [clamp(s.b.to * scene.Ws, c.traits.w / 2, scene.Ws - c.traits.w / 2), c.home[1]];
     c.mood = {kind: "go", t: 1e9};
@@ -4997,11 +5023,30 @@ function endBeat(s){
   if(!c) return;
   if(s.ghost){ scene.ghosts = scene.ghosts.filter(gh => gh !== s.ghost); s.ghost = null; }
   if(s.b.do === "drawin"){ bringOn(c, false); return; }       // the last stroke is down: now it joins in
+  if(s.b.do === "fly"){
+    // landing: the physics again, with a little of the arc's speed for a soft bump
+    c.flying = false;
+    for(const b of bodiesOf(c)){
+      b.setGravityScale(1);
+      b.setLinearVelocity(V(toM((s.dest[0] - s.from[0]) / s.flyT * .4), toM((s.dest[1] - s.from[1] + 4 * s.arc) / s.flyT * .4)));
+    }
+    c.home = [s.dest[0], c.home[1]]; c.mood = {kind: "home", t: rand(1, 2)}; c.hopT = Math.max(c.hopT, .5);
+    return;
+  }
   if(COMES.includes(s.b.do) || GOES.includes(s.b.do)) return;
   if(s.b.do === "walk"){ if(c.mood.kind === "go") c.mood = {kind: "home", t: rand(1, 2)}; }
   else if(c.say && c.say.s === s) c.say.end = scene.t;
 }
 const scriptDone = () => !scene || scene.beats.every(s => s.state === 2);
+/* Fly: through the air to a spot, on an arc that rises a third of the way's
+   length (40 to 260 units) above the straight line, at about FLY_SPEED, with
+   gravity off and the brain resting; at the spot the physics takes over, so
+   a spot in the air means a drop from there. */
+const FLY_SPEED = 750;
+function flyPath(s, u){
+  const [x0, y0] = s.from, [x1, y1] = s.dest;
+  return [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u - s.arc * 4 * u * (1 - u)];
+}
 /* Coming and going (Manim's Create and Uncreate, and its grow and shrink).
    Someone whose first such step brings them in starts offstage. Draw in
    draws their strokes in the order they were drawn, then they join the
@@ -5082,6 +5127,7 @@ function scriptTap(){
     if(s.state !== 1) continue;
     const c = scene.cast[s.b.who];
     if(s.b.do === "walk" && c && c.body) placeChar(c, c.home[0], toU(c.body.getPosition().y) - 10, 0);
+    if(s.b.do === "fly" && c && c.body) placeChar(c, s.dest[0], s.dest[1], s.a0);
     endBeat(s);
   }
   return true;
@@ -5547,7 +5593,7 @@ function renderSceneView(){
   $("cMore").setAttribute("aria-expanded", String(!$("cMoreRow").hidden));
   const aimName = cSel >= 0 ? castName(p.cast[cSel]) : "";
   $("cAim").hidden = !cAim;
-  $("cAim").textContent = (cRedo >= 0 ? "Tap where " + aimName + " walks to now" : "Tap where " + aimName + " walks to");
+  $("cAim").textContent = "Tap where " + aimName + (cAimKind === "fly" ? " flies to" : " walks to") + (cRedo >= 0 ? " now" : "");
   renderBeats();
   drawSceneView();
 }
@@ -5563,15 +5609,16 @@ function renderBeats(){
     const what = document.createElement("span");
     what.className = "what";
     what.textContent = (i + 1) + ". " + castName(p.cast[b.who]) + (b.do === "walk" ? " walks " + (b.to < p.cast[b.who].x ? "←" : "→")
+      : b.do === "fly" ? " flies " + (b.x < p.cast[b.who].x ? "←" : "→")
       : b.do === "say" ? " says “" + b.text + "”" : " " + (STEP_SAYS[b.do] || b.do));
     const up = document.createElement("button");
     up.className = "tool"; up.textContent = "↑"; up.disabled = i === 0; up.setAttribute("aria-label", "Earlier");
     const rm = document.createElement("button");
     rm.className = "tool"; rm.textContent = "✕"; rm.setAttribute("aria-label", "Take this out");
     const ed = document.createElement("button");
-    const canChange = b.do === "walk" || b.do === "say";      // coming and going: nothing to change but when
+    const canChange = b.do === "walk" || b.do === "say" || b.do === "fly";      // coming and going: nothing to change but when
     ed.className = "tool"; ed.textContent = "✎"; ed.disabled = comicsReadOnly || !canChange;
-    ed.setAttribute("aria-label", b.do === "walk" ? "Change where they walk" : b.do === "say" ? "Change what they say" : "Nothing to change");
+    ed.setAttribute("aria-label", b.do === "walk" ? "Change where they walk" : b.do === "fly" ? "Change where they fly" : b.do === "say" ? "Change what they say" : "Nothing to change");
     if(i === cRedo) li.classList.add("on");
     const sel = document.createElement("select");
     for(const w of i === 0 ? ["open", "tap"] : ["after", "with", "tap"]){
@@ -5596,7 +5643,7 @@ function changeBeat(i){
   if(!b || comicsReadOnly) return;
   if(cRedo === i){ endRedo(); cAim = false; $("cSayRow").hidden = true; renderSceneView(); return; }   // tapped again: never mind
   cRedo = i; cSel = b.who;
-  if(b.do === "walk"){ cAim = true; $("cSayRow").hidden = true; renderSceneView(); return; }
+  if(b.do === "walk" || b.do === "fly"){ cAim = true; cAimKind = b.do; $("cSayRow").hidden = $("cMoreRow").hidden = true; renderSceneView(); return; }
   cAim = false;
   $("cSayRow").hidden = false; $("cSayIn").value = b.text || ""; $("cSayOk").textContent = "Change";
   renderSceneView();
@@ -5628,6 +5675,18 @@ function drawSceneView(){
     g.beginPath(); g.moveTo(x1, y); g.lineTo(x1 - dir * 12, y - 7); g.lineTo(x1 - dir * 12, y + 7); g.closePath(); g.fill();
     g.font = "700 14px " + fontFamily; g.textAlign = "center"; g.fillText(String(i + 1), x1, y - 12);
   });
+  // where each flight goes: a dashed arc through the air, numbered too
+  p.beats.forEach((b, i) => {
+    if(b.do !== "fly") return;
+    const m = p.cast[b.who], x0 = R.x + m.x * R.w, y0 = R.y + m.y * R.h, x1 = R.x + b.x * R.w, y1 = R.y + b.y * R.h;
+    const cx = (x0 + x1) / 2, cy = Math.min(y0, y1) - Math.max(24, Math.hypot(x1 - x0, y1 - y0) * .3);
+    g.strokeStyle = g.fillStyle = "#7B3FA0"; g.lineWidth = 3; g.setLineDash([8, 6]);
+    g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx, cy, x1, y1); g.stroke(); g.setLineDash([]);
+    const a = Math.atan2(y1 - cy, x1 - cx);
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - 13 * Math.cos(a - .45), y1 - 13 * Math.sin(a - .45)); g.lineTo(x1 - 13 * Math.cos(a + .45), y1 - 13 * Math.sin(a + .45)); g.closePath(); g.fill();
+    g.beginPath(); g.arc(x1, y1, 5, 0, Math.PI * 2); g.fill();
+    g.font = "700 14px " + fontFamily; g.textAlign = "center"; g.fillText(String(i + 1), x1, y1 - 14);
+  });
   if(!p.cast.length){
     g.font = "600 20px " + fontFamily; g.textAlign = "center"; g.fillStyle = "rgba(11,30,45,.4)";
     g.fillText("Who's in this panel?", w / 2, h / 2);
@@ -5657,13 +5716,19 @@ function castAt(e){
   }
   return -1;
 }
-let cAim = false;
+let cAim = false, cAimKind = "walk";      // what a tap on the panel will set: where someone walks, or flies
 function sceneDown(e){
   if(comicsReadOnly) return;
   if(cAim && cSel >= 0 && cSceneRect){
     const r = e.currentTarget.getBoundingClientRect();
     cAim = false;
     const to = clamp((e.clientX - r.left - cSceneRect.x) / cSceneRect.w, 0, 1), b = curPanel().beats[cRedo];
+    const ty = clamp((e.clientY - r.top - cSceneRect.y) / cSceneRect.h, 0, 1);
+    if(cAimKind === "fly"){
+      if(b && b.do === "fly"){ b.x = to; b.y = ty; endRedo(); saveComics(); renderSceneView(); }
+      else { endRedo(); addBeat({who: cSel, do: "fly", x: to, y: ty}); }
+      return;
+    }
     if(b && b.do === "walk"){ b.to = to; endRedo(); saveComics(); renderSceneView(); }
     else { endRedo(); addBeat({who: cSel, do: "walk", to}); }
     return;
@@ -6086,7 +6151,7 @@ $("cDraw").addEventListener("click", () => {
   $("cardTitle").textContent = "Drawing someone for your comic";
   $("done").textContent = "Put it in";
 });
-$("cWalk").addEventListener("click", () => { if(cSel < 0) return; if(cRedo >= 0){ endRedo(); cAim = false; } $("cSayRow").hidden = $("cMoreRow").hidden = true; cAim = !cAim; renderSceneView(); });
+$("cWalk").addEventListener("click", () => { if(cSel < 0) return; if(cRedo >= 0){ endRedo(); cAim = false; } $("cSayRow").hidden = $("cMoreRow").hidden = true; cAim = !(cAim && cAimKind === "walk"); cAimKind = "walk"; renderSceneView(); });
 // More steps: a row of the other kinds of step for whoever is picked
 $("cMore").addEventListener("click", () => {
   if(cSel < 0) return;
@@ -6098,6 +6163,7 @@ $("cMoreNo").addEventListener("click", () => { $("cMoreRow").hidden = true; rend
 for(const b of document.querySelectorAll("#cMoreRow [data-step]")) b.addEventListener("click", () => {
   if(cSel < 0 || comicsReadOnly) return;
   $("cMoreRow").hidden = true;
+  if(b.dataset.step === "fly"){ cAimKind = "fly"; cAim = true; renderSceneView(); return; }   // then a tap says where
   addBeat({who: cSel, do: b.dataset.step});
 });
 $("cSay").addEventListener("click", () => {
