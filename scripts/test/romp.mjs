@@ -1892,7 +1892,62 @@ await g.ev("stopPlay()");
 const camEnd = () => g.ev(`(() => { const p = curPanel(); p.beats = [{who: 0, do: "follow", when: "open"}, {who: 0, do: "walk", to: .85, when: "with"}]; saveComics();
   startPlay([[0, 0]], 0, "scene"); for(let i = 0; i < 60 * 4; i++) sceneTick(STEP); const r = [Math.round(scene.cam.x), +scene.cam.z.toFixed(3)]; stopPlay(); return r; })()`);
 eq(await camEnd(), await camEnd(), "the camera plays out the same way every time");
-eq(await g.ev(`JSON.parse(localStorage.getItem("${COMICS}")).v`), 5, "saved as comics v5");
+ok(await g.ev(`JSON.parse(localStorage.getItem("${COMICS}")).v >= 5`), "saved as comics v5 or later");
+g.close();
+
+/* ---- Comics: Just a thing, and stock props ---- */
+g = await boot(FILE);
+await g.ev("paused = true");
+await g.ev(`(() => { book = []; window.__bob = keepInBook(${J(D.stick)}, "Bob");
+  openComics(); newComic(); setLayout(1); openScene(0); addCast(__bob); return true; })()`);
+eq(await g.ev("STOCK_PROPS.map(p => [p.id, p.name, !!castLook({doodle: p.id, x: .5, y: .5, size: 1, facing: 1, tilt: 0})])"),
+   [["prop:ball", "Ball", true], ["prop:box", "Box", true], ["prop:drum", "Drum", true]], "three stock props, each drawn ready to place");
+eq(await g.ev(`[{doodle: "a", x: .5, y: .5, thing: true}, {doodle: "a", x: .5, y: .5, thing: "yes"}, {doodle: "a", x: .5, y: .5, thing: false}].map(m => "thing" in cleanCast(m))`),
+   [true, false, false], "Just a thing is saved as true, or not at all");
+eq(await g.ev(`(() => { const h = () => document.getElementById("cSceneCv").getBoundingClientRect().height;
+  cSel = -1; renderSceneView(); const a = h(); cSel = 0; renderSceneView(); const b = h(); cSel = -1; renderSceneView(); return a === b; })()`), true,
+   "picking someone never changes the panel's size: their buttons keep their room");
+await g.click("#cProp");
+eq(await g.ev(`[document.getElementById("cPropSheet").hidden, [...document.querySelectorAll("#cPropList .dname")].map(e => e.textContent)]`),
+   [false, ["Ball", "Box", "Drum"]], "+ Prop opens a shelf of props");
+const bookBefore = await g.ev("book.length");
+await g.ev(`document.querySelector('#cPropList [data-prop="prop:ball"]').click()`);
+eq(await g.ev(`(() => { const p = curPanel(), m = p.cast[p.cast.length - 1]; return [document.getElementById("cPropSheet").hidden, m.doodle, m.thing, castName(m), cSel, book.length]; })()`),
+   [true, "prop:ball", true, "Ball", 1, bookBefore], "a tap puts the ball in the panel, as a thing; props never go in the book");
+await g.click("#cMore");
+eq(await g.ev(`[document.getElementById("cThing").getAttribute("aria-pressed"), document.getElementById("cWalk").disabled]`), ["true", true], "the ball shows Just a thing; it can't Walk");
+await g.click("#cThing");
+eq(await g.ev(`["thing" in curPanel().cast[1], document.getElementById("cThing").getAttribute("aria-pressed"), document.getElementById("cWalk").disabled]`), [false, "false", false],
+   "Just a thing again turns it back into someone");
+await g.click("#cThing");
+ok(await g.ev("curPanel().cast[1].thing === true"), "and back");
+// any doodle can be a thing; a walk for it is listed as one it can't do, and skipped
+await g.ev(`(() => { const p = curPanel(); p.cast[0].thing = true; p.beats = [{who: 0, do: "walk", to: .8, when: "open"}]; saveComics(); cSel = -1; renderSceneView(); return true; })()`);
+eq(await g.ev(`document.querySelector("#cBeats li .what").textContent`), "1. Bob walks → (a thing can't walk)", "a walk for a thing says it can't");
+await g.ev(`(() => { startPlay([[0, 0]], 0, "scene"); for(let i = 0; i < 50; i++) sceneTick(STEP); return true; })()`);
+eq(await g.ev("[scene.beats[0].state, scene.cast[0].thing, scene.cast[1].thing]"), [2, true, true], "playing, it's skipped; both are things");
+// a thing never moves by itself: on the floor, it stays put
+await g.ev(crun(1.5));
+const still0 = await g.ev("scene.cast.map(c => { const p = c.body.getPosition(); return [toU(p.x), toU(p.y)]; })");
+let still = true;
+for (let i = 0; i < 6; i++) {
+  await g.ev(crun(.5));
+  const now = await g.ev("scene.cast.map(c => { const p = c.body.getPosition(); return [toU(p.x), toU(p.y)]; })");
+  still = still && now.every((p, k) => Math.hypot(p[0] - still0[k][0], p[1] - still0[k][1]) < 4);
+}
+ok(still, "settled, a thing stays put: no hops, no wandering home");
+await g.ev("stopPlay()");
+// held and thrown, a thing goes where it's thrown and stays down
+await g.ev(`(() => { const p = curPanel(); delete p.cast[0].thing; p.cast[0].x = .3; p.cast[1].x = .42; p.cast[1].y = p.cast[0].y - .08; p.cast[1].heldBy = 0;
+  p.beats = [{who: 1, do: "throw", x: .8, y: .5, when: "open"}]; saveComics(); startPlay([[0, 0]], 0, "scene"); return true; })()`);
+await g.ev(crun(.62));
+const tt = await g.ev("[scene.beats[0].flyT, scene.beats[0].dest]");
+await g.ev(crun(tt[0] + .02));
+const land = await g.ev(`(() => { const p = scene.cast[1].body.getPosition(); return [toU(p.x), toU(p.y)]; })()`);
+ok(Math.hypot(land[0] - tt[1][0], land[1] - tt[1][1]) < 70, "a held thing can be thrown to a spot");
+await g.ev("stopPlay()");
+eq(await g.ev(`(() => { const d = JSON.parse(localStorage.getItem("${COMICS}")); return [d.v, d.comics[0].pages[0].panels[0].cast.map(m => [m.doodle.startsWith("prop:"), !!m.thing])]; })()`),
+   [6, [[false, false], [true, true]]], "saved as comics v6, prop and thing and all");
 g.close();
 
 process.exit(report("romp") ? 0 : 1);
