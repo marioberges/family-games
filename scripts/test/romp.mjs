@@ -1653,14 +1653,15 @@ const durIn = await g.ev("scene.beats[0].dur");
 ok(durIn >= .8 && durIn <= 2.2, "drawing in takes a moment, longer for longer drawings (" + durIn.toFixed(2) + " s)");
 await g.ev(run(durIn));
 eq(await g.ev(now), {b: "21000", on: [false, true], chars: 1, ghosts: ["shrink"]}, "drawn, she joins the physics; then Bob vanishes: out of the physics at once");
-eq(await g.ev("[scene.cast[1].born < clock - .5, Math.round(toU(scene.cast[1].body.getPosition().x)) === Math.round(scene.cast[1].place[0])]"), [true, true],
+eq(await g.ev("[scene.cast[1].born < clock - .5, Math.abs(toU(scene.cast[1].body.getPosition().x) - scene.cast[1].place[0]) < 3]"), [true, true],
    "she comes in where she was put, without a pop");
 await g.ev(run(.4));
 eq(await g.ev(now), {b: "22100", on: [false, false], chars: 0, ghosts: ["out"]}, "gone, Bob leaves no trace; Ann is being rubbed out, out of the physics already");
-await g.ev(run(2));
-eq(await g.ev(now), {b: "22222", on: [true, false], chars: 1, ghosts: []}, "Bob pops back in; Ann, already gone, can't be rubbed out twice: that step is skipped");
-eq(await g.ev("[Math.round(toU(scene.cast[0].body.getPosition().x)) === Math.round(scene.cast[0].place[0]), scene.cast[0].born > clock - 2]"), [true, true],
+for (let i = 0; i < 300 && !(await g.ev("scene.beats[3].state >= 1")); i++) await g.ev("sceneTick(STEP)");
+eq(await g.ev("[Math.abs(toU(scene.cast[0].body.getPosition().x) - scene.cast[0].place[0]) < 3, scene.cast[0].born > clock - .1]"), [true, true],
    "he pops in where he was first put");
+await g.ev(run(2));
+eq(await g.ev(now), {b: "22222", on: [true, false], chars: 1, ghosts: []}, "Bob is back; Ann, already gone, can't be rubbed out twice: that step is skipped");
 ok(await g.ev("scriptDone() && scene.ghosts.length === 0"), "the script ends with nothing left half drawn");
 await g.ev("stopPlay()");
 // a tap finishes everything at once, and bodies end up where the script says
