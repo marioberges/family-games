@@ -156,6 +156,14 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #comics[hidden], #comics [hidden]{display:none !important}
 #cSel.off{visibility:hidden}
+#cCoach{position:relative;z-index:6;display:flex;align-items:center;gap:12px;margin:10px 14px 0;padding:10px 14px;border-radius:16px;
+  background:var(--ink);color:#fff;font-size:19px;font-weight:600;line-height:1.3}
+#cCoach .n{flex:none;font-size:14px;opacity:.7}
+#cCoach p{margin:0;flex:1}
+#cCoach .tool{flex:none;background:#fff;color:var(--ink)}
+.coachme{outline:4px solid var(--gold);outline-offset:3px;animation:coachme 1.1s ease-in-out infinite}
+@keyframes coachme{50%{outline-offset:8px}}
+@media (prefers-reduced-motion: reduce){.coachme{animation:none}}
 #cMore[aria-expanded="true"]{background:var(--ink);color:#fff}
 .cview{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;padding:14px}
 .chead{display:flex;align-items:center;gap:10px}
@@ -408,6 +416,8 @@ input.name::placeholder{color:rgba(11,30,45,.38)}
 <button id="drawBtn" aria-label="Draw a character"><svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.8L16 4.4a2 2 0 0 1 2.8 0l.8.8a2 2 0 0 1 0 2.8L8.8 18.8z"/><path d="M14.5 6l3.5 3.5"/></svg></button>
 
 <div id="comics" hidden>
+  <div id="cCoach" hidden role="status" aria-live="polite"><span class="n" id="cCoachN"></span><p id="cCoachSay"></p>
+    <button class="tool" id="cCoachStop">Stop the lesson</button></div>
   <div class="cview" id="cShelf">
     <div class="chead"><h2>Comics</h2><span class="sub" id="cSub"></span><span class="spacer"></span><button class="tool" id="cClose">Done</button></div>
     <div class="cshelf" id="cList"></div>
@@ -4616,7 +4626,7 @@ function restore(d){
    character drawn once can be in every panel.
    ================================================================= */
 const COMICS_KEY = "romp:comics:v1";   // never changes; `v` inside does
-const COMICS_V = 6;                    // 2: steps that bring someone in or take them away; 3: fly; 4: holding; 5: camera; 6: things and props
+const COMICS_V = 7;                    // 2: steps that bring someone in or take them away; 3: fly; 4: holding; 5: camera; 6: things and props; 7: the guide's comic (its star isn't in the book)
 const MAX_COMICS = 40, MAX_PAGES = 24, MAX_CAST = 6, MAX_BEATS = 12;
 const PANEL_H = 720;                   // every panel is this many world units tall (a doodle that fills the pad: 45%); its width follows its shape
 const PAGE_ASPECT = .75;               // a new page: upright, like paper
@@ -4748,7 +4758,19 @@ const STOCK_PROPS = (() => {
 })();
 const propById = id => STOCK_PROPS.find(p => p.id === id) || null;
 // a cast member's drawing: a stock prop, or a page of the book
-const castPage = id => propById(id) || bookEntry(id);
+/* Pip: the star of the guide's comic (Show me how). Romp's, like the props,
+   so never in the book; not on the prop shelf, and someone, not a thing. */
+const GUIDE_PIP = (() => {
+  const line = (pts, w = 90) => ({c: 0, p: pts.flatMap(([x, y], i) => [Math.round(x + 3 * Math.sin(i * 1.7)), Math.round(y + 3 * Math.cos(i * 2.3)), w])});
+  const ring = (cx, cy, r, a0 = 0, a1 = 2 * Math.PI, n = 36) => Array.from({length: n + 1}, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+  return {id: "guide:pip", name: "Pip", stock: true, hinges: [], strokes: [
+    fillInside(9, (x, y) => (x - 500) ** 2 + (y - 300) ** 2 < 125 ** 2),
+    line(ring(500, 300, 130)), line(ring(455, 280, 9, 0, 2 * Math.PI, 8), 70), line(ring(545, 280, 9, 0, 2 * Math.PI, 8), 70),
+    line(ring(500, 310, 60, .5, Math.PI - .5, 12), 60),
+    line([[500, 430], [500, 660]]), line([[500, 500], [380, 590]]), line([[500, 500], [625, 560]]),
+    line([[500, 660], [420, 850]]), line([[500, 660], [580, 850]])]};
+})();
+const castPage = id => propById(id) || (id === GUIDE_PIP.id ? GUIDE_PIP : null) || bookEntry(id);
 function castDoodle(m){
   const page = castPage(m.doodle);
   if(!page) return null;
@@ -5202,6 +5224,9 @@ function hold(h, c){
   setGroup(h, -h.id); setGroup(c, -h.id);
   c.holdJoint = world.createJoint(P.WeldJoint({}, h.body, c.body, c.body.getWorldCenter()));
   c.carried = h; h.holding = c;
+  // carried, it weighs next to nothing, or its holder could hardly hop along; its own weight comes back when it's let go
+  c.heft = bodiesOf(c).map(b => { const d = {mass: 0, center: V(0, 0), I: 0}; b.getMassData(d); const keep = {mass: d.mass, center: V(d.center.x, d.center.y), I: d.I};
+    b.setMassData({mass: d.mass * .04, center: d.center, I: d.I * .04}); return [b, keep]; });
 }
 function release(c){
   if(!c || !c.holdJoint) return false;
@@ -5209,6 +5234,8 @@ function release(c){
   const h = c.carried;
   if(h) h.holding = null;
   c.holdJoint = null; c.carried = null;
+  for(const [b, d] of c.heft || []) try{ b.setMassData(d); }catch(e){}
+  c.heft = null;
   if(h) scene.unpair.push({c, h, t: 0});
   c.mood = {kind: "home", t: rand(1, 2)};
   return true;
@@ -5656,6 +5683,71 @@ function newComic(){
   openComic(c);
 }
 function openComic(c){ cComic = c; cPageI = 0; cPick = -1; showCView("cPage"); }
+/* Show me how: a lesson on a real comic. It makes the guide's comic (Pip and
+   a ball; made afresh each time, so there's only ever one), opens
+   it, and a coach bar says what to tap next, one thing at a time, on the
+   real buttons, which glow. Each step is done when the comic itself shows
+   it (a walk is in the script, the ball is held...), so doing it any which
+   way counts. Leaving the comic, or Stop the lesson, ends it; the comic
+   stays, to play with. Nothing about the lesson is saved. */
+const GUIDE_ID = "guide-pip";
+let lesson = null;             // {i, timer} while a lesson runs
+const lp = () => cComic && cComic.pages[0].panels[0];
+const lessonView = id => !$(id).hidden;
+const LESSON = [
+  {say: "This is Pip’s comic. Tap the panel!", glow: () => ["#cPageCv"], done: () => cPick === 0 || lessonView("cScene")},
+  {say: "Now tap ✏️ Change this panel.", glow: () => ["#cEditPanel"], done: () => lessonView("cScene")},
+  {say: "Tap Pip to pick Pip.", glow: () => ["#cSceneCv"], done: () => cSel === 0 || lp().beats.some(b => b.who === 0 && b.do === "say")},
+  {say: "Tap Say, type what Pip says, then tap Add.", glow: () => $("cSayRow").hidden ? ["#cSay"] : ["#cSayIn", "#cSayOk"],
+    done: () => lp().beats.some(b => b.do === "say")},
+  {say: "Tap Walk, then tap where Pip walks to.", glow: () => cAim ? ["#cSceneCv"] : ["#cWalk"], done: () => lp().beats.some(b => b.do === "walk")},
+  {say: "Tap ▶ Try it and watch!", glow: () => ["#cTry"], done: () => !!cPlay},
+  {say: "When it’s over, tap ✕ to come back.", glow: () => ["#cStop"], done: () => !cPlay},
+  {say: "Now the ball. Tap the ball, then More ▾.", glow: () => cSel === 1 ? ["#cMore"] : ["#cSceneCv"],
+    done: () => (cSel === 1 && !$("cMoreRow").hidden) || lp().cast[1].heldBy === 0},
+  {say: "Tap 🤲 Held by…, then tap Pip. Now Pip holds the ball!", glow: () => cAim ? ["#cSceneCv"] : $("cMoreRow").hidden ? ["#cMore"] : ["#cHeldBy"],
+    done: () => lp().cast[1].heldBy === 0},
+  {say: "Tap More ▾, then 🎯 Throw, then tap where the ball lands.",
+    glow: () => cAim ? ["#cSceneCv"] : cSel !== 1 ? ["#cSceneCv"] : $("cMoreRow").hidden ? ["#cMore"] : ["#cMoreRow [data-step=throw]"],
+    done: () => lp().beats.some(b => b.do === "throw")},
+  {say: "Tap ▶ Try it again!", glow: () => ["#cTry"], done: () => !!cPlay},
+  {say: "When it’s over, tap ✕ to come back.", glow: () => ["#cStop"], done: () => !cPlay},
+  {say: "You did it! More ▾ has more to try: Fly, Draw in, the camera. Then go back to Comics and make your own.", glow: () => [], done: () => false, last: true},
+];
+function startLesson(){
+  if(comicsReadOnly) return;
+  endLesson();
+  comics = comics.filter(c => c.id !== GUIDE_ID);
+  if(comics.length >= MAX_COMICS) return;
+  const c = cleanComic({id: GUIDE_ID, name: "Pip and the ball", made: Date.now(), pages: [{aspect: PAGE_ASPECT, panels: [{
+    x: .04, y: .04, w: .92, h: .45, seed: 7,
+    cast: [{doodle: GUIDE_PIP.id, x: .25, y: .7, size: 1, facing: 1, tilt: 0}, {doodle: "prop:ball", x: .17, y: .72, size: .5, facing: 1, tilt: 0, thing: true}],
+    beats: []}]}]});
+  comics.push(c); saveComics();
+  openComic(c);
+  lesson = {i: 0, timer: setInterval(lessonTick, 250)};
+  $("cCoach").hidden = false;
+  lessonTick();
+}
+function endLesson(){
+  if(!lesson) return;
+  clearInterval(lesson.timer); lesson = null;
+  $("cCoach").hidden = true;
+  for(const el of document.querySelectorAll(".coachme")) el.classList.remove("coachme");
+}
+// where the lesson stands: move on past whatever is done, say the step, make its buttons glow
+function lessonTick(){
+  if(!lesson) return;
+  if(!comicsOpen || lessonView("cShelf") || lessonView("cImport") || !cComic || cComic.id !== GUIDE_ID || !lp() || lp().cast.length < 2){ endLesson(); return; }   // wandered off, or took someone out
+  while(!LESSON[lesson.i].last && LESSON[lesson.i].done()) lesson.i++;
+  const st = LESSON[lesson.i];
+  $("cCoachSay").textContent = st.say;
+  $("cCoachN").textContent = st.last ? "★" : (lesson.i + 1) + " of " + (LESSON.length - 1);
+  $("cCoachStop").textContent = st.last ? "Done" : "Stop the lesson";
+  const want = new Set(st.glow().flatMap(q => [...document.querySelectorAll(q)]));
+  for(const el of document.querySelectorAll(".coachme")) if(!want.has(el)) el.classList.remove("coachme");
+  for(const el of want) el.classList.add("coachme");
+}
 function renderComicShelf(){
   const list = $("cList");
   list.textContent = "";
@@ -5666,6 +5758,11 @@ function renderComicShelf(){
     add.innerHTML = '<span class="thumb" style="display:grid;place-items:center;font-size:54px;color:var(--soft)">+</span><span class="dname">New comic</span>';
     add.addEventListener("click", newComic);
     list.appendChild(add);
+    const how = document.createElement("button");
+    how.className = "dcard cnew"; how.id = "cHow";
+    how.innerHTML = '<span class="thumb" style="display:grid;place-items:center;font-size:54px;color:var(--gold)">?</span><span class="dname">Show me how</span>';
+    how.addEventListener("click", startLesson);
+    list.appendChild(how);
   }
   for(const c of comics.slice().reverse()){
     const card = document.createElement("div");
@@ -6371,6 +6468,7 @@ const impWords = () => {
 $("cImpSayOk").addEventListener("click", impWords);
 $("cImpText").addEventListener("keydown", e => { if(e.key === "Enter") impWords(); });
 $("cTry").addEventListener("click", () => startPlay([[cPageI, cPanelI]], 0, "scene"));
+$("cCoachStop").addEventListener("click", endLesson);
 $("cAdd").addEventListener("click", () => openBook(addCast));
 // Just a thing: physics only, no brain, for a ball, a phone, a box
 $("cThing").addEventListener("click", () => {

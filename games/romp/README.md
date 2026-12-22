@@ -391,6 +391,20 @@ screen. Design: the "Romp Comics" design doc.
   then in the book. A new prop is one more entry there. The selected cast
   member's buttons keep their room when nobody is picked, so the panel never
   changes size when someone is picked (it did on narrower screens, mid-drag).
+- **Show me how** (22 Dec 2026): a card on the Comics shelf that starts a
+  lesson on a real comic. It makes the guide's comic, "Pip and the ball"
+  (id `guide-pip`; made afresh each time, so there is only ever one), with
+  Pip (`GUIDE_PIP`, id `guide:pip`: Romp's, never in the book, not on the
+  prop shelf) and the stock ball. A coach bar across the top says what to
+  tap next, one thing at a time, and the real button glows: choose the
+  panel, change it, pick Pip, Say, Walk, Try it, then the ball, Held by…,
+  Throw, Try it again. Twelve steps (`LESSON`), each done when the comic
+  itself shows it (a walk is in the script, the ball is held), so any way
+  of getting there counts, and steps already done are passed over. Leaving
+  Pip's comic or *Stop the lesson* ends it; the comic stays to play with.
+  Nothing about the lesson is saved. With it: something carried weighs next
+  to nothing while it's held (4% of its mass; back on Let go or Throw), or
+  its holder could hardly hop along.
 - **From a photo.** *📷 From a photo* on a comic's page reads a picture of
   a page drawn on paper, and asks first whether it's a whole page or one
   panel. Then:
@@ -480,13 +494,14 @@ on the 4-unit grid. A build from before fills meets a newer version number
 and goes read-only, rather than dropping a drawing it can't read.
 Sprites and colliders are rebuilt from strokes on load.
 
-`romp:comics:v1` holds the comics: `{v: 6, comics: [{id, name, made, pages:
+`romp:comics:v1` holds the comics: `{v: 7, comics: [{id, name, made, pages:
 [{aspect, panels: [{x, y, w, h, seed, cast: [{doodle, x, y, size, facing, tilt, heldBy?, thing?}],
 beats: [{who, do: "walk", to} | {who, do: "say", text} | {who, do: "drawin" |
 "popin" | "rubout" | "vanish"} | {who, do: "fly" | "throw", x, y} | {who, do:
 "letgo"} | {who, do: "closeup" | "follow" | "zoomout"}, when]}]}]}]}` (v2
 adds coming and going, v3 Fly, v4 holding, v5 camera steps, v6 things and
-stock props, whose `doodle` is a `prop:` id; older ones load as they are); `heldBy` is the holder's place in the cast; `who`
+stock props, whose `doodle` is a `prop:` id, v7 the guide's comic, whose
+star's `doodle` is `guide:pip`; older ones load as they are); `heldBy` is the holder's place in the cast; `who`
 is a cast member's place in the cast, `when` is open, tap, with or after. Page and panel positions are fractions; `doodle` is a book
 page's id. A doodle removed from the book leaves an empty place in its panels
 (the book's Remove names the comic first). Newer data: read-only.
