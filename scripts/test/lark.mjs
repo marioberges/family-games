@@ -888,6 +888,68 @@ g = await boot(FILE, {storage: {[KEY]: "{not json"}});
 ok(quiet(g.errors).length === 0 && await g.ev(`state.knobs.clarity === 0.82`), "a broken blob falls back to the defaults");
 g.close();
 
+/* ================================================================ Duo, step 1: the sound link
+   Two iPads talking by sound (notes/lark-duo-plan.md). Made-up recordings:
+   messages synthesized as they would be sent, mixed with Lark's own beats,
+   noise, an echoey room, a small speaker; then the listener decodes them. */
+g = await boot(FILE);
+if(await g.ev(`typeof OfflineAudioContext === "function"`)){
+  const sl = await g.ev(`(async () => {
+    const rand = (n, seed) => { let s = seed; return Array.from({length:n}, () => (s = (s * 16807) % 2147483647) & 255); };
+    const filt = async (pcm, sr, kind, f) => { const oc = new OfflineAudioContext(1, pcm.length, sr); const b = oc.createBuffer(1, pcm.length, sr); b.getChannelData(0).set(pcm); const s = oc.createBufferSource(); s.buffer = b; const q = oc.createBiquadFilter(); q.type = kind; q.frequency.value = f; s.connect(q); q.connect(oc.destination); s.start(); return (await oc.startRendering()).getChannelData(0); };
+    const run = async (band, speed, sr, o) => {
+      o = o || {};
+      const msgs = [rand(6, 7), rand(20, 99), rand(32, 1234), slBytes("kick 5 on, part B")];
+      const parts = msgs.map(m => slSynth(m, sr, band, speed, o.amp || 0.5));
+      const gap = Math.round(sr * 0.3);
+      let len = 777; for(const p of parts) len += p.length + gap;
+      let pcm = new Float32Array(len + sr), at = 777;
+      for(const p of parts){ pcm.set(p, at); at += p.length + gap; }
+      if(o.damage){ const D = Math.round(SL_SPEEDS[speed].s * sr), i0 = 777 + Math.round(0.05 * sr) + 9 * D; for(let i = 0; i < D; i++) pcm[i0 + i] = 0.5 * Math.sin(2 * Math.PI * slFreq(band, 0, 3) * i / sr); }
+      if(o.echo){ const e = new Float32Array(pcm); for(const [ms, gn] of [[23, 0.5], [41, 0.3], [67, 0.2]]){ const d = Math.round(ms / 1000 * sr); for(let i = d; i < pcm.length; i++) pcm[i] += e[i - d] * gn; } }
+      if(o.music){ const mb = await renderBeat(starterBeat(STARTERS[o.music - 1]), 8, sr); let m = mb.getChannelData(0); if(o.top) m = await filt(m, sr, "lowpass", o.top); for(let i = 0; i < pcm.length; i++) pcm[i] += (m[i % m.length] || 0) * (o.mvol || 1); }
+      let s = 4242; for(let i = 0; i < pcm.length; i++){ s = (s * 16807) % 2147483647; pcm[i] += (s / 2147483647 - 0.5) * (o.noise || 0.002); }
+      if(o.speaker) pcm = await filt(pcm, sr, "lowpass", o.speaker);
+      const got = [], rx = slReceiver(sr, band, speed, m => got.push(m));
+      for(let i = 0; i < pcm.length; i += 1024) rx.push(pcm.subarray(i, i + 1024));
+      return [msgs.filter(m => got.some(x => x.bytes.join() === m.join())).length, got.length, rx.bad];
+    };
+    const out = {clean:[], hard:{}};
+    for(const band of ["ultra", "bird"]) for(const speed of ["steady", "quick"]) for(const sr of [48000, 44100]){ const r = await run(band, speed, sr); if(r[0] !== 4 || r[1] !== 4) out.clean.push([band, speed, sr, r]); }
+    out.hard.loudBeat = await run("ultra", "steady", 48000, {music:3, mvol:3, top:14000, amp:0.2});
+    out.hard.loudBeatQuick = await run("ultra", "quick", 48000, {music:3, mvol:3, top:14000, amp:0.2});
+    out.hard.quietNoisy = await run("ultra", "steady", 48000, {amp:0.02, noise:0.01});
+    out.hard.echo = await run("ultra", "steady", 48000, {echo:true});
+    out.hard.speaker = await run("ultra", "steady", 48000, {speaker:16500});
+    out.hard.birdBeat = await run("bird", "steady", 48000, {music:1});
+    out.hard.damaged = await run("ultra", "steady", 48000, {damage:true});
+    out.text = slText(slBytes("Hej! ♪ kick 5")) === "Hej! ♪ kick 5" && slBytes("x".repeat(50)).length === 32;
+    out.crc = crc16([0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39]) === 0x29B1;
+    return out;
+  })()`);
+  eq(sl.clean, [], "every message comes through clean: ultrasound and bird song, steady and quick, at 48 and 44.1 kHz");
+  eq(sl.hard.loudBeat, [4, 4, 0], "ultrasound over a loud beat (Lark's music kept under 14 kHz): every message");
+  eq(sl.hard.loudBeatQuick, [4, 4, 0], "and at the quick speed");
+  eq(sl.hard.quietNoisy, [4, 4, 0], "quiet tones in a noisy room");
+  eq(sl.hard.echo, [4, 4, 0], "an echoey room");
+  eq(sl.hard.speaker, [4, 4, 0], "a speaker that fades above 16.5 kHz");
+  eq(sl.hard.birdBeat, [4, 4, 0], "bird song over a beat at ordinary loudness");
+  eq(sl.hard.damaged, [3, 3, 1], "a damaged message is dropped and counted, never delivered; the others still come");
+  eq([sl.text, sl.crc], [true, true], "text goes as UTF-8, at most 32 bytes a message; CRC-16/CCITT-FALSE checks out");
+}
+await g.click("#slBox summary");
+await g.click('[data-slband="bird"]'); await g.click('[data-slspeed="quick"]');
+eq(await g.ev(`[sl.band, sl.speed, document.querySelector('[data-slband="bird"]').getAttribute("aria-pressed")]`), ["bird", "quick", "true"], "the test bench: band and speed chips");
+if(await g.ev(`!!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && typeof AudioWorkletNode === "function"`)){
+  await g.click("#slListen");
+  await g.ev(`new Promise(r => setTimeout(r, 1200))`);
+  eq(await g.ev(`[!!sl.rx, mic.on, document.querySelector("#slListen").textContent, sl.rx.hops.length > 20]`), [true, true, "Stop listening", true], "Listen turns the mic on and the listener runs");
+  await g.click("#slListen");
+  eq(await g.ev(`[sl.rx, mic.on]`), [null, false], "and Stop lets go of the mic");
+}
+eq(quiet(g.errors), [], "no errors in the sound link");
+g.close();
+
 /* ================================================================ Gear
    The Gear tab coaches the real PO-12, FM-1 and MiniLab 3 (plan:
    notes/lark-gear-plan.md). Nothing here can play a real instrument, so these
