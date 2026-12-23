@@ -11,7 +11,9 @@ Live site: <https://marioberges.github.io/family-games/>
 screen as the shared table, phones as private hands. It will live in `server/`
 and `pi/`, and it is the one deliberate exception to "no dependencies, no
 server code". Everything below still applies to `games/` unchanged. Read
-`notes/game-server-plan.md` before adding anything outside `games/`.
+`notes/game-server-plan.md` before adding anything outside `games/`. The server
+will be at `play.funfamily.games`. A third kind of game, played on the TV with
+Bluetooth controllers, is sketched in `notes/controller-games-plan.md`.
 
 **Built, being tried (14 Dec 2026):** Lark's Gear tab, which coaches the child
 through real instruments (PO-12, FM-1, MiniLab 3) with Lark listening through the
@@ -42,7 +44,12 @@ in-development.html      games not ready yet — GENERATED, same template
 templates/catalog.html   the source of both pages; per-target blocks below
 scripts/publish.sh       renders both catalogs + the Sprite mirror
 artifacts/               Sprite preview mirror — GENERATED, gitignored
+server/                  the game server for multi-device games (its own README)
+pi/                      the Raspberry Pi kiosk that shows the server's table on the TV
 ```
+
+`server/` is the one place with server code. Its tests are separate:
+`cd server && npm test` (Node 22, no install).
 
 The repository root **is** the Pages site. `games/hoist/` is served at
 `/games/hoist/` straight out of its source directory: nothing is copied, so
