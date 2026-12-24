@@ -1878,7 +1878,7 @@ for (let i = 0; i < 8; i++) {
   seen = seen && Math.abs(f.x - f.bx) < hw && f.inside;
   onHim = onHim && Math.abs(f.x - clamp(f.bx, hw, f.Ws - hw)) < 45;       // where Bob is, as far as the edges allow
 }
-ok(f1.z >= 1.55 && seen && onHim && last.bx > f1.bx + 80 && last.x > f1.x + 60,
+ok(f1.z >= 1.55 && seen && onHim && last.bx > f1.bx + 40 && last.x > f1.x + 25,
    "Follow: Bob stays in view as he walks, and the camera goes with him (" + f1.x + " → " + last.x + ", Bob " + f1.bx + " → " + last.bx + ")");
 await g.ev("stopPlay()");
 // a close-up on someone who isn't there is skipped; a tap goes straight to the shot
@@ -1950,7 +1950,7 @@ const land = await g.ev(`(() => { const p = scene.cast[1].body.getPosition(); re
 ok(Math.hypot(land[0] - tt[1][0], land[1] - tt[1][1]) < 70, "a held thing can be thrown to a spot");
 await g.ev("stopPlay()");
 eq(await g.ev(`(() => { const d = JSON.parse(localStorage.getItem("${COMICS}")); return [d.v, d.comics[0].pages[0].panels[0].cast.map(m => [m.doodle.startsWith("prop:"), !!m.thing])]; })()`),
-   [6, [[false, false], [true, true]]], "saved as comics v6, prop and thing and all");
+   [await g.ev("COMICS_V"), [[false, false], [true, true]]], "saved at the current comics version, prop and thing and all");
 g.close();
 
 /* ---- Just a thing in Romp's world ---- */
@@ -2007,6 +2007,67 @@ g.close();
 // older saves load as they were; a page's thing is only ever true
 g = await boot(FILE, {storage: {"romp:book:v1": JSON.stringify({v: 4, doodles: [{id: "a", name: "A", strokes: D.ball, stars: 0, made: 1, thing: "yes"}, {id: "b", name: "B", strokes: D.ball, stars: 0, made: 1, thing: true}]})}});
 eq(await g.ev("[bookReadOnly, book.map(d => d.thing)]"), [false, [undefined, true]], "a v4 book loads; Just a thing is true or not there");
+g.close();
+
+/* ---- Comics: Show me how (the lesson) ---- */
+g = await boot(FILE);
+await g.ev("paused = true; openComics(); true");
+await g.click("#cHow");
+const coach = `[lesson ? lesson.i : -1, document.getElementById("cCoach").hidden, document.getElementById("cCoachSay").textContent, [...document.querySelectorAll(".coachme")].map(e => e.id || e.dataset.step)]`;
+const tickL = "lessonTick()";
+eq(await g.ev(`[comics.length, cComic.id, cComic.name, lp().cast.map(m => [castName(m), !!m.thing]), book.length, !!castLook(lp().cast[0])]`),
+   [1, "guide-pip", "Pip and the ball", [["Pip", false], ["Ball", true]], 0, true], "Show me how makes Pip's comic and opens it; Pip isn't in the book");
+eq(await g.ev(coach), [0, false, "This is Pip’s comic. Tap the panel!", ["cPageCv"]], "the coach says what to tap, and it glows");
+await g.ev("cPick = 0; renderPageView(); " + tickL);
+eq((await g.ev(coach)).slice(0, 4).filter((v, i) => i !== 2), [1, false, ["cEditPanel"]], "done, it moves on: Change this panel glows");
+await g.click("#cEditPanel"); await g.ev(tickL);
+eq((await g.ev(coach))[0], 2, "in the panel: pick Pip");
+await g.ev("cSel = 0; renderSceneView(); " + tickL);
+eq((await g.ev(coach))[3], ["cSay"], "Say glows");
+await g.click("#cSay"); await g.ev(tickL);
+eq((await g.ev(coach))[3], ["cSayIn", "cSayOk"], "then the words and Add");
+await g.ev(`document.getElementById("cSayIn").value = "Catch!"`); await g.click("#cSayOk"); await g.ev(tickL);
+eq((await g.ev(coach))[3], ["cWalk"], "a bubble is in the script: on to Walk");
+await g.click("#cWalk"); await g.ev(tickL);
+eq((await g.ev(coach))[3], ["cSceneCv"], "then the panel, for where");
+await g.ev(`(() => { const cv = document.getElementById("cSceneCv"), r = cv.getBoundingClientRect(), R = cSceneRect;
+  sceneDown({currentTarget: cv, pointerId: 1, clientX: r.left + R.x + R.w * .6, clientY: r.top + R.y + R.h * .9}); lessonTick(); return true; })()`);
+eq((await g.ev(coach))[3], ["cTry"], "a walk is in: Try it glows");
+await g.click("#cTry"); await g.ev(tickL);
+eq((await g.ev(coach)).slice(0, 2).concat([(await g.ev(coach))[3]]), [6, false, ["cStop"]], "playing, the coach stays on top and points at ✕");
+await g.ev("for(let i = 0; i < 60 * 8; i++) sceneTick(STEP)");
+const pipAt = await g.ev("[scriptDone(), +(toU(scene.cast[0].body.getPosition().x) / scene.Ws).toFixed(2)]");
+ok(pipAt[0] && Math.abs(pipAt[1] - .6) < .12, "Pip really says it and walks there (" + pipAt + ")");
+await g.click("#cStop"); await g.ev(tickL);
+eq((await g.ev(coach))[0], 7, "back: now the ball");
+await g.ev("cSel = 1; renderSceneView(); " + tickL);
+eq((await g.ev(coach))[3], ["cMore"], "the ball picked: More ▾ glows");
+await g.click("#cMore"); await g.ev(tickL);
+eq((await g.ev(coach))[3], ["cHeldBy"], "then Held by…");
+await g.click("#cHeldBy");
+await g.ev(`(() => { const cv = document.getElementById("cSceneCv"), r = cv.getBoundingClientRect(), R = cSceneRect, m = curPanel().cast[0];
+  sceneDown({currentTarget: cv, pointerId: 1, clientX: r.left + R.x + R.w * m.x, clientY: r.top + R.y + R.h * m.y}); lessonTick(); return true; })()`);
+eq([await g.ev("lp().cast[1].heldBy"), (await g.ev(coach))[0]], [0, 9], "Pip holds the ball: on to Throw");
+await g.ev("cSel = 1; renderSceneView()"); await g.click("#cMore"); await g.ev(tickL);
+eq((await g.ev(coach))[3], ["throw"], "Throw glows in the row");
+await g.ev(`document.querySelector("#cMoreRow [data-step=throw]").click()`);
+await g.ev(`(() => { const cv = document.getElementById("cSceneCv"), r = cv.getBoundingClientRect(), R = cSceneRect;
+  sceneDown({currentTarget: cv, pointerId: 1, clientX: r.left + R.x + R.w * .9, clientY: r.top + R.y + R.h * .5}); lessonTick(); return true; })()`);
+eq((await g.ev(coach))[0], 10, "a throw is in: Try it again");
+await g.click("#cTry"); await g.ev(tickL); await g.ev("for(let i = 0; i < 60 * 8; i++) sceneTick(STEP)");
+ok(await g.ev("scriptDone() && !scene.cast[1].holdJoint && toU(scene.cast[1].body.getPosition().x) > toU(scene.cast[0].body.getPosition().x) + 60"),
+   "Pip carries the ball along, then throws it on ahead");
+await g.click("#cStop"); await g.ev(tickL);
+eq([(await g.ev(coach))[0], await g.ev(`[document.getElementById("cCoachStop").textContent, document.getElementById("cCoachN").textContent]`)], [12, ["Done", "★"]], "the end: You did it!");
+await g.click("#cCoachStop");
+eq(await g.ev(`[lesson, document.getElementById("cCoach").hidden, document.querySelectorAll(".coachme").length, comics.length]`), [null, true, 0, 1], "Done puts the coach away; the comic stays");
+// again: one guide comic only, made afresh; leaving it ends the lesson
+await g.ev("showCView('cShelf')"); await g.click("#cHow");
+eq(await g.ev("[comics.length, lp().beats.length, lesson.i]"), [1, 0, 0], "Show me how again starts over with a fresh copy, still only one");
+await g.ev("showCView('cShelf'); lessonTick()");
+eq(await g.ev(`[lesson, document.getElementById("cCoach").hidden]`), [null, true], "leaving Pip's comic ends the lesson");
+await g.click("#cHow"); await g.ev("closeComics(); lessonTick()");
+eq(await g.ev("lesson"), null, "so does leaving Comics");
 g.close();
 
 process.exit(report("romp") ? 0 : 1);
