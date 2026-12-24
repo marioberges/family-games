@@ -167,28 +167,62 @@ checklists, recipes) can be changed or removed and brought back.
 
 Sources for the fuel and water advice are in `notes/ribbon-sources.md`.
 
+## Sunday reset, habits, meet results and quicker logging (24 Dec 2026)
+
+Feedback after trying the routines, fuel and groceries build. Everything she
+asked for that is personal (her chores, her habits, her ride home, opponents)
+is entered on the device; the repository ships plain starters and settings.
+
+- **Sunday reset** on the Week tab while planning: a once-a-week checklist (an
+  editable list in Settings), this week's goals and long-term goals. The plan
+  steps add "Sunday reset" and "Backup saved".
+- **Ride home after school** (a setting) is blocked off, and **study hall** (a
+  setting: times and days) takes homework first; only the rest goes after school.
+- **Meets and games** say who they're against, and can have their own travel time.
+- **Skipped or no practice**: taking a practice off asks which; skipped ones count
+  as missed on Progress ("Practices this month"), no-practice days don't. Tapping
+  the day's note puts it back. Extra practices work the same way.
+- **The day before a game or meet**: heavy workouts are held back and a 15-minute
+  Morning warmup is suggested that morning.
+- **Meet results** are their own log on Progress, meet by meet; the goal table
+  shows each event's goal and best meet time. Old goal-table times moved over.
+- **Lunch** in Fuel: School lunch (nothing for the grocery list) or a home lunch
+  recipe; three starter lunches. A week meal planner on the Fuel tab, with "Copy
+  the day before", and "Copy yesterday's meals" on Today.
+- **Daily habits** beside the sport checklist on Today (editable; seven days on
+  Progress), and a **daily affirmation** at the top (her own can replace them).
+- **Workouts**: the "Gentle stretches 0" card text is fixed; each workout has its
+  own rest between sets, holds have 30/45/60-second picks, "+ 15 s" during a
+  workout, and a quick timer on the Workouts tab. Logging is mood and effort with
+  Save right there; notes fold away.
+- **Backups**: a nudge on Today when there's no backup from the last 7 days.
+
 ## Saved data
 
-`localStorage["ribbon:state:v1"]`, data version 4 (older data migrates on first read):
+`localStorage["ribbon:state:v1"]`, data version 5 (older data migrates on first read):
 
 ```
 acts       [{id, name, kind, strength, exercises:[name], buf}]    kind: upper | legs | whole; buf: minutes to get ready and drive, each way
 week       {mon: [{id, act, start, end}], ...}               the usual week, "HH:MM"
 prefs      {morningWeekday, morningWeekend, sound, hwMin, hwWhen, hwAt, schoolOn, schoolStart, schoolEnd, schoolDays, extraPerWeek, lastBackup,
-            planOn, planAt, bufExtra, waterGoal, bottle, waterOn}
+            planOn, planAt, bufExtra, waterGoal, bottle, waterOn, schoolTravel, study:{on, start, end, days}, affirmOn}
 days       {"YYYY-MM-DD": {done: {key: iso}, logs: {id: {name, start, end, feel, feelNote, hardest, how, effort, at, did?, one?, oneHow?,
-                                                          miles?, secs?, run?}}, water?: oz, checks?: {itemId: iso}}}   a run's log: miles, seconds, easy|steady|mile
-dates      {"YYYY-MM-DD": {skip:[entryId], moved:{entryId:{start,end}}, extras:[{id, type: practice|meet|game, act, name, start, end, one}],
+                                                          miles?, secs?, run?}}, water?: oz, checks?: {itemId: iso}, habits?: {habitId: iso}}}
+dates      {"YYYY-MM-DD": {skip:[entryId], skipWhy:{entryId: skipped|none}, moved:{entryId:{start,end}},
+                           extras:[{id, type: practice|meet|game, act, name, start, end, one, vs?, travel?, skip?: skipped|none}],
                            planned:[{id, wid, at} | {id, wid:"run", kind:"run", at, miles, lo, hi, style}], dropped:[suggestionKey],
                            recovery, light, school: null | {off} | {start, end}, hw: null | {off} | {at, min},
-                           routine: routineId, meals:[{id, rid, slot}], ok, sent}}
-                           light, ok (practices checked) and sent (added to Calendar) are kept on the week's Monday
+                           routine: routineId, meals:[{id, rid, slot}], ok, sent, reset:{itemId: iso}, goals:[{id, text, done}]}}
+                           light, ok, sent, reset and goals (this week's) are kept on the week's Monday
 run        {on, perWeek, mile: "M:SS", startMiles, start, goal: "M:SS"}
 routines   [{id, name, for: practice|meet|game|workout|rest|any, items:[{id, text}]}]
 recipes    [{id, name, cat, mins, serves, ing:[line], steps:[line], note, starter}]
 groceries  [{id, text, done}]
 tips       {saved:{tipKey: iso}, hidden:{tipKey: iso}}
 hiddenStarters [workoutId]
+meetTimes  [{id, d, meet, event, time}]                    meet results, apart from goals.swim (whose times[] is now empty)
+habits     [{id, text}]    reset [{id, text}]    goalsLong [{id, text, done}]    affirmations [line]
+workouts[].rest            seconds of rest between sets (30 by default)
 workouts   [{id, name, light, goals:[goalId], items:[{ex, sets, reps, secs}], stretch:[stretchId]}]
 exercises  [{id, name, how, mode: reps|secs, sides}]          the player's own
 stretches  [{id, name, how, hold, sides, after:[kind|"morning"]}]   the player's own
