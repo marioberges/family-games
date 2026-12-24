@@ -159,3 +159,22 @@ one day a week kept free of practice, meets, games, runs and workouts (the AAP
 overuse page above: at least one day off a week); and every practice, meet,
 game, run and workout carries its getting-ready and driving time (20 minutes
 each way by default, a setting per activity), which nothing else may overlap.
+
+## The morning warmup, habits and the Sunday reset (24 Dec 2026)
+
+**Morning warmup.** The day before a game or meet, nothing heavy is suggested
+(as before: hard workouts stay off the day of and the day before competing), and
+a 15-minute "Morning warmup" is suggested that morning instead: jogging in place,
+jumping jacks, high knees, leg swings, arm circles, inchworms, walking lunges and
+bridges, with 15-second rests. These are common moving warm-up moves, chosen
+for this app; the AAP's resistance-training guidance (above) is the source for
+warming up with easy movement before training. Added by hand, heavy workouts are
+held back on those days unless the player asks to see them.
+
+**Daily habits and the Sunday reset** start from plain, generic starters ("8 or
+more hours of sleep" follows the AASM's 8 to 10 hours for teens, above). The
+player rewrites both lists on the iPad, so her own routines never go into the
+repository.
+
+**Affirmations** are short lines written for this app, not quotes. Her own
+replace them in Settings.
